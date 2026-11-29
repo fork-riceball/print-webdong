@@ -1,0 +1,240 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:flag-outline-rounded
+  title: Flag symbol
+subHeadline: Stable Product Feature Releases through OpenFeature
+headline: Stable Product Feature Releases through OpenFeature
+excerpt: I thought keeping things simple—changing code or env vars—was enough. But when incidents occur you don't have time to debug.
+category: Technical Discussion
+publishDate: 2026-02-06
+---
+
+## Introduction
+
+I used to think keeping things simple was best — change the code or flip an environment variable — why introduce more complex package management or third-party services? But **in real incidents you don't have the time to slowly deploy and debug**, so it's necessary to use a more complete Feature Flag strategy to reduce the risk of releasing features and to lower the chance of heart-stopping moments.
+
+So in this article we'll take a closer look at how to use [OpenFeature](https://openfeature.dev/), an open-source standard, ecosystem, and SDK tooling for Feature Flag practices, to build a smoother and more stable product feature rollout experience.
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/heQ83k15ZE4?si=58vkay6rsU57MI9x" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+## Current problems
+
+<Sidenote type="info">
+You can first refer to the previous article exploring: [What Is Feature Flag and What Problem Does It Solve?](/en/post/what-is-feature-flag/).
+</Sidenote>
+
+- Development is done but the business side isn't ready
+- Features are distributed across multiple services
+- Experimental features
+
+Typically implementing a Feature Flag only requires embedding a variable in the code or using an environment variable. While simple and workable, this approach is hard to manage and track, and cannot flexibly and quickly switch to respond to complex incidents.
+
+
+```js
+const isJira1234FeatureFlagOn = import.meta.env.VITE_Jira_1234
+if (isJira1234FeatureFlagOn) {
+  // Flag on
+} else {
+  // Flag off
+}
+```
+
+## What is OpenFeature?
+
+[OpenFeature](https://openfeature.dev/) is an open-source, multi-vendor-supported open standard for implementing common Feature Flag practices:
+
+```mermaid
+graph LR
+    subgraph YourApp ["Your App"]
+        direction LR
+        FE1((flag eval.)) -- "eval. context" --> API
+        FE2((flag eval.)) -- "eval. context" --> API
+
+        subgraph FFClient ["feature-flagging client"]
+            direction LR
+            subgraph OFSDK ["OpenFeature SDK"]
+                API[flag evaluation API]
+            end
+            
+            Provider["OpenFeature Provider"]
+            
+            OFSDK -- " " --- Provider
+        end
+    end
+
+    subgraph Cloud ["Cloud"]
+        Service["Feature Flag Service"]
+    end
+
+    Provider <==> Service
+
+    %% Style definitions
+    style YourApp stroke:#2b5797,stroke-width:2px
+    style FFClient stroke:#f60,stroke-dasharray: 5 5
+    style OFSDK stroke:#f60,stroke-width:2px
+    style Provider stroke:#2d862d,stroke-width:2px
+    style Service stroke:#2d862d,stroke-width:2px
+    style Cloud stroke:#666,stroke-dasharray: 10 5
+```
+
+### OpenFeature glossary
+
+- [Evaluation API](https://openfeature.dev/docs/reference/concepts/evaluation-api)
+  - Allows developers to evaluate Feature Flags and use the evaluation result to influence control flow or behavior.
+- [Evaluation Context](https://openfeature.dev/docs/reference/concepts/evaluation-context)
+  - A container for arbitrary contextual data (e.g., `user_id`, `region`, `email`) that can be used as the basis for dynamic evaluations.
+- [Providers](https://openfeature.dev/docs/reference/concepts/provider)
+  - Responsible for mapping the parameters given to the Evaluation API to their equivalent representation in the associated flag management system. Providers can wrap vendor SDKs, call custom flag evaluation REST APIs, or even parse locally stored files to resolve flag values.
+- [Hooks](https://openfeature.dev/docs/reference/concepts/hooks)
+  - Used to add arbitrary behavior at different points in the lifecycle.
+- [Events](https://openfeature.dev/docs/reference/concepts/events)
+  - Triggered when the system emits specific events (e.g., Provider ready, flag configuration change, Provider failure). This lets applications react in real time to environmental changes.
+
+### How to use OpenFeature?
+
+Using OpenFeature is like "configuring a socket" and "plugging in a plug" — it mainly consists of three steps:
+
+### 1. Configure a Provider (set up the socket)
+
+```js title="main.js"
+import { OpenFeature, InMemoryProvider } from '@openfeature/web-sdk';
+
+const provider = new InMemoryProvider(flagConfig);
+await OpenFeature.setContext({ user_id: '123' });
+await OpenFeature.setProviderAndWait(provider);
+```
+
+```js
+const flagConfig = {
+  'show-welcome-banner': {
+    disabled: false,
+    variants: {
+      on: true,
+      off: false
+    },
+    defaultVariant: 'on',
+    // Optional: contextEvaluator determines the flag result based on context
+    // This is a feature specific to InMemoryProvider; other providers typically handle this on the server side.
+    contextEvaluator: (ctx: any) => {
+      if (ctx.user_id === '123') return 'on';
+      return 'off';
+    }
+  },
+  'button-color': {
+    disabled: false,
+    variants: {
+      green: 'green',
+      red: 'red',
+      gray: 'gray'
+    },
+    defaultVariant: 'green',
+    contextEvaluator: (ctx: any) => 'green'
+  },
+  'retry-count': {
+    disabled: false,
+    variants: {
+      five: 5,
+      ten: 10
+    },
+    defaultVariant: 'five'
+  },
+  'config-object': {
+    disabled: false,
+    variants: {
+      production: {
+        env: 'production',
+        apis: ['v1', 'v2'],
+      },
+      dev: {
+        env: 'development',
+        apis: ['v1'],
+      }
+    },
+    defaultVariant: 'production'
+  },
+};
+```
+
+### 2. Get a Client (obtain access interface)
+
+Client is the entry point to interact with Feature Flags. You can get different Clients for different business domains (e.g., `user-service` or `billing`).
+
+```js
+const client = OpenFeature.getClient('my-app-name');
+```
+
+### 3. Perform evaluation (get results)
+
+Use the APIs provided by the Client to obtain flag values. You need to provide the flag name, a default value, and an optional evaluation context.
+
+```js
+// Dynamically provide context (such as user ID)
+const context = { targetingKey: 'user-123', region: 'asia' };
+
+const isNewFeatureEnabled = await client.getBooleanValue(
+    'new-cool-feature', 
+    false, 
+    context
+);
+
+if (isNewFeatureEnabled) {
+    // 執行新功能代碼
+}
+```
+
+### Choosing the right solution
+
+Above we used the default official practice `InMemoryProvider` via the `web/sdk` in the frontend to get familiar with OpenFeature's basic workflow. In practice you can choose from many available [Providers](https://openfeature.dev/ecosystem?instant_search%5BrefinementList%5D%5Btype%5D%5B0%5D=Provider).
+
+You can also hook up a backend `flagConfig` to dynamically change Feature Flags:
+
+```ts title="Backend"
+// Node.js/Express
+app.get('/api/feature-flags', authenticate, (req, res) => {
+  const userId = req.user.id;
+  const userRegion = req.user.region;
+  
+  const flags = {
+    'show-welcome-banner': {
+      disabled: false,
+      variants: { on: true, off: false },
+      defaultVariant: userId === '123' ? 'on' : 'off'
+    }
+  };
+  
+  res.json(flags);
+});
+```
+
+```ts title="Frontend"
+const response = await fetch('/api/feature-flags', {
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+const flagConfig = await response.json();
+
+const provider = new InMemoryProvider(flagConfig);
+await OpenFeature.setProviderAndWait(provider);
+```
+
+Although the above approach works, `InMemoryProvider` is typically used for testing or static configuration. It's better to adopt other Feature Flag infrastructures such as [flagd](https://flagd.dev/) and management interfaces like [unleash](https://github.com/Unleash/unleash).
+
+```ts
+// 2. The frontend uses a flagged provider
+import { FlagdWebProvider } from '@openfeature/flagd-web-provider';
+
+const provider = new FlagdWebProvider({
+  host: 'https://your-flagd-server.com',
+  port: 8013
+});
+
+await OpenFeature.setProviderAndWait(provider);
+```
+
+## Further reading
+
+- [OpenFeature Will CHANGE How You Deploy Code - Better Stack](https://www.youtube.com/watch?v=ZJzQLSfuNUI)
+- [An Introduction to Feature Flagging & OpenFeature - CNCF [Cloud Native Computing Foundation]](https://www.youtube.com/watch?v=LTvTr6kp53Y)
+- [Move from Environment Variables to Feature Flags - OpenFeature](https://youtu.be/5lyDkKJojHw?si=QyRe_X3HFdjTSgm_)

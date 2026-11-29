@@ -1,0 +1,145 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro Logo 符號
+subHeadline: 'Day6 - Astro Series: Style'
+headline: 'Day6 - Astro Series: Style'
+excerpt: Astro lets you write CSS the way you prefer—imports, <link>, scoped CSS, preprocessors, or frameworks are supported.
+series: 2023 iThome Ironman Challenge - Astro
+category: Astro
+publishDate: 2023-09-21
+---
+
+![A pretty gradient background with a heading: "Style"](https://bucket-webdong.webdong.dev/post/astro-series-posts/day-6/day6-style.webp)
+
+## Introduction
+
+Previously we covered the basic knowledge you need to write Astro components. In this chapter we'll go further and explain how to add styles to components.
+
+## Styling in Astro
+
+Writing styles in Astro is very easy, and there are many options to choose from. You can use preprocessors like Sass or Less, integrate Tailwind via plugins, or write scoped CSS.
+
+### Scoped styles
+
+You can add a `<style>` tag inside the client template portion of a component or page template to add styles. By default these styles are automatically scoped to the component. For example, the following component styles:
+
+```astro
+<style>
+h1 {
+    color: red;
+  }
+
+  .text {
+    color: blue;
+  }
+</style>
+```
+
+will automatically render like this so the styles only apply within the component:
+
+```astro
+<style>
+  h1[data-astro-cid-hhnqfkh6] {
+     color: red;
+  }
+
+  .text[data-astro-cid-hhnqfkh6] {
+    color: blue;
+  }
+</style>
+```
+
+This scoping keeps boundaries between components, allowing you to freely write styles inside a component without worrying about style collisions.
+
+### Global styles
+
+You can still write global CSS inside a component, but it is not recommended because scattered components containing global styles can make debugging difficult. There are three ways to write global styles:
+
+```astro
+<style is:global>
+  /* Apply directly to all <h1> tags on the site */
+  h1 { color: red; }
+</style>
+```
+
+Or use `:global()` to achieve the same:
+
+```astro
+<style>
+  :global(h1) {
+    color: red;
+  }
+</style>
+```
+
+You can also create separate CSS files inside the `src` folder and import them as needed:
+
+```astro
+import '../styles/global.css';
+import 'package-name/styles.css';
+```
+
+## Combining classes with `class:list`
+
+If you need to combine classes dynamically you can use the `[class:list](https://docs.astro.build/zh-cn/reference/directives-reference/#classlist)` directive attribute:
+
+```astro
+---
+const { isRed } = Astro.props;
+---
+<!-- If `isRed` is truthy, class will be "box red" -->
+<!-- If `isRed` is falsy, class will be "box" -->
+<div class:list={['box', { red: isRed }]}><slot /></div>
+```
+
+## Using `define:vars` for CSS variables
+
+In addition to reading CSS variables that exist on the page, the `<style>` tag can also create component CSS variables using the `define:vars` directive attribute.
+
+```astro
+---
+const foregroundColor = "rgb(221 243 228)";
+const backgroundColor = "rgb(24 121 78)";
+---
+<style define:vars={{ foregroundColor, backgroundColor }}>
+  h1 {
+    background-color: var(--backgroundColor);
+    color: var(--foregroundColor);
+  }
+</style>
+<h1>Hello</h1>
+```
+
+Specifically, Astro will automatically add inline CSS variables to the outermost element of the component, allowing the entire element to use those variables.
+
+## Passing the `class` attribute
+
+When passing a `class` attribute via props, note that `class` is a [reserved word](https://developer.mozilla.org/zh-TW/docs/Web/JavaScript/Reference/Lexical_grammar#%E4%BF%9D%E7%95%99%E5%AD%97) in JavaScript, so you should rename the variable appropriately.
+
+```astro
+---
+const { class: className } = Astro.props;
+---
+<div class={className}>
+  <slot/>
+</div>
+```
+
+## Other CSS options
+
+That covers the basic ways to use styles in Astro! Other options like [CSS preprocessors](https://docs.astro.build/en/guides/styling/#css-preprocessors) or integrations such as [Tailwind](https://docs.astro.build/en/guides/styling/#tailwind) are documented as well. I'll cover integrating Tailwind into an Astro project in more detail in later chapters.
+
+## Summary
+
+Overall, Astro lets you write CSS the way you prefer—whether via `import`, `<link>`, scoped CSS, preprocessors, or frameworks. The precedence when combining imports is:
+
+- `<link>` tags in the `<head>` (lowest precedence)
+- `import`ed styles
+- Scoped styles (highest precedence)
+
+## Further reading
+
+- [Style & CSS](https://docs.astro.build/en/guides/styling) - Astro DOCS
+- [Day6 - 樣式](https://ithelp.ithome.com.tw/articles/10323371) - The same article also published on iThome Ironman Challenge

@@ -1,0 +1,56 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:code-blocks-outline-rounded
+  title: 方框上有代碼的符號
+subHeadline: Difference between null / undefined / not defined?
+headline: null vs undefined vs not defined 差在哪？
+excerpt: JavaScript null 與 undefined 兩者的意涵非常相近，意思都是「沒有東西」，但在根本上它們是截然不同的東西，雖然都代表「沒東西」，但一個是「存在沒東西」一個是「不存在沒東西」，藉由這篇文章我來釐清解釋他們兩者之間的關係。
+category: JavaScript
+publishDate: 2023-06-30
+---
+
+## 前言
+
+JavaScript 當中 `null` 與 `undefined` 兩者都代表著存取的值不存在，甚至使用[鬆散比較](/zh-tw/post/stop-using-loose-equality-in-javascript/) `==` 時，兩者也會被視為相等。但是在根本上兩者是截然不同的東西，藉由這篇文章我來釐清解釋他們兩者之間的關係。
+
+```js
+console.log(null == undefined); // true
+console.log(null === undefined); // false
+```
+
+## Null
+
+`null` 意味著「存在但沒有東西」，只能透過明確的賦予 `null` 來得到它。所以當拿到 `null` 數值時代表是開發者有意識的賦予，而不是因為其他原因而產生。比如說一個搜尋功能，如果沒有搜尋到任何結果，那麼就可以賦予 `null` 來代表結果沒有任何東西。
+
+```js
+const search = null;
+console.log(search); // null
+```
+
+## Undefined
+
+`undefined` 意味著「不存在沒東西」，預設情況下所有的變數都是 `undefined`，除非明確的賦予了其他的值之前它都會是 `undefined`。所以當拿到這個值大多時候代表該數值真實意義上不存在。
+
+```js
+let foo;
+console.log(foo); // undefined
+```
+
+## Not Defined
+
+除了 `null` 與 `undefined`，還有另一個情境：not defined。這並不是一個具體的值，而是當你嘗試存取一個根本沒宣告的變數時會直接拋出 not defined 錯誤。
+
+```js
+console.log(bar); // ❌ ReferenceError: bar is not defined
+```
+
+## 總結
+
+兩者之間的差異只在於開發者的「意圖」，雖然都代表「沒東西」，但一個是「存在」一個是「不存在」，大多時候會希望定義 `null`。
+
+奇怪的是實際上 `undefined` 可以被定義出來，定義定義上不存在的東西，是一件很奇怪但可行的事情，盡量不要這麼做 😅 。
+
+## 參考資料
+
+- [null Vs undefined - Web Dev Simplify](https://blog.webdevsimplified.com/2021-01/null-vs-undefined/)

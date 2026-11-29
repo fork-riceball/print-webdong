@@ -1,0 +1,23 @@
+---
+headline: 紀錄尋找最適合在瀏覽器裡面跑的快速雜湊函式 - cyrb53
+publishDate: 2026-10-08
+category: Technical Discussion
+---
+
+最近在處理前端資料表單時需要一個雜湊函式把所有的欄位精簡為一串 id 方便儲存欄位偏好到後端，無關安全性且速度應該也不是太大重點。
+
+如果雜湊函式最有名直覺想到[MD5](https://zh.wikipedia.org/wiki/MD5)或 [SHA-2](https://zh.wikipedia.org/zh-tw/SHA-2) ，但不是要引入額外的套件就是 API 是非同步的（[Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) 把該操作視為可能昂貴不應阻塞瀏覽器主執行緒的操作，所以只有非同步版本），都不太符合我的需求。
+
+上遠古網站 StackOverflow 看一下：[Generate a Hash from string in Javascript](https://stackoverflow.com/questions/7616461/generate-a-hash-from-string-in-javascript)有個有趣的解答是：[cyrb53](https://github.com/bryc/code/blob/master/jshash/experimental/cyrb53.js) 受 MurmurHash啟發。
+
+cyrb53 是 bryc 寫的非加密雜湊函式，名字中的 53 代表輸出為 53-bit。特點是：
+
+- 53-bit 輸出，剛好是 JavaScript number 安全整數範圍內，比常見的 32-bit 雜湊撞號機率低很多
+- 同步執行，不需要引入套件(Public domain 釋出直接複製貼上即可使用)或非同步 API
+- 支援自訂 seed，同一字串可以產生不同雜湊值
+
+```js
+const hash = cyrb53('my form fields'); // 1961884165038354
+```
+
+完美吻合我的需求：快速、同步、不用安全、榨乾 JS 數字安全整數範圍可能性換取更低重複的 Hash

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "content:sync": "node scripts/sync-content.mjs .content-source",
     "preview": "astro preview",
     "test": "vitest run",
     "test:watch": "vitest",

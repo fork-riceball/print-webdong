@@ -1,0 +1,111 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:pinch-zoom-in-outline-rounded
+  title: Pinch Zoom In Symbol
+subHeadline: Integrate Figma MCP and Shadcn MCP to build UI
+headline: Integrate Figma MCP and Shadcn MCP to build UI
+excerpt: By integrating Figma MCP and Shadcn MCP Server, maybe we can precisely build frontend interfaces through chat with AI.
+category: AI
+publishDate: 2025-08-18
+---
+
+## Introduction
+
+UI often relies on designers and front-end developers spending significant time and effort on organization and maintenance. Recently, with frontend rebuild, we encountered a lot of outdated code that needs to be replaced. But who has the time to replace them individually?
+
+As developers, we usually both lazy and smart. By integrating Figma MCP with Shadcn MCP Server, we can precisely build frontend interfaces through chat with AI.
+
+<Sidenote type="info">
+You need to understand the pre-requisite knowledge of MCP: [What is the Model Context Protocol?](/en/post/what-is-mcp/)
+</Sidenote>
+
+## Figma MCP
+
+Currently, the [local Figma software](https://www.figma.com/downloads/) provides a [beta MCP Server](https://help.figma.com/hc/en-us/articles/32132100833559-Guide-to-the-Dev-Mode-MCP-Server) feature, which is very easy to set up in just three steps!
+
+1. [Preferences > Enable Dev Mode MCP Server](https://help.figma.com/hc/en-us/articles/32132100833559-Guide-to-the-Dev-Mode-MCP-Server#h_01K25F7RBP00A3VH1733692QN2)
+2. [Set up your MCP client](https://help.figma.com/hc/en-us/articles/32132100833559-Guide-to-the-Dev-Mode-MCP-Server#h_01K25F7RBRZKCATVJHNXCS6KXW)
+```json
+  "mcpServers": {
+    "Figma Dev Mode MCP": {
+      "url": "http://127.0.0.1:3845/mcp"
+    }
+  }
+```
+3. Start a Prompt! For example:
+```
+Take the selected frame in Figma and convert it to a website layout using HTML and tailwind CSS
+```
+
+With the above steps, you can generate usable interface code directly from Figma through conversations with AI. It’s best to pay attention to the [Figma MCP best practices](https://help.figma.com/hc/en-us/articles/32132100833559-Guide-to-the-Dev-Mode-MCP-Server#h_01K25F7RC899PTXCS4B2J1HQPV):
+
+1. Use components for any element that needs to be reused (e.g., buttons, cards, input fields, etc.).
+2. Connect components to the code base through [Code Connect](https://help.figma.com/hc/en-us/articles/23920389749655-Code-Connect). This is the best way to ensure that components are reused consistently across the code. Without doing this, the model can only make guesses.
+3. Use variables to set spacing, colors, borders, and fonts.
+4. Use semantic naming for layers (e.g., use `CardContainer`, not `Group 5`).
+5. Use [Auto layout](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout) to express the intent of responsive design.
+
+If you need to remind AI how to better use Figma MCP repeatedly, the official documentation also provides general [example rules](https://help.figma.com/hc/en-us/articles/32132100833559-Guide-to-the-Dev-Mode-MCP-Server#h_01K25F7RCCTEFJ0266BX9GFDG6):
+
+```
+- IMPORTANT: Always use components from `/path_to_your_design_system` when possible
+- Prioritize Figma fidelity to match designs exactly
+- Avoid hardcoded values, use design tokens from Figma where available
+- Follow WCAG requirements for accessibility
+- Add component documentation
+- Place UI components in `/path_to_your_design_system`; avoid inline styles unless truly necessary
+```
+
+Often, building a usable design system from scratch is not practical, so I chose Shadcn as the most mature, fastest, and free open-source solution next.
+
+## Shadcn MCP
+
+- [Why Choose Shadcn in 2025?](/en/post/why-shadcn-in-2025/)
+- [What is Shadcn UI? Why is it so popular?](/en/post/why-shadcn-ui/)
+
+Shadcn is currently the most popular open-source component library in the frontend, supporting various mainstream frameworks (React, Vue, Svelte). By using [Shadcn MCP](https://github.com/Jpisnice/shadcn-ui-mcp-server), you can provide AI with the appropriate tools to quickly build the corresponding framework components. It’s best to include a [GitHub Token](https://github.com/Jpisnice/shadcn-ui-mcp-server/blob/master/docs/getting-started/github-token.md), as the Shadcn MCP retrieves relevant component data through the GitHub API, and providing it is necessary to avoid rate limiting due to frequent queries.
+
+```json
+  "mcpServers": {
+    "shadcn-ui": {
+      "command": "npx",
+      "args": [
+        "@jpisnice/shadcn-ui-mcp-server",
+        "--github-api-key",
+        "ghp_your_token_here"
+      ]
+    }
+  }
+```
+
+The official documentation also provides example [Prompts](https://github.com/Jpisnice/shadcn-ui-mcp-server/tree/master/docs/usage) for interaction, such as:
+
+```
+"Show me the shadcn/ui button component"
+"Show me how to use the card component"
+"Get the dashboard-01 block implementation"
+"Help me build a login form using shadcn/ui components"
+```
+
+## Combining Figma, Shadcn, and AI Interaction
+
+Once the development environment is set up with Figma MCP and Shadcn MCP, you can use appropriate commands and operations to call MCP's tools and context from AI for better and more consistent UI creation:
+
+```
+Take the selected frame in Figma and covert it to a website layout using Shadcn vue as much as possable, modify content in baz.vue
+```
+
+For example, by incorporating ready-made Figma components and variables: [@shadcn/ui components with variables & Tailwind classes - Updated July 2025](https://www.figma.com/community/file/1342715840824755935/shadcn-ui-components-with-variables-tailwind-classes-updated-july-2025) allows for quickly crafting the product's visuals and aligning all used UI variables and common components with the frontend. With Figma MCP + Shadcn MCP, you can use existing component libraries or visual variables while coding, encouraging the reuse of component logic and the adoption of existing solutions.
+
+## Conclusion
+
+It turns out that maintaining a design system and frontend components can be impractical for small teams. If the frontend can focus its time on planning the commercial aspects of the product and user experience, while AI learns to refer to defined best practices, we will be able to free up productivity to do more meaningful things.
+
+There are still many details that can be improved, such as if the Figma implementation is unclear, the generated code will also be poor, along with the writing of automated test cases.
+
+At first glance, it seems impressive to connect everything together and create good results, but in practice, AI often makes foolish mistakes. This technology is worth trying, but its practical application still requires experimentation and observation...
+ 
+## Further Reading
+
+- [Framework: Creating a more connected design system with Code Connect - Figma](https://www.youtube.com/watch?v=5GVNfbltrQg)

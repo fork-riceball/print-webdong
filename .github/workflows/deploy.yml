@@ -29,6 +29,19 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Keep the deployment synchronized with the Obsidian content repository.
+      # A fine-grained token is needed only when that repository is private.
+      - name: Checkout blog content
+        uses: actions/checkout@v6
+        with:
+          repository: riceball-tw/obsidian-sync
+          ref: main
+          path: .content-source
+          token: ${{ secrets.CHECKOUT_GITHUB_CONTENT_PAT }}
+
+      - name: Sync blog content
+        run: node scripts/sync-content.mjs .content-source
+
       - uses: pnpm/action-setup@v6
         with:
           version: 10.33.0

@@ -1,0 +1,275 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:edit-document-outline-rounded
+  title: Document icon
+subHeadline: Go Goroutine
+headline: Asynchronous Computing in Go (Goroutines)
+excerpt: A goroutine is a lightweight thread (user-space thread) managed by Go itself. Under the hood, Go uses an M:N scheduling model.
+category: Go
+publishDate: 2025-11-18
+---
+
+## Goroutine
+
+A goroutine is a lightweight thread (user-space thread) managed by Go itself, rather than a thread managed by the operating system (OS thread), with extremely low creation and context-switching costs.
+
+Under the hood, Go uses an M:N scheduling model. This means that `M` goroutines are assigned to `N` operating system threads for execution. When a goroutine blocks, the scheduler schedules other work to run.
+
+```mermaid
+graph TD
+    subgraph Go_Runtime [Go Runtime]
+        G1(Goroutine 1)
+        G2(Goroutine 2)
+        G3(Goroutine 3)
+        G4(Goroutine 4)
+        G5(Goroutine 5)
+    end
+
+    subgraph OS_Kernel [Kernel Space]
+        T1[OS Thread 1]
+        T2[OS Thread 2]
+    end
+
+    %% Connections represent a many-to-few mapping
+    G1 -.-> T1
+    G2 -.-> T1
+    G3 -.-> T1
+    G4 -.-> T2
+    G5 -.-> T2
+
+    style Go_Runtime fill:#e1f5fe,stroke:#01579b
+    style OS_Kernel fill:#ffebee,stroke:#b71c1c
+    style T1 fill:#ffccbc
+    style T2 fill:#ffccbc
+```
+
+The `go` keyword creates a goroutine:
+
+```go
+func someFunc(num string) {
+  fmt.Println(num)
+}
+
+func main() {
+  go someFunc("1")
+  go someFunc("2")
+  go someFunc("3")
+
+  // Deliberately wait 2 seconds for other goroutines to finish before the main goroutine exits
+  time.Sleep(time.Second * 2)
+  fmt.Println("Hi")
+}
+```
+
+The numbers may print in a different order each time, demonstrating that goroutines execute code concurrently.
+
+## Channel
+
+> Do not communicate by sharing memory; instead, share memory by communicating.
+
+Unlike other languages that share memory and use locks to avoid race conditions, Go uses channels to avoid data contention, since values are passed between goroutines by copying.
+
+Think of a channel as a portal: one goroutine sends data through one end, and another goroutine receives it at the other end.
+
+```go
+func main() {
+	myChannel := make(chan string)
+
+	go func() {
+		myChannel <- "data"
+	}()
+
+  // Blocks until the channel is closed or a message is received
+	msg := <-myChannel
+	fmt.Println(msg)
+}
+```
+
+## Unbuffered vs Buffered Channel
+
+A channel has a sending end and a receiving end. An unbuffered channel has no buffer space, so a sending goroutine waits until its value is received:
+
+```go
+ch := make(chan int)
+
+go func() {
+    fmt.Println("sending...")
+    ch <- 1                // Blocks until the main goroutine receives
+    fmt.Println("sent")
+}()
+
+fmt.Println("receiving...")
+value := <-ch              // The sender can continue only once this line is reached
+fmt.Println("received:", value)
+```
+
+With a buffered channel, a send does not necessarily need an immediate matching receive. Instead, sending blocks only when the buffer is full, and receiving blocks when the buffer is empty.
+
+```bash
+# This means all goroutines in the program are waiting for something that will never happen (for example, no goroutine will ever send to or receive from a channel again), bringing execution to a halt.
+fatal error: all goroutines are asleep - deadlock!
+```
+
+
+```go
+ch := make(chan int, 2)
+
+ch <- 1  // Does not block
+ch <- 2  // Does not block
+ch <- 3  // Blocks because the buffer is full
+
+
+fmt.Println(<-ch) // 1
+fmt.Println(<-ch) // 2
+```
+
+Buffered channels are commonly used in producer-consumer models with mismatched rates, but are not suitable as concurrency control tools (for limiting concurrency, ensuring mutually exclusive access, and so on).
+
+## Close
+
+Channels can be closed. For example, two goroutines communicate through a channel, one sending and the other receiving. If the sender stops writing data but the receiver keeps trying to receive, the receiver will block forever. The solution is to close the channel once it is no longer needed. 
+
+```go
+func main() {
+	dataChan := make(chan int)
+
+	go func() {
+		for i := 0; i < 1000; i++ {
+			dataChan <- i
+		}
+		close(dataChan)
+	}()
+
+	for n := range dataChan {
+		fmt.Printf("n = %d\n", n)
+	}
+}
+```
+
+## defer
+
+Schedules code to run when the current function exits, whether through a normal return, a `panic`, or an early `return`, preventing `Wait()` from blocking forever.
+
+```go
+func main() {
+	defer fmt.Println("world")
+
+	fmt.Println("hello")
+}
+```
+
+## WaitGroup
+
+The [fork-join](https://en.wikipedia.org/wiki/Fork%E2%80%93join_model) parallel computing model splits a large task into independent smaller tasks, runs them simultaneously, and combines their results.
+
+- Fork: Split into multiple parallel tasks
+- Join: Wait for all tasks to finish, then combine the results
+
+A `WaitGroup` is a tool for implementing the fork-join pattern, used to wait for a group of goroutines to finish.:
+
+```mermaid
+graph TD
+    %% Define node styles
+    classDef mainNode fill:#ff9a9e,stroke:#333,stroke-width:1px,color:black;
+    classDef workerNode fill:#a1c4fd,stroke:#333,stroke-width:1px,color:black;
+    classDef controlNode fill:#f6d365,stroke:#333,stroke-width:2px,color:black,shape:diamond;
+
+    %% Main flow
+    MainStart([Main Thread]) --> ForkPoint{Fork<br/>Branch/Split}
+
+    %% Parallel region
+    subgraph Parallel_Execution [Parallel Execution Phase]
+        direction TB
+        ForkPoint -->|Dispatch task| Worker1[Subtask 1]
+        ForkPoint -->|Dispatch task| Worker2[Subtask 2]
+        ForkPoint -->|Dispatch task| Worker3[Subtask 3]
+        
+        %% Simulate parallel work
+        Worker1 --- |Running| Worker1
+        Worker2 --- |Running| Worker2
+        Worker3 --- |Running| Worker3
+    end
+
+    %% Join flow
+    Worker1 --> JoinPoint{Join<br/>Merge/Wait}
+    Worker2 --> JoinPoint
+    Worker3 --> JoinPoint
+
+    JoinPoint -->|Combine results| MainEnd([Main Thread Continues/Exits])
+
+    %% Apply styles
+    class MainStart,MainEnd mainNode;
+    class Worker1,Worker2,Worker3 workerNode;
+    class ForkPoint,JoinPoint controlNode;
+```
+
+
+- `wg.Add(n)`: Specifies how many tasks to wait for (usually the number of goroutines)
+- `wg.Done()`: Signals completion, equivalent to `wg.Add(-1)`
+- `wg.Wait()`: The goroutine waits here until all tasks finish before continuing.
+
+```go
+func main() {
+    var wg sync.WaitGroup
+
+    wg.Add(3) // Wait for three goroutines
+
+    for i := 1; i <= 3; i++ {
+        go func(id int) {
+            defer wg.Done()
+
+            fmt.Println("Worker", id, "done")
+        }(i)
+    }
+
+    wg.Wait() // Wait for all workers to finish
+    fmt.Println("All workers finished")
+}
+```
+
+## Select
+
+A control structure for handling multiple channel operations: it executes whichever operation is ready first. It is similar to a switch, but specifically for channel communication. If multiple cases are ready, one is chosen using a uniform pseudorandom selection.
+
+```go
+func main() {
+	myChannel := make(chan string)
+	myAnotherChannel := make(chan string)
+
+	go func() {
+		myChannel <- "data"
+	}()
+
+	go func() {
+		myAnotherChannel <- "data2"
+	}()
+
+  // Blocks until a channel in any case is closed or a message can be received
+  // If multiple cases are ready, one is chosen using a uniform pseudorandom selection.
+	select {
+	case msg := <-myChannel:
+		fmt.Println("a", msg)
+	case msg2 := <-myAnotherChannel:
+		fmt.Println("b", msg2)
+	}
+
+}
+```
+
+```go
+select {
+case result := <-ch:
+    fmt.Println("Success:", result)
+case <-time.After(3 * time.Second):
+    fmt.Println("Timed out!")
+}
+```
+
+## Further Reading
+
+- [Master Go Programming With These Concurrency Patterns (in 40 minutes) - Kantan Coding](https://www.youtube.com/watch?v=qyM8Pi1KiiM)
+- [Goroutines explained - Awesome](https://www.youtube.com/watch?v=p6o-DDjhljY)
+- [Share Memory By Communicating - The Go Blog](https://go.dev/blog/codelab-share)
+- [This is why Go Channels are awesome - Web Dev Cody](https://www.youtube.com/watch?v=nNXhePi3xwE)
+- [Advanced Golang: Channels, Context and Interfaces Explained](https://www.youtube.com/watch?v=VkGQFFl66X4)

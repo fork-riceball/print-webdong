@@ -1,0 +1,70 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:find-in-page-outline-rounded
+  title: Document and Magnifying Glass Symbol
+subHeadline: Integrate Client-Side Form Validation into Legacy Code
+headline: Integrate Client-Side Form Validation into Legacy Code
+excerpt: This article describes recent experiences in maintaining legacy code, where various validation methods need to be unified, avoiding more legacy code.
+category: Technical Discussion
+publishDate: 2023-11-14
+---
+
+## Background
+
+Recently started working with some legacy code (Vue 2 + Nuxt 2) that requires client-side validation features. In the current project, there are various validation methods that have not been unified, such as:
+
+- Some use HTML native client-side validation
+- Some use third-party packages
+- Some use custom validation methods
+- Some use backend validation
+
+How to unify and standardize the validation methods is a significant issue, and one must also consider, "How to avoid creating more legacy code?"
+
+## Integrating Client-Side Validation
+
+After analyzing various possibilities, there really are a lot of options, such as: [Vuelidate](https://vuelidate-next.netlify.app/), [VeeValidate](https://vee-validate.logaretm.com/v4/), styling library built-in validation, custom-built solutions...
+
+![Listing the possibilities for client-side validation integration](https://bucket-webdong.webdong.dev/post/how-to-integrate-client-side-form-validation-into-legacy-code/analyze.webp  'Listing the possibilities for client-side validation integration')
+
+After discussions, the focus landed on "[Native Client-Side Validation](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation)" since browsers natively have client-side validation mechanisms, and [CSS supports related selectors](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/invalid_event) alongside the [Validation API](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation), which both seem quite powerful. What reason is there not to try using native client-side validation?
+
+As this is a [boring technology](https://boringtechnology.club/), browser standards mostly take the approach of [graceful degradation](https://developer.mozilla.org/en-US/docs/Glossary/Graceful_degradation) and are jointly followed by major browsers, which fits well with our potential transition (Vue 2 > Vue 3), avoiding package compatibility issues and further technical debt after major updates 😪. This is a key consideration for choosing this direction.
+
+1. Can solve the problem
+2. Backward compatible
+3. Lower learning curve compared to integrating other packages
+
+Thus, the next day, I quickly proposed the [first feasible plan](https://codepen.io/riecball/pen/yLZJbdq), allowing the entire team to have a practical example to reference and discuss.
+
+<iframe
+  height="300"
+  style="width: 100%;"
+  scrolling="no"
+  title="Vue Client-Side Validation"
+  src="https://codepen.io/riecball/embed/preview/yLZJbdq?default-tab=result&editable=true"
+  frameborder="no"
+  loading="lazy"
+  allowtransparency="true"
+  allowfullscreen="true"
+>
+  See the Pen <a href="https://codepen.io/riecball/pen/yLZJbdq">Vue Client-Side Validation</a> by Riceball (
+  <a href="https://codepen.io/riecball">@riecball</a>) on <a href="https://codepen.io">CodePen</a>.
+</iframe>
+
+Once everyone's on board, the next step was to integrate this solution into the existing code. I also created an ideal model in CodeSandbox, where Vue components were used to wrap common fields like: "Invoice Number," "Chinese Name," and "Member ID":
+
+<iframe
+  src="https://codesandbox.io/embed/liu-lan-qi-yuan-sheng-yan-zheng-ti-huan-chang-shi-l3fvxl?fontsize=14&hidenavigation=1&theme=dark"
+  style="width:100%; height:500px; border:0; border-radius: 4px; overflow:hidden;"
+  title="Browser Native Validation Replacement Attempt"
+  allow="accelerometer; ambient-light-sensor; camera; encrypted-media; geolocation; gyroscope; hid; microphone; midi; payment; usb; vr; xr-spatial-tracking"
+  sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
+></iframe>
+
+In the future, when using these fields, one can simply apply them without much thought, making it easier to manage and locking down unnecessary flexibility. Since these components inherit from the global `Input`, it is also very convenient to make changes across the site’s fields.
+At the same time, we tried to avoid unnecessary abstraction; these custom components can be treated like native `input`, as our legacy code validation methods are quite varied and need to be backward-compatible.
+
+## Conclusion
+
+Frontend technology iterates very quickly, and learning to apply basic browser standards while avoiding over-reliance on packages has always been something I value highly. Practicing this idea in a work project was a great experience, and I’ll write more work-related sharing articles when I have time.

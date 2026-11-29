@@ -1,0 +1,111 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:database-outline
+  title: 資料庫符號
+subHeadline: 'Database query performance issue: N+1 problem'
+headline: 資料庫查詢效能問題：N+1 問題
+excerpt: 很早以前接觸資料庫就有聽說過「N+1 問題」，不過一直沒有寫下筆記認真思考過一次，這次撰寫問題成因與詳細解方與圖表。透過：資料結構設計（去正規化）、在 DB 層完成關聯資料查詢、批次查詢並在應用層組裝、ORM ODM Eager Loading 來解決。
+category: Database
+publishDate: 2026-01-20
+---
+
+## 前言
+
+很早以前接觸資料庫就有聽說過「N+1 問題」，不過一直沒有寫下筆記認真思考過一次，這次撰寫問題成因與詳細解方與圖表。
+
+## N+1 問題是什麼？
+
+「N+1 問題」主要指在與資料庫查詢一次 `1` 次時，之後針對其 `N` 個項目的每一個再分別執行 `N` 次關聯查詢，這樣的邏輯容易造成嚴重的效能問題。
+
+- 1：一次查詢找出所有吻合特定條件的資料
+- N：根據 1 的結果，再針對每筆資料查詢其關聯資料
+
+```mermaid
+sequenceDiagram
+    participant App as 應用程式
+    participant DB as 資料庫
+    
+    Note over App,DB: N+1 查詢問題示例
+    
+    rect transparent
+        Note right of App: 問題方式：產生 N+1 次查詢
+        
+        App->>DB: 1. SELECT * FROM users<br/>取得 10 個用戶
+        DB-->>App: 返回 10 個用戶
+        
+        Note over App: 循環處理每個用戶...
+        
+        App->>DB: 2. SELECT * FROM posts WHERE user_id=1
+        DB-->>App: 返回用戶1的文章
+        
+        App->>DB: 3. SELECT * FROM posts WHERE user_id=2
+        DB-->>App: 返回用戶2的文章
+        
+        App->>DB: 4. SELECT * FROM posts WHERE user_id=3
+        DB-->>App: 返回用戶3的文章
+        
+        Note over App,DB: ... 重複 7 次 ...
+        
+        App->>DB: 11. SELECT * FROM posts WHERE user_id=10
+        DB-->>App: 返回用戶10的文章
+        
+        Note over App,DB: 總共：11 次查詢 (1 + 10)
+    end
+    
+    rect transparent
+        Note right of App: 更好的方式：只需 2 次查詢
+        
+        App->>DB: 1. SELECT * FROM users
+        DB-->>App: 返回 10 個用戶
+        
+        App->>DB: 2. SELECT * FROM posts<br/>WHERE user_id IN (1,2,3,...,10)
+        DB-->>App: 返回所有相關文章
+        
+        Note over App,DB: 總共：2 次查詢
+    end
+```
+
+## 怎麼解決 N+1 問題？
+
+問題在於**批次且大量的訪問資料庫**，如果可以改成一次性索取必要資料就能解決該問題。
+
+1. 資料結構設計（去正規化）
+2. 在 DB 層完成關聯資料查詢：`$lookup` 或 `JOIN` 
+```js
+db.users.aggregate([
+  {
+    $lookup: {
+      from: "posts",
+      localField: "_id",
+      foreignField: "userId",
+      as: "posts"
+    }
+  }
+])
+```
+3. 批次查詢並在應用層組裝：`$in` 或 `IN`
+```js
+// 步驟 1: 查詢所有文章
+const posts = await Post.find(); // 100 篇文章
+
+// 步驟 2: 收集所有作者 ID
+const userIds = [...new Set(posts.map(p => p.userId))];
+
+// 步驟 3: 批次查詢所有作者 (只執行 1 次)
+const users = await User.find({ _id: { $in: userIds } });
+
+// 步驟 4: 在應用層組裝
+const userMap = new Map(users.map(u => [u._id, u]));
+posts.forEach(post => {
+  post.author = userMap.get(post.userId);
+});
+
+userMap.get(userId)
+```
+4. ORM ODM Eager Loading 
+
+## 總結 
+
+1. **避免在迴圈中對資料庫進行查詢**。
+2. **了解 ORM 如何下查詢**：許多 ORM 預設使用 Lazy Loading 也可能生成有 N+1 問題的低效率查詢，通常也有對應的解決方案可以多翻閱文件了解相關設定才能使 ORM 生成較有效率的查詢。

@@ -1,0 +1,92 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:database-outline
+  title: 数据库图标
+subHeadline: Database Concepts for Backend Beginners
+headline: 后端入门可以了解的数据库概念
+excerpt: 数据库就是一个存储数据的软件，根据所存储数据的性质，适合的数据库类型也会有所不同。了解事务、ACID、规范化……等核心概念非常重要。还有更多可以深入探讨的细节，这里先简单记录一下学到的知识，未来再分别用更多文章详细介绍 :)
+category: Database
+publishDate: 2025-01-17
+---
+
+## 什么是数据库？
+
+数据库就是一个**存储数据的软件**，根据所存储数据的性质，适合的数据库类型也会有所不同。常见的数据库管理系统（<abbr title="Database Management System">DBMS</abbr>）可以分为：
+
+- SQL 数据库 = 关系型数据库
+- NoSQL 数据库 = 非关系型数据库
+
+![MyNote 应用数据库模式](https://bucket-webdong.webdong.dev/post/database-concepts-for-backend-beginners/mynote-schema.webp)
+
+```sql title="SQL 创建数据库模式示例"
+CREATE SCHEMA IF NOT EXISTS my-note;
+
+CREATE TABLE my-note.notes (
+  id bigint NOT NULL PRIMARY KEY,
+  user_id int NOT NULL,
+  text text,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE my-note.users (
+  id int NOT NULL PRIMARY KEY,
+  email varchar(255) NOT NULL UNIQUE,
+  password varchar(255) NOT NULL
+);
+
+ALTER TABLE my-note.notes ADD CONSTRAINT notes_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES my-note.users (id);
+```
+
+SQL 数据库需要预先用 SQL 语法定义数据模式（Schema），数据最终以表格形式存储，而 NoSQL 的存储方式则非常多样，包括文档、列、图、键值对……等。根据所存储数据的类型，你需要选择具有不同特性的数据库。
+
+关系型数据库（Relational Database）是应用最广泛且久经考验的数据库类型，因为它通常通过遵循 ACID 特性的事务来保障数据的正确性。
+
+## 什么是事务？
+
+试想一个订票系统，如果反复对数据库中的数据进行无序修改，就可能导致数据不正确。例如，购票操作可能相互干扰，由于竞争修改数据，导致明明没票了却还能买到票。为了保障数据的正确性，才有了事务的概念。
+
+- **操作分组**：多个数据库操作可以放入一个事务中，例如新增、更新或删除。
+- **全部成功或全部失败**：事务中的操作要么全部成功，要么全部失败。如果失败，就完全回滚到执行前的状态，不会出现数据修改到一半就失败的问题。
+- **隔离**：事务之间完全隔离或有条件地隔离，让操作互不影响。
+
+具体来说，可以通过 SQL 语法设置事务，以严格控制数据修改。通常，为了在效率与正确性之间进行权衡，会采用不同的事务隔离级别。
+
+## 什么是 ACID？
+
+ACID（Atomicity, Consistency, Isolation, and Durability）是数据库事务可以具备的四大属性，不同数据库实现这些属性的方式和程度有所不同。
+
+- **原子性（Atomicity）** = 事务作为操作的最小单位，结果只能是成功或失败。
+- **一致性（Consistency）** = 确保错误数据不会影响数据库，只有符合规则且合法的数据才能被存储。
+- **隔离性（Isolation）** = 确保事务即使同时发生，也能相互隔离。
+- **持久性（Durability）** = 确保事务成功结束后，数据会被永久存储。
+
+## 什么是数据库规范化（Normalization）
+
+这是一种数据库设计技巧，目的是**减少数据库中的重复数据**并**确保数据的一致性**。一般来说，数据库设计都会尽量满足第三范式（3NF），但有时出于性能考虑，可能会做出一些妥协。
+
+- 第一范式（1NF）： 确保每个字段都是原子的，也就是说，每个字段只能包含一个值，不能包含多个值或一个子表。
+- 第二范式（2NF）： 在满足 1NF 的基础上，要求每个非主属性完全依赖于候选键。
+- 第三范式（3NF）： 在满足 2NF 的基础上，要求每个非主属性不依赖于其他非主属性。
+
+## 我该选择哪种数据库
+
+市面上常见的有以下选项：
+
+- MySQL - 开源
+- PostgreSQL - 开源
+- SQLite - 本地轻量级存储解决方案
+- MSSQL - 想用 MS 全家桶可以选择
+
+## 总结
+
+以上数据库话题都很重要，而且还有更多可以深入探讨的细节。这里先简单记录一下学到的知识，未来再分别用更多文章详细介绍 :)
+
+## 延伸阅读
+
+- [ACID - 维基百科](https://en.wikipedia.org/wiki/ACID)
+- [数据库事务中的 ACID 到底是什么？ - Tiger Abrodi](https://tigerabrodi.blog/wtf-is-acid-in-database-transactions)
+- [ACID 的含义 - Tiger Abrodi](https://tigerabrodi.blog/the-meaning-of-acid)
+- [数据库事务与 ACID - 莫力全 Kyle Mo](https://oldmo860617.medium.com/database-transaction-acid-156a3b75845e)
+- [数据库中的 ACID 属性及示例 - ByteByteGo](https://www.youtube.com/watch?v=GAe5oB742dw)

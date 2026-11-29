@@ -1,0 +1,142 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:passkey-rounded
+  title: 人物和钥匙符号
+subHeadline: What Is Single Sign-On (SSO)?
+headline: 什么是单点登录（SSO）？它解决什么问题？
+excerpt: 不少网站在登录时都有「Single Sign-On」选项，例如只要登录 Google 账号，就可以访问 YouTube、Gmail 等不同服务。本文从痛点出发，介绍 SSO 如何解决多个服务间登录带来的潜在问题及其相关流程，打造更便捷、更安全的登录体验。
+category: Cybersecurity
+publishDate: 2025-08-19
+---
+
+## 前言
+
+不少网站在登录时都有「Single Sign-On」选项，例如只要登录 Google 账号，就可以访问 YouTube、Gmail 等不同服务。本文从痛点出发，介绍 SSO 如何解决多个服务间登录带来的潜在问题及其相关流程，打造更便捷、更安全的登录体验。
+
+## 了解痛点
+
+登录多个网站、使用大量账号和密码时，为了方便管理，人们往往会使用简单好记的密码，或干脆重复使用相同密码，导致糟糕的体验和潜在的信息安全漏洞。SSO 的出现正是为了实现「一次登录，处处通行」。
+
+## SSO 原理
+
+SSO 建立在联合身份（Federated Identity）的概念之上，举例来说：
+
+> B 公司和 A 公司签订了合作协议，因此只需出示 A 公司的员工证，就可以进入 B 公司的大楼，无需再办理一张 B 公司的门禁卡。
+
+### 了解相关定义
+
+- SAML
+    - 服务提供商（Service Provider, SP）：提供服务的一方，例如 Slack 或 Notion
+    - 身份提供商（Identity provider, IdP）：验证用户身份的一方，例如选择「使用 Google 账号登录」时，Google 就是 IdP
+- OIDC
+    - 依赖方（Relying Party, RP）：需要验证用户身份的应用程序或服务
+    - OpenID 提供商（OpenID Provider, OP）：相当于 IdP，充当用户身份验证的可信第三方
+
+## 了解 SSO 实现标准和协议
+
+#### 安全断言标记语言 SAML
+
+（Security Assertion Markup Language, SAML）是一种基于 XML 的标准。
+
+```mermaid
+sequenceDiagram
+    participant User as 员工
+    participant SP as B公司系统<br/>(Service Provider)
+    participant IdP as A公司身份认证系统<br/>(Identity Provider)
+    
+    Note over User, IdP: 员工已在A公司登录并持有有效的员工证(Session)
+    
+    User->>SP: 1. 尝试访问B公司系统
+    SP-->>User: 2. 重定向至A公司认证系统<br/>(SAML AuthnRequest)
+    
+    Note over User, IdP: 基于合作协议，B公司信任A公司的身份认证
+    
+    User->>IdP: 3. 携带A公司员工证到认证系统
+    IdP->>IdP: 4. 验证员工身份<br/>(检查员工证有效性)
+    
+    alt 员工证有效
+        IdP-->>User: 5. 返回SAML Response<br/>(包含员工身份信息)
+        User->>SP: 6. 将SAML Response提交给B公司系统
+        SP->>SP: 7. 验证SAML Response<br/>(确认来自受信任的A公司)
+        SP->>SP: 8. 建立B公司系统的登录Session
+        SP-->>User: 9. 成功访问B公司系统
+        
+        Note over User, SP: 员工现在可以使用B公司服务<br/>无需另外办理B公司门禁卡
+    else 员工证无效
+        IdP-->>User: 5. 认证失败
+        User->>SP: 6. 返回B公司系统
+        SP-->>User: 7. 拒绝访问
+    end
+```
+
+#### OIDC（OpenID Connect）
+
+建立在 OAuth 2.0 之上，整合授权与身份验证。与使用 XML 的 SAML 相比，OIDC 使用 JWT 格式的凭证。
+
+```mermaid
+sequenceDiagram
+    participant User as 用户
+    participant RP as B公司系统<br/>(Relying Party)
+    participant OP as Google<br/>(OpenID Provider)
+    
+    User->>RP: 1. 尝试访问 B 公司系统
+    RP-->>User: 2. 重定向至 Google 登录页面<br/>(Authorization Request)
+    
+    User->>OP: 3. 登录 Google 账号
+    OP->>OP: 4. 验证身份 (账号密码、多因素认证等)
+    
+    alt 验证成功
+        OP-->>User: 5. 返回授权码 (Authorization Code)
+        User->>RP: 6. 将授权码传回 B 公司系统
+        RP->>OP: 7. 使用授权码换取 Token<br/>(Access Token + ID Token)
+        OP-->>RP: 8. 签发 Token (包含 ID Token)
+        RP->>RP: 9. 验证 ID Token (检查签名、有效期等)
+        RP-->>User: 10. 登录成功，访问 B 公司服务
+        
+        Note over User, RP: RP 现在已确认用户身份<br/>并建立本地 Session
+    else 验证失败
+        OP-->>User: 5. 验证失败 (错误信息)
+        User->>RP: 6. 返回 B 公司系统
+        RP-->>User: 7. 拒绝访问
+    end
+```
+
+### Kerberos
+
+常用于内部网络环境，尤其广泛部署于 Windows 域（如 Active Directory）中。Kerberos 采用对称密钥加密，使用票据（Ticket）证明身份，能够在企业内部网络中提供快速、安全的 SSO 体验。
+
+```mermaid
+sequenceDiagram
+    participant User as 用户
+    participant KDC as KDC<br/>(Key Distribution Center)
+    participant Service as 服务服务器
+    
+    User->>KDC: 1. 登录并请求 TGT (输入账号密码)
+    KDC-->>User: 2. 签发 TGT (票据授予票据)
+    
+    User->>KDC: 3. 使用 TGT 请求访问某项服务
+    KDC-->>User: 4. 签发 Service Ticket (服务票据)
+    
+    User->>Service: 5. 携带 Service Ticket 访问服务
+    Service-->>User: 6. 验证成功，允许访问
+```
+
+
+## 总结
+
+- SAML (2002)：诞生于企业环境（尤其是传统 IT、内网应用），设计时以「以浏览器为中心」的 Web 应用为主要场景。
+- OIDC (2014)：扩展自 OAuth 2.0，专门针对「现代 Web 与移动应用」设计，考虑了 API 驱动、App、单页应用（SPA）的需求。
+- Kerberos (1980s)：主要用于企业内部网络，尤其广泛部署于 Windows 域（Active Directory）中。通过对称密钥与票据机制提供快速、安全的 SSO 体验，避免在网络上重复传输密码。
+
+单点登录（SSO）让用户只需使用一组账号密码，即可安全登录并访问多个不同的网站和服务，大幅提升使用便利性与管理效率。
+
+虽然用户不需要为每个网站设置不同的密码，降低了因密码重复或过于简单而遭受攻击的风险，但便利的同时也带来了风险：如果 SSO 主账号被入侵，攻击者就可能获得所有关联服务的访问权限。此外，SSO 系统本身集中管理身份认证，一旦发生故障，就会形成单点故障，导致用户无法登录任何服务。
+
+## 延伸阅读
+
+- [什么是单点登录（SSO）- IBM Technology](https://www.youtube.com/watch?v=Bv6NZlqqn48)
+- [什么是单点登录（SSO）？它如何运作 - 
+ByteByteGo](https://www.youtube.com/watch?v=O1cRJWYF-g4)
+- [SSO 介绍 - Yi-Hsuan Hung](https://yihsuan-dev.medium.com/sso-%E4%BB%8B%E7%B4%B9-5b792375918a)
+- [通俗讲解 OAuth 2.0 和 OpenID Connect - OktaDev](https://www.youtube.com/watch?v=996OiexHze0)

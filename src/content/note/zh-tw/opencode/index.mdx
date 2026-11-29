@@ -1,0 +1,36 @@
+---
+headline: Opencode：串連各家 AI 的命令行工具
+publishDate: 2025-11-09
+category: Share
+---
+
+相較於 [Cursor](https://cursor.com/) 或 [Windsurf](https://windsurf.com/)，近期的熱潮是各種輕量的命令行工具讓開發者無痛的整合 AI 工作流程如 [Claude Code](https://www.claude.com/product/claude-code) 、[Gemini CLI](https://github.com/google-gemini/gemini-cli)、[Codex](https://openai.com/zh-Hant/codex/) ⋯⋯到自己的開發流程當中。
+
+問題是每過一段時間就有更新更強大的模型出現：
+
+1. 各家供應商不可能支援對手或本地模型。
+2. 切換各供應商模型與調整設定體驗產生割裂。
+3. 隨著模型的不斷發展，它們之間的差距將會縮小，價格也會下降，因此保持供應商無關性至關重要。
+
+![Opencode Terminal](https://bucket-webdong.webdong.dev/shortpost/opencode/opencode-terminal.webp)
+
+因此 [Opencode](https://opencode.ai/) 是一個不錯解決方案：
+
+- 100% MIT 開源
+- 不依賴任何供應商。
+- 開箱即用的 LSP 支持
+- 專注於終端使用者介面 (TUI)。 OpenCode 由 neovim 使用者和 terminal.shop 的創作者共同打造。
+- OpenCode 採用客戶端／伺服器架構，目前的 TUI（文字介面）只是其中一種可能的操作介面，未來還能擴展出其他形式的前端。
+
+安裝前你會需要先安裝現代的 [Terminal Emulator](https://opencode.ai/docs#prerequisites) 以獲得最好的體驗（我使用 [Warp](https://www.warp.dev/)）。再來設置模型：`opencode auth login` 有[一整頁文件詳細說明各家模型如何配置](https://opencode.ai/docs/providers/#directory)。
+
+模型選項中 [Opencode Zen](https://opencode.ai/docs/zen/#background) 是 OpenCode 精選測試的模型，並直接與其開發團隊溝通，找出運行它們的最佳方式且最有信心的清單模型。一些與 Opencode 合作的模型如：Grok Code Fast 1、Code Supernova 也會作為測試推出可免費使用。一些其他 CLI 有的功能 Opencode 皆有提供：
+
+- [Agents 模式](https://opencode.ai/docs/agents/)
+- [MCP](https://opencode.ai/docs/mcp-servers/)
+- [compact](https://opencode.ai/docs/tui/#compact)
+
+## 延伸閱讀
+
+- [Opencode Is Probably The Best Coding Agent I've Ever Used - DevOps Toolbox](https://www.youtube.com/watch?v=e9j2iEwJru0)
+

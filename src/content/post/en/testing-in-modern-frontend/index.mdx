@@ -1,0 +1,53 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:task-alt-rounded
+  title: Checkmark in a Circle
+subHeadline: Pitfalls Encountered in Frontend Automation Testing
+headline: Pitfalls Encountered in Frontend Automation Testing
+excerpt: The ever-changing complexity of frontend UI leads to various challenges in testing tools and methods. The difficulties along the way.
+category: Software Testing
+publishDate: 2025-10-20
+---
+
+## Introduction
+
+The ever-changing complexity of frontend UI has undergone various iterations and ups and downs in tools, such as:
+
+- Early browser standards from chaos to stability
+- Lack of comprehensive testing tools to the current rich testing ecosystem
+- Changes in CSS management methodologies (BEM, OOCSS… -> Utility First)
+- Early jQuery imperative DOM manipulation transitioning to modern declarative component frameworks like React and Vue
+- From pre-styled libraries ([Chakra](https://chakra-ui.com/), [AntD](https://ant.design/), [Bootstrap](https://getbootstrap.com/)) to the rise of headless frameworks ([zag](https://zagjs.com/), [React Aria](https://react-spectrum.adobe.com/react-aria/index.html), [Radix UI](https://www.radix-ui.com/))
+
+After experiencing numerous ups and downs, this article records how to build efficient and maintainable frontends at this stage.
+
+## Pitfall One: Testing Built on Unstable Foundations
+
+Creating custom UI seems simple, but handling edge cases (such as browser differences, accessibility a11y, keyboard operations) is extremely complex.
+
+**Most of the time, there’s no need to create an overly common UI**; many interfaces may appear simple but can be hell to maintain. Browser differences, version issues, and complex environments come with too many variables in the web environment. For example: [Radix, a seemingly simple Dropdown Menu, spent months with thousands of commits refining it](/en/shortpost/headless-ui/#headless-ui).
+
+Establishing tests comes at a cost, and automated tests should focus on generating value-driven code: "Is the business logic behaving correctly and verifiable automatically?"
+
+## Pitfall Two: The Dilemma of Speed and Confidence
+
+Web pages run in a browser environment, so naturally, testing mimics the browser, which is the strength of traditional E2E testing solutions like [Cypress](https://www.cypress.io/) and [Playwright](https://playwright.dev/). The other direction is simulating a browser environment and API using [jsdom](https://github.com/jsdom/jsdom) to achieve web page testing in a Node.js environment.
+
+- Simulating a real browser is always too slow and too costly.
+- Simulating a fake browser environment introduces many discrepancies compared to a real browser.
+  - I cannot express how frustrating it is when a slight difference in a jsdom-simulated browser can lead to hours of debugging. Many strange issues will really require referencing mature [large project testing code like Reka UI](https://github.com/unovue/reka-ui/blob/v2/packages/core/src/Select/Select.test.ts#L82) to know which workarounds are necessary.
+
+This is why [Cypress Component Testing](https://docs.cypress.io/app/component-testing/get-started), [Playwright Components](https://playwright.dev/docs/test-components), and [Vitest Browser Mode](https://vitest.dev/guide/browser/) have emerged, to find a better balance between "speed" and "confidence" in modern web testing. These technologies are still in the experimental phase. Understanding the purpose of testing and the differences in tools is crucial for making trade-offs.
+
+## Pitfall Three: Forgotten Tests
+
+Many projects write tests, but because they are too slow or too unstable (Flaky), it leads to:
+
+- **False Tests**: An unstable test can erode team confidence more severely than having no tests at all.
+- **Tests only hold value when executed**: The summary of my testing experience from my previous job [explains why software should be tested](/en/post/why-write-software-test/#1-tests-only-have-value-when-executed).
+- **Feedback Speed**: Allowing tests to run quickly encourages developers to execute them frequently during development.
+
+## Further Reading
+
+- [Why I Won’t Use JSDOM](https://www.epicweb.dev/why-i-won-t-use-jsdom)

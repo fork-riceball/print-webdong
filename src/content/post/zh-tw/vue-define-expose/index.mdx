@@ -1,0 +1,55 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:arrow-warm-up-rounded
+  title: 上升箭頭符號
+subHeadline: What is Vue defineExpose? 
+headline: Vue defineExpose 是啥？子元件如何溝通？
+excerpt: 近期要重寫很多的 Vue 發現多得是我需要多補充的知識。你可能了解 Vue 元件間透過 props down 與 event up 或是使用 Scoped Slots 來傳遞資訊。還有一種做法是「顯式地暴露某些變數或函式給父組件使用」。
+category: Vue
+publishDate: 2025-07-15
+---
+
+## 前言
+
+近期要重寫很多的 Vue 發現多得是我需要多補充的知識。你可能了解 Vue 元件間透過 [props](https://zh-hk.vuejs.org/guide/components/props.html) down 與 [event](https://zh-hk.vuejs.org/guide/essentials/event-handling) up 或是使用 [Scoped Slots](https://zh-hk.vuejs.org/guide/components/slots#scoped-slots) 來傳遞資訊。
+
+還有一種做法是「**顯式地暴露某些變數或函式給父組件使用**」。
+
+## defineExpose
+
+預設 Vue `<script setup>` 是封閉的，透過 [defineExpose()](https://zh-hk.vuejs.org/api/sfc-script-setup#defineexpose)  Compiler Macros （宏編譯器）寫給編譯器告知要曝露哪些資料給父元件。
+
+```vue title="Child.vue"
+<script setup>
+const sayHello = () => {
+  console.log('Hello from child!');
+};
+
+defineExpose({
+  sayHello
+});
+</script>
+```
+
+```vue title="parent.vue"
+<template>
+  <Child ref="childRef" />
+  <button @click="callChildMethod">Call Child Method</button>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import MyChild from './MyChild.vue';
+
+const childRef = ref();
+
+const callChildMethod = () => {
+  childRef.value?.sayHello(); // 呼叫子元件暴露的方法
+};
+</script>
+```
+
+## 延伸閱讀
+
+- [EXPOSE parts of your Vue component - How and Why?](https://www.youtube.com/watch?v=PLQTJ5qL1rg) 

@@ -1,0 +1,126 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:markunread-mailbox-outline-rounded
+  title: Mailbox icon
+subHeadline: Gin IP retrieval security best practices
+headline: Gin IP retrieval security best practices
+excerpt: Services often sit behind proxies. How can we reliably get the client IP for auth, auditing, and other source-IP needs? Notes on Gin's trusted proxy practices.
+category: Cybersecurity
+publishDate: 2026-05-18
+---
+
+## Intro
+
+Services usually sit behind multiple layers of proxies that forward requests. But when we need to perform identity checks, audit logging, or anything related to the request IP, how do we obtain the correct information?
+
+This is a summary of the best security practices I learned from the [Go Gin Trusted Proxies](https://gin-gonic.com/en/docs/server-config/trusted-proxies/) documentation⁠￼.
+
+## Request Headers Can Be Easily Spoofed
+
+In Gin, usually use `c.ClientIP()` to get the client IP. Internally, it automatically parses headers such as `X-Forwarded-For` to determine the source IP.
+
+In typical reverse proxy setups, the original client IP is forwarded via headers like `X-Forwarded-For` or `X-Real-IP`. For example, in Nginx:
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+    location / {
+      # Forward request to Gin service
+      proxy_pass http://127.0.0.1:8080;
+      # Pass real client IP
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr; # real client IP
+      # In multi-proxy setups, append all IPs (first is real client)
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+The [`X-Forwarded-For⁠`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For) header typically looks like:
+
+```
+X-Forwarded-For: <client>, <proxy>, …, <proxyN>
+
+What surprised me is that Gin **trusts all proxies by default**, which means using `ClientIP()` to get the IP is **not secure**, it can be easily spoofed.
+
+```bash
+curl -s -H "X-Forwarded-For: 203.0.113.196" http://localhost:8080/ping
+```
+
+## Solution 1: Trust No One, Use `RemoteAddr`
+
+Gin’s documentation mentions that `Engine.SetTrustedProxies(nil)` means trusting no proxies, and it will fall back to `Request.RemoteAddr` (retrieved from the TCP connection).
+
+This approach is acceptable when you don’t need proxy awareness. However, if you are behind a reverse proxy, then **all client IPs will appear as the proxy server’s IP**.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client1 as Visitor A (IP: 1.1.1.1)
+    actor Client2 as Visitor B (IP: 2.2.2.2)
+    participant Proxy as Reverse Proxy (IP: 10.0.0.1)
+    participant Gin as Gin Server<br/>(SetTrustedProxies: nil)
+    Client1->>Proxy: Send request (IP: 1.1.1.1)
+    Proxy->>Gin: Forward request (TCP source: 10.0.0.1)
+    Note over Gin: Ignore all headers<br/>use RemoteAddr only
+    Gin-->>Proxy: Response (seen as 10.0.0.1)
+    rect rgb(240, 240, 240)
+        Client2->>Proxy: Send request (IP: 2.2.2.2)
+        Proxy->>Gin: Forward request (TCP source: 10.0.0.1)
+        Note over Gin: Ignore all headers<br/>use RemoteAddr only
+        Gin-->>Proxy: Response (still seen as 10.0.0.1)
+    end
+```
+
+## Solution 2: Properly Configure Trusted Proxies
+
+When a proxy is present, the correct approach is to explicitly define which IPs or CIDR ranges are trusted proxies. Only requests coming from those sources will have their `X-Forwarded-For` headers trusted by `ClientIP()`.
+
+The term “trusted proxies” can be misleading. It may sound like security is based on trusting certain IP ranges in advance.
+
+In reality, it behaves more like an “ignore list” mechanism: it skips known proxy hops. The actual security model is still based on not trusting header data blindly.
+
+You can refer to the internal logic of Gin’s IP resolution:
+
+```mermaid
+graph TD
+    Start([Start]) --> CheckTP{TrustedPlatform configured?}
+    CheckTP -- Yes --> ReadHeader[Read header directly]
+    ReadHeader --> End([Return result])
+    CheckTP -- No --> CheckCIDR{RemoteAddr in trusted CIDRs?}
+    CheckCIDR -- No --> ReturnRemote[Return RemoteAddr IP]
+    ReturnRemote --> End
+    CheckCIDR -- Yes --> ParseHeaders[Parse RemoteIPHeaders<br/>e.g. X-Forwarded-For]
+    ParseHeaders --> FindIP[From right to left<br/>find first non-trusted IP]
+    FindIP --> ReturnFound[Return resolved IP]
+    ReturnFound --> End
+```
+
+**Nginx** configuration (passing real IP)
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+```
+
+**Gin** configuration
+
+```go
+r.SetTrustedProxies([]string{"172.29.0.0/16"})
+r.GET("/ping", func(c *gin.Context) {
+    clientIP := c.ClientIP()
+})
+```
+
+With this setup, even if an attacker spoofs the `X-Forwarded-For` header, Gin will ignore it unless the request originates from a trusted proxy network. Otherwise, it falls back to `RemoteAddr`, making spoofing ineffective.
+
+## Summary
+
+After discussions with colleagues, I re-examined how Gin’s `ClientIP()` actually works under the hood and what strategies it uses to make IP resolution secure and reliable. Some earlier assumptions turned out to be incorrect and were revised after deeper understanding.
+
+## Further Reading
+
+- [如何正確的取得使用者 IP？ - DEVCORE](https://devco.re/blog/2014/06/19/client-ip-detection/)
+- [从限流谈到伪造 IP nginx remote_addr - For The Best Thing In The World](https://yonghaowu.github.io/)

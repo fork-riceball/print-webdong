@@ -1,0 +1,23 @@
+---
+headline: Notes on Finding the Best Fast Hash Function to Run in the Browser - cyrb53
+publishDate: 2026-10-08
+category: Technical Discussion
+---
+
+Recently, while working with front-end datatable, I needed a hash function to reduce all fields into a single id, making it easier to store field preferences on the backend. Security was irrelevant, and speed probably was not a major concern either.
+
+When thinking of well-known hash functions, [MD5](https://en.wikipedia.org/wiki/MD5) or [SHA-2](https://en.wikipedia.org/wiki/SHA-2) naturally come to mind, but they either require introducing an additional package, or the API is asynchronous ([Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) treats this operation as potentially expensive and something that should not block the browser’s main thread, so it only provides an asynchronous version). Neither was a good fit for my needs.
+
+I went to the StackOverflow and took a look: [Generate a Hash from string in Javascript](https://stackoverflow.com/questions/7616461/generate-a-hash-from-string-in-javascript). One interesting answer was [cyrb53](https://github.com/bryc/code/blob/master/jshash/experimental/cyrb53.js), inspired by MurmurHash.
+
+cyrb53 is a non-cryptographic hash function written by bryc. The 53 in its name indicates that the output is 53-bit. Its features are:
+
+- 53-bit output, which fits exactly within JavaScript’s safe integer range, and has a much lower collision probability than common 32-bit hashes
+- Synchronous execution, with no need to introduce a package (released into the public domain, so you can just copy and paste it) or use an asynchronous API
+- Supports custom seeds, so the same string can produce different hash values
+
+```js
+const hash = cyrb53('my form fields'); // 1961884165038354
+```
+
+It perfectly matches my needs: fast, synchronous, not security-oriented, and able to squeeze as much as possible out of JavaScript’s safe integer range in exchange for a lower chance of duplicate hashes.

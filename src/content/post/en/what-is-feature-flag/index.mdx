@@ -1,0 +1,58 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:flag-outline-rounded
+  title: Flag Icon
+subHeadline: What Is Feature Flag and What Problem Does It Solve?
+headline: What Is Feature Flag and What Problem Does It Solve?
+excerpt: "\"Writing code is like building a church; once it's done, we start praying.\" and feature flags are a great technique to manage the risks."
+category: Technical Discussion
+publishDate: 2025-08-03
+---
+
+## Introduction
+
+> Feature Flag = Switch used to manage features in programs
+
+I remember in a project that used Git Flow to manage product releases. The entire team spent months building a feature, but as time passed, it diverged more and more from the continuously ongoing main branch, ultimately requiring significant effort to synchronize the progress of both. It was after that incident that I came to recognize the concept of [Trunk Based Development](https://trunkbaseddevelopment.com/), which mentions that Feature Flags are a great technique to reduce the risks and control levels of feature rollouts.
+
+## Why do we need Feature Flags?
+
+There's a saying: "Writing code is like building a church; once it's done, we start praying." This reflects the developers' anxiety and fear regarding deployments. The simplest model regarding deployment is to deploy the latest progress at any time, but this black-and-white mode also creates some problems:
+
+- **Synchronized updates**: The product update cycle is two weeks, but a feature needs three months to complete. How to ensure everyone is working on the mainline without exposing a half-finished feature during release?
+- **Deployment flexibility**: Changes can severely impact users...
+  - **Disaster management**: If something goes wrong, how can we quickly roll back? Can we gradually roll out features?
+  - **Feature allocation**: Different timing (holidays) and users (different levels and types of users) have different feature needs. How to manage these?
+  - **Real-time feedback**: New features need to be tested by real users to get the most real feedback.
+
+Implementing Feature Flags can solve these problems by separating "deployment" from "release," improving the experience.
+
+## Practice of Feature Flags
+
+Feature Flags can be as simple as manually changing code or a simple logic check based on environment variables or relying on external states and services to change the program's behavior. The key point is how to store the status?
+
+| Location      | Difficulty | Response Speed | Update Speed | Cost | Flexibility |
+|---------------|------------|----------------|---------------|------------------|-------------|
+| In Code       | Simple     | Fast           | Slow          | None             | High        |
+| Environment Var| Simple    | Fast           | Slow          | None             | Low         |
+| Database      | Troublesome| Slow           | Fast          | None             | High        |
+| SaaS | Simple     | Slow           | Fast          | Paid             | High        |
+
+Feature flags are a simple and understandable concept, but managing them at an enterprise scale is [quite challenging](https://featureflags.io/build-or-buy/), and there are many [best practices](https://featureflags.io/feature-flags-best-practices/) to explore.
+
+## Conclusion
+
+Developers should naturally be quite familiar with the concept of Feature Flags, as common version control strategies today advocate for the concept of Feature Branches. However, Feature Flags discuss how to better improve the release experience based on existing pain points. As project scales increase, this problem will need to be addressed sooner or later.
+
+You can understand the mature form of this strategy from ready-made services:
+
+- [PostHog Feature flags](https://posthog.com/feature-flags)
+- [LaunchDarkly](https://launchdarkly.com/)
+- [unleash](https://www.getunleash.io/)
+
+## Further Reading
+
+- [How To Build Feature Flags Like A Senior Dev In 20 Minutes - WebDevSimplified](https://www.youtube.com/watch?v=VBCYqp8l3Lc)
+- [Feature Flag - Martin Fowler](https://martinfowler.com/bliki/FeatureFlag.html)
+- [The hub for feature flag driven development - FeatureFlags](https://featureflags.io/)

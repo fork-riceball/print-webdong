@@ -1,0 +1,23 @@
+---
+headline: 记录寻找最适合在浏览器里运行的快速哈希函数 - cyrb53
+publishDate: 2026-10-08
+category: Technical Discussion
+---
+
+最近在处理前端数据表单时，需要一个哈希函数把所有字段精简成一串 id，方便将字段偏好存到后端；与安全性无关，速度应该也不是太大的重点。
+
+如果说到哈希函数，最有名、最直觉想到的可能是 [MD5](https://en.wikipedia.org/wiki/MD5) 或 [SHA-2](https://en.wikipedia.org/wiki/SHA-2)，但要么需要引入额外的包，要么 API 是异步的（[Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) 将该操作视为可能昂贵、不应阻塞浏览器主线程的操作，所以只有异步版本），都不太符合我的需求。
+
+去远古网站 StackOverflow 看了一下：[在 Javascript 中从字符串生成哈希](https://stackoverflow.com/questions/7616461/generate-a-hash-from-string-in-javascript)有个有趣的答案是：[cyrb53](https://github.com/bryc/code/blob/master/jshash/experimental/cyrb53.js)，受 MurmurHash 启发。
+
+cyrb53 是 bryc 写的非加密哈希函数，名字中的 53 代表输出为 53-bit。特点是：
+
+- 53-bit 输出，刚好在 JavaScript number 的安全整数范围内，比常见的 32-bit 哈希碰撞概率低很多
+- 同步执行，不需要引入包（以 Public domain 发布，直接复制粘贴即可使用）或异步 API
+- 支持自定义 seed，同一字符串可以产生不同哈希值
+
+```js
+const hash = cyrb53('my form fields'); // 1961884165038354
+```
+
+完美符合我的需求：快速、同步、不需要安全性、榨干 JS 数字安全整数范围的可能性，以换取更低重复率的 Hash

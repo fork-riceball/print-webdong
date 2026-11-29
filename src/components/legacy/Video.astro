@@ -1,0 +1,23 @@
+---
+interface Source {
+  src: string;
+  type: string;
+}
+
+interface Props {
+  width?: number;
+  height?: number;
+  data?: Source[];
+}
+
+const { width, height, data = [] } = Astro.props;
+---
+
+<video class="legacy-video" {width} {height} autoplay muted playsinline loop controls>
+  {data.map((source) => <source src={source.src} type={`video/${source.type}`} />)}
+  <p>Your browser does not support embedded video.</p>
+</video>
+
+<style>
+  .legacy-video { width: 100%; margin: 1.5rem auto; }
+</style>

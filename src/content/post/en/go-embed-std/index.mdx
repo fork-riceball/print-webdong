@@ -1,0 +1,104 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:person-play-outline-rounded
+  title: Person and various shape icons
+subHeadline: Embed files at compile time with go:embed
+headline: Embed files at compile time with go:embed
+excerpt: Using Go 1.16's embed to include files at compile time, avoiding path/environment issues. Not suitable if files must change at runtime.
+category: Go
+publishDate: 2026-03-02
+---
+
+## Introduction
+
+Notes on using Go 1.16's embed feature, which can include any file at compile time so you don't have to worry about paths and environment issues.
+
+## When to use
+
+When implementing an authorization feature, you may need to read a local JSON configuration; you could simply read the file:
+
+```go
+if data, err := os.ReadFile("./rbac.json"); err != nil {
+    panic(err)
+}
+```
+
+But you may encounter:
+
+- Forgetting to COPY the file into Docker after deployment
+- Different working directory in CI / test environments
+- Binary moved to another machine and can't find relative paths
+- Want to deploy as a single executable
+
+### Single file
+
+I find dynamically loading files during testing troublesome. To avoid depending on external file settings, you can embed them into the binary at compile time using embed:
+
+```go
+package constants
+
+import _ "embed"
+
+//go:embed rbac.json
+var RBACJSON []byte
+
+```
+
+```go
+if err := json.Unmarshal(constants.RBACJSON, &parsed); err != nil {
+  println("ERROR: Failed to unmarshal embedded rbac.json:", err.Error())
+  return
+}
+```
+
+This magic-like comment: `//go:embed` is a compiler directive; after compilation, the contents of `rbac.json` will already exist in the `rbacData` variable.
+
+Variable types can be:
+
+- `string`
+- `[]byte`
+- `embed.FS`
+
+### Multiple files
+
+```go
+package main
+
+import (
+	_ "embed"
+	"fmt"
+)
+
+//go:embed messages/*.txt
+var messages embed.FS
+
+func main() {
+	files, _ := messages.ReadDir("messages")
+	for _, file := range files {
+		data, _ := messages.ReadFile("messages/" + file.Name())
+		fmt.Printf("File: %snContent: %snn", file.Name(), data)
+	}
+}
+```
+
+## Summary
+
+|  | os.ReadFile | embed |
+| ------ | ----------- | --------- |
+| File Source | Read at runtime | Embed at compile time |
+| Dependency Path | Yes | No |
+| Distribution Method | Requires file | Single binary |
+| Suitable Scenarios | Dynamically changing files | Static files |
+
+If data needs to be modified at runtime, embed is not suitable; but if it is part of the software, embed is the safer choice.
+
+- embed determines content at compile time; files must be recompiled after changes
+- Files increase binary size; not suitable for large assets (e.g., videos)
+- Cannot embed files outside the project
+
+## Further reading
+
+- [Using Go Embed - byteSizeGo](https://www.bytesizego.com/blog/go-embed)
+- [Go by Example: Embed Directive - Go by Example](https://gobyexample.com/embed-directive)
+- [embed - Go](https://pkg.go.dev/embed@go1.26.0)

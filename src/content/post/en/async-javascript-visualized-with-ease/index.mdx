@@ -1,0 +1,135 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:thread-unread-rounded
+  title: A symbol featuring a line and a ball
+subHeadline: Async JavaScript Visualized With Ease
+headline: Async JavaScript Visualized With Ease
+excerpt: Understand how single-threaded JavaScript works behind the scenes, the nuances of concurrent event handling, and demystify complex terminology.
+category: JavaScript
+publishDate: 2022-11-18
+---
+
+## Understanding How Asynchronous JavaScript Works
+
+In the browser execution environment, JavaScript is **single-threaded**, which means it can only execute one thing at a time. This is usually not a problem, but suppose there is a super complicated event that takes 30 seconds to process, or you're fetching an external resource that might take an unknown amount of time. In such cases, everything else will be left pending, making the user wait.
+
+This is a significant problem, but the solution is quite simple: "Don't just stand there waiting!".
+
+If you've ordered delivery, would you just wait for the delivery person to come before eating, or would you do other things in the meantime? Surely the latter. The same principle applies: various execution environments (runtime) offer functionalities that JavaScript itself does not have to handle asynchronous operations. For example, in a browser, there are Web APIs that can easily create asynchronous behaviors and avoid event blocking on the web.
+
+## Visualizing Terminology
+
+### Call Stack: Handling Things, Like Eating Pancakes
+
+<Sidenote type="info">The browser engine will parse and execute functions line by line here; when a function is called, it gets pushed in, and it will leave after returning a value.</Sidenote>
+
+Returning to the JavaScript engine itself, when a function is called, it gets added to something called the "Call Stack" ([stack](https://zh.wikipedia.org/zh-tw/%E5%A0%86%E6%A0%88)). Imagine it like eating pancakes, where pancakes (functions) are added from the top and then eaten (processed) from the top down. The code is executed from top to bottom, pushing functions onto the execution stack, and when execution finishes, it exits.
+
+<Video
+  width={1000}
+  height={720}
+  data={[
+    {
+      type: 'webm',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/callstack.webm',
+    },
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/callstack.mp4',
+    },
+  ]}
+></Video>
+
+### Web API: The Asynchronous Helper Provided by the Browser
+
+<Sidenote type="info">
+  Provided by the runtime, it handles asynchronous events and places the callback functions into the Callback Queue after the events end.
+</Sidenote>
+
+Common methods for handling asynchronous events, such as `fetch`, `setTimeout`, and `addEventListener`, are provided by the Web API. The callback functions that are passed into these methods will be handled by the Web API, allowing the Call Stack to be cleared quickly to process the next event without blocking JavaScript execution.
+
+<Video
+  width={1000}
+  height={720}
+  data={[
+    {
+      type: 'webm',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/web-api.webm',
+    },
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/Web-api.mp4',
+    },
+  ]}
+></Video>
+
+### Callback Queue: The Waiting Line for Entry
+
+<Sidenote type="info">Stores callback functions waiting to be executed in the Call Stack.</Sidenote>
+
+After the Web API handles the event, it doesn't return to the Call Stack immediately. Instead, it gets placed in the Callback Queue to wait. This also causes methods like `setTimeout` or `setInterval` to not be executed "exactly" within the described time. Instead, they will simply be added to the Callback Queue after the descriptive time.
+
+<Video
+  width={1000}
+  height={720}
+  data={[
+    {
+      type: 'webm',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/callback-queue.webm',
+    },
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/callback-queue.mp4',
+    },
+  ]}
+></Video>
+
+### Event Loop: Connecting the Whole Process
+
+<Sidenote type="info">
+  The Event Loop takes the earliest function from the Callback Queue and places it back into the Call Stack once it is empty.
+</Sidenote>
+
+So how do the items in the Callback Queue get executed? That's when the Event Loop comes into play. It has only one function: "to connect the Callback Queue with the Call Stack." Specifically, when the Call Stack is empty, the first item from the Callback Queue will be placed into the Call Stack.
+
+<Video
+  width={1000}
+  height={720}
+  data={[
+    {
+      type: 'webm',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/event-loop.webm',
+    },
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/event-loop.mp4',
+    },
+  ]}
+></Video>
+
+## Conclusion
+
+I hope that after viewing these simple animations, you can more intuitively and quickly understand what really happens behind asynchronous JavaScript.
+
+<Video
+  width={1000}
+  height={720}
+  data={[
+    {
+      type: 'webm',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/full.webm',
+    },
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/async-javascript-visualized-with-ease/full.mp4',
+    },
+  ]}
+></Video>
+
+## References
+
+- DEV - [JavaScript Visualized: Event Loop ](https://dev.to/lydiahallie/javascript-visualized-event-loop-3dif)
+- JSConf - [What the heck is the event loop anyway?](https://www.youtube.com/watch?v=8aGhZQkoFbQ&list=WL)
+- JSConf - [In The Loop - setTimeout, micro tasks, requestAnimationFrame, requestIdleCallback](https://www.youtube.com/watch?v=cCOL7MC4Pl0)
+- Loupe - [Visualize Understanding of Asynchronous JavaScript Operations](http://latentflip.com/loupe/?code=JC5vbignYnV0dG9uJywgJ2NsaWNrJywgZnVuY3Rpb24gb25DbGljaygpIHsKICAgIHNldFRpbWVvdXQoZnVuY3Rpb24gdGltZXIoKSB7CiAgICAgICAgY29uc29sZS5sb2coJ1lvdSBjbGlja2VkIHRoZSBidXR0b24hJyk7ICAgIAogICAgfSwgMjAwMCk7Cn0pOwoKY29uc29sZS5sb2coIkhpISIpOwoKc2V0VGltZW91dChmdW5jdGlvbiB0aW1lb3V0KCkgewogICAgY29uc29sZS5sb2coIkNsaWNrIHRoZSBidXR0b24hIik7Cn0sIDUwMDApOwoKY29uc29sZS5sb2coIldlbGNvbWUgdG8gbG91cGUuIik7!!!PGJ1dHRvbj5DbGljayBtZSE8L2J1dHRvbj4%3D)

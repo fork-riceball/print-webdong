@@ -1,0 +1,254 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:autorenew-rounded
+  title: 循环箭头符号
+subHeadline: 'Crypto Agility: Make algorithms change safely'
+headline: 密码学敏捷性：把「密码算法终有一天会被攻破」作为系统设计前提
+excerpt: 计算能力会增强、密码分析会进步、实现漏洞会被发现，合规要求也会改变，今天安全的算法，不代表十年后仍然安全，真正困难的不是选出一个新算法，而是在不中断服务、不丢失旧数据的情况下替换它。本文从历史、背景、问题与实际解决示例出发，探讨密码学敏捷性。
+category: Cybersecurity
+publishDate: 2026-10-27
+---
+
+## 前言
+
+今天安全的算法，不代表十年后仍然安全。
+
+计算能力会增强、密码分析会进步、实现漏洞会被发现，合规要求也会改变；有些变化甚至不是算法本身失效，而是密钥泄露、库停止维护，或协议版本被淘汰。
+
+数据库中的密文、签发给客户的 Token、设备固件中的公钥、服务之间的协议，都可能存在多年，还要考虑到：
+
+- 如何应对逐渐不再安全的算法？
+- 如何平稳替换为更安全的算法？
+- 如何兼容新旧算法？
+
+**Crypto Agility（密码学敏捷性）** 就是预先回答这些问题的能力：系统能在可控、可观测、可恢复的情况下，替换算法、参数、密钥或协议，而不必大幅改造整个产品。
+
+## 为什么需要密码学敏捷性
+
+### 安全算法的安全性有前提
+
+密码学安全不是永久成立的性质，而是在特定攻击模型、可用计算资源与已知研究下做出的判断。当其中的因素发生变化，原本合理的选择都可能需要重新评估：
+
+- **新的攻击方法**：研究者找到碰撞、降级或更有效的破解方法
+- **硬件进步**：GPU、ASIC、云端集群让暴力破解的成本快速下降
+- **实现与供应链风险**：库存在漏洞、供应商停止支持、硬件模块退役
+- **政策与合规**：浏览器、操作系统或政府标准不再接受旧的 TLS、哈希算法或密钥长度
+- **威胁模型改变**：例如攻击者今天先收集加密流量，等未来获得量子计算机后再解密
+
+### 加密的迁移成本会随时间上升
+
+硬编码使用某个算法或某把密钥看似快捷方便，但随着应用开发的推进，可能变成一场难以收拾的烂摊子⋯⋯硬编码的算法会散落在不同缓存、备份、服务以及与合作伙伴交互的场景中。
+
+**加密的迁移成本会随时间上升**，所以提倡密码学敏捷性的核心价值不是让切换变得零成本，而是让**成本可预估**：知道哪些数据受影响、哪些版本仍在使用、先部署什么、何时能移除旧密钥。
+
+## 回顾过去的案例：DES
+
+DES 是一个很具体的例子。它在 1977 年成为美国联邦标准；1998 年，EFF 使用名为 Deep Crack 的专用硬件在约 56 小时内找出一把 DES 密钥，证明 56-bit 密钥已经不足以抵御资源充足的攻击者。直到 2005 年，NIST 才正式撤销 DES 标准。
+
+```mermaid
+timeline
+    title DES：从采用到退役的升级窗口
+    1977 : FIPS 46 发布，DES 成为标准
+    1998 : EFF Deep Crack 在约 56 小时内破解 DES 密钥
+    2001 : AES 成为新的联邦加密标准
+    2005 : NIST 撤销 DES；不再批准用于保护联邦数据
+```
+
+这条时间线有两个值得注意的间隔：DES 在「被采用」约 21 年后，硬件成本的下降终于让其 56-bit 密钥变得不够安全；而从 1998 年的公开警示到 2005 年正式退役，又有约 7 年。这不是可以原地不动的缓冲期，而是系统必须完成升级的窗口。
+
+因此，问题不只是「目前的算法够不够强」，更是「当它不够强时，我们能多快停止使用它」。当前的算法也会经历相同的生命周期，密码学敏捷性就是为这段必然存在的升级窗口预先做好准备。
+
+## 面对未来的量子威胁：对称加密、非对称加密、哈希面临的不是同一种问题
+
+### 非对称加密：面临结构性威胁
+
+例如，RSA 的安全性依赖大整数分解的困难性；Diffie–Hellman 与椭圆曲线密码学（ECC）的安全性则依赖离散对数问题的困难性，而量子计算机可以使用 Shor 算法大幅加速这两类问题的求解。一旦量子计算达到实用规模，这些传统系统都必须更换。
+
+### 对称加密：安全强度下降，而非立刻失效
+
+对称加密通常直接保护大量数据，例如数据库字段、文件与传输内容。对它而言，Grover 算法理论上可把暴力搜索的工作量从约 `2^n` 降到约 `2^(n/2)`。以 AES 为例，可粗略理解为：AES-128 的 128-bit 暴力破解安全强度可能降至约 64-bit；AES-256 则仍约为 128-bit。
+
+### 哈希：不是加密，但安全强度也会下降
+
+哈希函数不用于保密，而是把任意长度的输入映射为固定长度的摘要。数字签名、文件完整性、HMAC 与密钥派生⋯⋯等机制都依赖它的不同性质：
+
+- **原像抗性（preimage resistance）**：给定摘要，难以找出能生成它的输入
+- **第二原像抗性（second-preimage resistance）**：给定一份输入，难以找到另一份不同但具有相同摘要的输入
+- **碰撞抗性（collision resistance）**：难以找出任意两份不同但具有相同摘要的输入
+
+同一个哈希算法用在不同地方，依赖的性质、面临的攻击与真正的防线都不一样。以 SHA-256 为例：
+
+| 用途 | 依赖的性质 | 攻击者要做的事 | 传统安全强度 | 量子环境下 | 真正的防线 |
+|---|---|---|---|---|---|
+| **数字签名** | 碰撞抗性 | 自行构造两份摘要相同的文件，骗你签署无害的那份，再换成恶意的那份 | 约 128-bit（生日攻击，n/2） | 理论约 85-bit（BHT，n/3），实践中难以加速 | 更长的摘要：SHA-384／SHA-512 |
+| **完整性验证**（下载文件的 checksum） | 第二原像抗性 | 针对一个「不是他选的」既定摘要找出另一份输入 | 约 256-bit | 约 128-bit | 摘要本身要从可信渠道获取，否则攻击者会连文件带摘要一起替换 |
+| **HMAC** | 密钥保密与 PRF 性质，不依赖碰撞抗性 | 猜出密钥 | 取密钥长度与输出长度中的较小者 | 密钥强度约减半 | 足够长的随机密钥 |
+| **密码存储** | 以上性质都不是重点 | 对低熵密码进行离线字典攻击 | 与摘要长度几乎无关 | 同左 | 慢速、加盐、内存密集型算法：Argon2id、scrypt、bcrypt |
+| **KDF**（如 HKDF） | 随机性提取／PRF | 攻击输入的密钥材料 | 受限于输入密钥的熵 | 约减半 | 高熵的输入密钥 |
+
+实际案例：SHAttered 在 2017 年构造出了 SHA-1 的实际碰撞，因此它不再适用于签名；但 HMAC-SHA1 不依赖碰撞抗性，并没有因此被攻破（虽然仍建议淘汰）。MD5 也是同样的情况。
+
+和 AES 一样，这不代表 SHA-256 已经不安全。重点是盘点时不能只记录「用了 SHA-256」，而要记录「算法 × 用途」：签名用途最依赖碰撞抗性，应优先升级，密码存储的解决办法则不是换用更长的哈希，而是改用 Argon2id，并将成本参数一起纳入版本管理。
+
+### 现在收集，未来解密
+
+有些数据的保密期限比系统生命周期更长，例如医疗记录、政府文件、商业机密。攻击者可以今天先记录下以传统非对称加密保护的流量或密文，未来再尝试解密。这种「现在收集、未来解密」的风险，意味着后量子密码（PQC）的迁移不能等到量子计算机出现才开始。
+
+## 实践密码学敏捷性
+
+> 设计一个单向不可回退的系统，始终只能逐步替换为更新的算法
+
+1. **识别**：从数据、Token、证书或协议握手中识别版本、算法与密钥标识符（Key ID / `kid`）
+2. **选择**：由集中且明确的策略决定新数据使用什么方案，而不是让调用方任意指定算法
+3. **共存**：在必要期间能解密／验证受支持的旧版本，同时只生成新版本
+4. **轮换与退役**：能添加新密钥或新版本、观测使用量，并在截止后移除旧方案
+5. **可观测与可测试**：知道线上还有多少旧数据、迁移是否失败，以及不同实现是否真正互通
+
+## 以实现一个加解密接口为例
+
+### 一、定义密文元数据及其接口
+
+```go
+// 1. 密文格式应包含其版本与使用的 KeyID
+type Envelope struct {
+	Version string `json:"v"`   // 例如 v2
+	KeyID   string `json:"kid"` // 例如 customer-2026-01，密钥 ID 本身不是秘密，其作用是便于将实际密钥存放在更安全的地方并进行轮换
+	Payload string `json:"ciphertext"`
+}
+
+// 2. 密文应抽象出「加密」、「解密」两种方法
+type Cipher interface {
+	Encrypt(plaintext, aad []byte) (Envelope, error)
+	Decrypt(envelope Envelope, aad []byte) ([]byte, error)
+}
+```
+
+只拿到这一串密文，解密端就知道该用哪一套规则与哪一把密钥。实际格式可以是 JSON、二进制字段或带前缀的字符串。
+
+### 二、新写入始终使用当前版本，旧版本只读
+
+```mermaid
+flowchart LR
+    W["新写入"] --> P["当前策略配置"] --> V2["v2 + 新密钥"]
+    R["读取密文"] --> D{"版本与 kid"}
+    D -->|v2| N["新解密器"]
+    D -->|v1| L["旧解密器：只读"]
+    N --> O["明文"]
+    L --> O
+```
+
+前面的 `Cipher` 同时要求 `Encrypt` 与 `Decrypt`，意味着每个版本也被迫实现完整的 `Cipher`，必须提供 `Encrypt` 方法，等于留下了一条仍能写出旧格式的路径，任何人都可能在新功能中不小心调用它，因此改进后的结构如下：
+
+```go
+type Decrypter interface {
+	Decrypt(envelope Envelope, aad []byte) ([]byte, error)
+}
+
+type Encrypter interface {
+	Encrypt(plaintext, aad []byte) (Envelope, error)
+}
+
+// 只有当前版本需要同时加密与解密。
+type CurrentCipher interface {
+	Encrypter
+	Decrypter
+}
+
+// v1 只实现 Decrypter；刻意不提供 Encrypt。
+type LegacyV1 struct{}
+
+// v2 是当前版本，因此实现 CurrentCipher。
+type AESGCMV2 struct{}
+```
+
+省略具体实现，重点是 `LegacyV1` 只实现 `Decrypter`，而 `AESGCMV2` 同时实现 `Encrypter` 和 `Decrypter`。
+
+- 接口
+  - Decrypter：只能解密。
+  - Encrypter：只能加密。
+  - CurrentCipher：两者的组合，只供当前版本使用。
+- 实现
+  - LegacyV1 只实现 Decrypter，刻意不提供 Encrypt。
+  - AESGCMV2 同时实现 Encrypter 与 Decrypter。
+
+把「旧版只读」落实到代码结构中，而不是依赖约定俗成。例如旧模块只提供 `Decrypt`，根本无法 `Encrypt`。这样即使有人想在新功能中沿用旧方案，也会在编译时被拦截。
+
+实际使用时，在程序启动阶段从其他地方获取密钥，创建当前的 v2 加密器与仍支持读取的 v1 解密器：
+
+```go
+type CipherRef struct {
+	Version string
+	KeyID   string
+}
+
+type CryptoService struct {
+	writer     Encrypter
+	decrypters map[CipherRef]Decrypter
+}
+```
+```go
+currentV2 := AESGCMV2{ /* keyID: customer-2026-01, key: ... */ }
+legacyV1 := LegacyV1{ /* keyID: customer-2019, key: ... */ }
+
+crypto := CryptoService{
+	writer: currentV2,
+	decrypters: map[CipherRef]Decrypter{
+		{Version: "v2", KeyID: "customer-2026-01"}: currentV2,
+		{Version: "v1", KeyID: "customer-2019"}:   legacyV1,
+	},
+}
+```
+
+```go title="解密时查表的实现细节"
+func (c CryptoService) Decrypt(env Envelope, aad []byte) ([]byte, error) {
+	ref := CipherRef{Version: env.Version, KeyID: env.KeyID}
+
+	d, ok := c.decrypters[ref]
+	if !ok {
+		return nil, errors.New("不支持的版本或密钥 ID")
+	}
+	return d.Decrypt(env, aad)
+}
+```
+
+如下所示，用户输入税务 ID 后，应用程序使用不可变的记录标识构造 AAD，然后只调用服务的加密入口：
+
+<Sidenote type="info">
+AAD（Additional Authenticated Data，附加认证数据）是加密时一并「认证」但不加密的数据。
+加密时，AAD 会参与认证标签（tag）的计算；解密时必须提供完全相同的 AAD，否则认证失败、无法解密。
+</Sidenote>
+
+```go
+plaintext := []byte("A123456789")
+aad := []byte("tenant/acme:customers:42:tax-id")
+
+encrypted, err := crypto.Encrypt(plaintext, aad)
+// encrypted 大致为：
+// {"v":"v2", "kid":"customer-2026-01", "ciphertext":"Base64..."}
+
+db.SaveCustomerTaxID(42, encrypted)
+```
+
+读取时，服务根据存储的 `Version` 和 `KeyID` 找到对应的解密器，再以**相同的** AAD 解密：
+
+```go
+stored := db.LoadCustomerTaxID(42)
+
+plaintext, err := crypto.Decrypt(
+	stored,
+	[]byte("tenant/acme:customers:42:tax-id"),
+)
+// plaintext == []byte("A123456789")
+```
+
+如果这条数据是历史数据，`stored` 会带有 `v1` 与 `customer-2019`，读取路径就会交给 `LegacyV1.Decrypt(...)`。
+
+## 延伸阅读
+
+- [密码学敏捷性的兴起：如何保障量子时代的系统安全 - IBM Technology](https://www.youtube.com/watch?v=ZrHKwxasXS4)
+- [NIST：DES](https://csrc.nist.gov/projects/block-cipher-techniques)
+- [NIST：哈希函数](https://csrc.nist.gov/projects/hash-functions)
+- [NIST FIPS 203：基于模块格的密钥封装机制标准（ML-KEM）](https://csrc.nist.gov/pubs/fips/203/final)
+- [NIST SP 800-57 第 1 部分第 5 次修订版：密钥管理建议](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
+- [NIST SP 800-38D：GCM 与 GMAC](https://csrc.nist.gov/pubs/sp/800/38/d/final)

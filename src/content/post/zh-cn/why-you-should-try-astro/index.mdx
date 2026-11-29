@@ -1,0 +1,79 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro Logo 符号
+subHeadline: Why you should try Astro
+headline: 创建静态为主的网站？一定要来试试 Astro.js！
+excerpt: 目前本博客就是使用 Astro 构建的，从正式版还没推出之前就开始用它来创建网页，到现在也算有了一些心得，加上也有不少人问过，于是就写这篇文章来分享一下。在这之前我用过很多不同的框架，比如 Next、Gatsby、Jekyll、HUGO，它们都是很好的框架，但一直没有真正契合我的需求……
+category: Astro
+publishDate: 2023-06-03T02:17:58.986Z
+---
+
+## 前言
+
+<Sidenote type="info">
+  在了解 Astro 之前，建议先了解不同的网页渲染模式，我写过一篇详细的文章说明它们之间的利弊，可以参考
+  [网页渲染模式](/zh-tw/post/rendering-pattern/)。
+</Sidenote>
+
+从这篇文章的标题大概就能看出，这是专门来安利 [Astro.js](https://astro.build/) 这款网页框架的。目前本博客就是使用 Astro 构建的，从正式版还没推出之前就开始用它来创建网页，到现在也算有了一些心得，加上也有不少人问过，于是就写这篇文章来分享一下。
+
+在这之前我用过很多不同的框架，比如 Next、Gatsby、Jekyll、HUGO，它们都是很好的框架，但一直没有真正契合我的需求，用下来或多或少都觉得别扭和遗憾。先让我们来了解 Astro 究竟解决了哪些问题，才能知道这个框架到底适不适合你手上的项目。
+
+### 使用 Astro 的原因
+
+我认为 Astro 做得最好的是它**出色的开发者体验**，这是一款「选择性加入复杂度」的框架。在有许多元框架存在的前端环境中，你通常需要先学习框架，比如：React、Vue、Angular……然后被锁定在某个框架的生态之下，比如 Next、Nuxt、Analog，或者学习模板语言，比如：Liquid、Go Template……，又或者学习后端语言 😣。
+
+但在 Astro 中，你仍然只需要使用 HTML、CSS、JavaScript（或者如果你喜欢 TypeScript 也可以）就能开始。如果你和我一样主要是前端工程师，想要制作一些以静态为主的网站，例如：营销网站、文档网站、博客、作品集……，那么 Astro 会是非常好的选择，而且体验真的很棒！你可以从简单的静态网页出发，并使用 [Island 架构](https://docs.astro.build/zh-tw/concepts/islands/) 在保持页面高性能的状态下，在页面中使用 JavaScript 扩展页面能力。
+
+相比其他框架，它的学习曲线非常平缓。我能够把大部分精力放在网页内容上，而不是学习特定框架规则上，这是我最喜欢 Astro 的地方。
+
+### 不使用 Astro 的原因
+
+如果你期望制作高交互性、更像应用程序的网页，会建议使用 Next、Nuxt 或其他框架。Astro.js 的架构让它天生适合用于生成静态页面，并选择性地添加交互性。
+
+## Astro 是什么？
+
+Astro 是一个基于 [Vite](https://vitejs.dev/)（一个现代化的打包工具）、用 JavaScript 编写的一体化框架，旨在创建**快速且以内容为重点的网站**，具备[以下五个特点](https://docs.astro.build/zh-cn/concepts/why-astro/#astro-%E6%98%AF)：
+
+- [以内容为主](https://docs.astro.build/zh-cn/concepts/why-astro/#%E4%BB%A5%E5%85%A7%E5%AE%B9%E7%82%BA%E4%B8%BB)：Astro 是专为内容丰富的网站而设计的
+- [服务器优先](https://docs.astro.build/zh-cn/concepts/why-astro/#%E4%BC%BA%E6%9C%8D%E5%99%A8%E5%84%AA%E5%85%88)：网站通过服务器来渲染 HTML，在执行上会更加快速
+- [默认即迅速](https://docs.astro.build/zh-cn/concepts/why-astro/#%E9%A0%90%E8%A8%AD%E5%8D%B3%E8%BF%85%E9%80%9F)：在 Astro 中不太可能构建出缓慢的网站
+- [很容易使用](https://docs.astro.build/zh-cn/concepts/why-astro/#%E5%BE%88%E5%AE%B9%E6%98%93%E4%BD%BF%E7%94%A8)：你不需要变得很专业，就能用 Astro 创建出一些东西
+- [灵活且齐全](https://docs.astro.build/zh-cn/concepts/why-astro/#%E9%9D%88%E6%B4%BB%E4%B8%94%E9%BD%8A%E5%85%A8)：有多达 100 种以上的 Astro 集成功能可供使用
+
+## Astro 怎么使用？
+
+### 创建项目
+
+在安装 Astro 之前，你需要安装 [Node.js](https://nodejs.org/en/)，并且至少是 `v16.12.0` 版本。推荐使用官方提供的自动化安装向导即可，或者你也可以[在浏览器中浏览模板](https://astro.new/latest/)：
+
+```bash
+npm create astro@latest
+```
+
+过程中它会询问你的项目名称、放置位置、使用的模板，之后进入项目并执行 `npm run dev` 命令，就可以在浏览器中打开开发服务器，所有开发中的更改都会即时反映在上面。
+
+或者你也可以使用构建命令 `npm run build`，生成静态网站。默认生成好的静态文件会被放在 `dist` 文件夹中。你可以使用预览命令 `npm run preview` 来预览当前生成好的静态网站。
+
+接着就可以开始着手打造你的网站了 🥳
+
+- 新增一个框架： 请查看我们的[集成指南 (EN)](https://docs.astro.build/zh-cn/guides/integrations-guide/)来学习如何用 npx astro add 扩展 Astro 对 React, Svelte, Tailwind 等框架的支持。
+- 部署网站： 请查看我们的[部署指南](https://docs.astro.build/zh-cn/guides/deploy/)来学习如何构建并部署一个 Astro 项目到网络上。
+- 了解代码库： 请查看我们的[项目结构](https://docs.astro.build/zh-cn/core-concepts/project-structure/)指南来了解更多有关 Astro 项目结构的信息。
+
+## 总结
+
+<iframe
+  loading="lazy"
+  width="1200"
+  height="600"
+  src="https://www.youtube-nocookie.com/embed/dsTXcSeAZq8"
+  title="YouTube video player"
+  frameborder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  allowfullscreen
+></iframe>
+
+这篇文章是个开头，我正在准备用一个更完善且实际的项目来讲解如何使用 Astro，敬请期待！在学习过程中，强烈推荐 [Astro 本身](https://docs.astro.build/zh-cn/getting-started/) 的文档以及专门的文档 AI，比如：[Houston AI](https://houston.astro.build/)、[Rix Astro](https://hashnode.com/rix/astro)。

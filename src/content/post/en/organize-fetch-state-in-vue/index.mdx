@@ -1,0 +1,272 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:family-history-outline-rounded
+  title: Node Connector Symbol
+subHeadline: How to Handle Data Loading Elegantly in Vue
+headline: How to Handle Data Loading Elegantly in Vue
+excerpt: Fetching and displaying data is routine for front-end developers, but as more states arise, projects can become chaotic.
+category: Vue
+publishDate: 2023-11-21
+---
+
+## Background
+
+Fetching and displaying data is routine for front-end developers, but as more states arise, it can make the entire project extremely chaotic. This article aims to highlight existing issues and propose viable solutions, documenting the process of finding more efficient methods.
+
+Although the article uses the Vue Composition API, **the focus is not on the framework used but the underlying concepts**. The context in React is similar; if you want to approach it from a React perspective, I recommend this article: [为什么你不应该在 React 中直接使用 useEffect 从 API 获取数据](https://blog.skk.moe/post/why-you-should-not-fetch-data-directly-in-use-effect/)
+
+## Lv.1: Start with Sending a Simple Request
+
+Currently, there is a simple [product API](https://dummyjson.com/) that requires fetching data and displaying it on the screen. Here, we use the native JS [fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) + [Async / Await](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function) to handle asynchronous requests and drive the UI through state.
+
+```vue
+<script setup>
+import { ref } from 'vue';
+
+const product = ref({});
+
+async function getProduct() {
+  const productResponse = await fetch('https://dummyjson.com/products/1');
+  if (!productResponse.ok) {
+    console.error(productResponse);
+    return;
+  }
+  const productJSON = await productResponse.json();
+  product.value = productJSON;
+}
+
+getProduct();
+</script>
+
+<template>
+  <div>
+    <img :src="product.thumbnail" />
+    <h2>{{ product.title }}</h2>
+    <p>{{ product.description }}</p>
+  </div>
+</template>
+```
+
+<Video
+  width={500}
+  height={634}
+  data={[
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/organize-fetch-state-in-vue/lv-1.mp4',
+    },
+  ]}
+/>
+
+### 1️⃣ Review
+
+The requirement has been met, but you realize that this approach does not display errors or loading states, leaving users unaware of any progress! Therefore, in the next version, we will try to add more states to address this issue.
+
+## Lv.2: Adding Loading and Error States
+
+In this version, more states such as `isLoading` and `errorMessage` are used to track request states, and these states drive the UI to give users more prompts.
+
+```vue
+<script setup>
+import { ref } from 'vue';
+
+const { productUrl } = defineProps({
+  productUrl: {
+    type: String,
+    default: 'https://dummyjson.com/products/1',
+  },
+});
+
+const product = ref({});
+const isLoading = ref(true);
+const errorMessage = ref('');
+
+getProduct(productUrl);
+
+async function getProduct(productUrl) {
+  isLoading.value = true;
+  const productResponse = await fetch(productUrl);
+  if (!productResponse.ok) {
+    console.error(productResponse);
+    errorMessage.value = (await productResponse.json()).message;
+    return;
+  }
+  const productJSON = await productResponse.json();
+  product.value = productJSON;
+  isLoading.value = false;
+}
+</script>
+
+<template>
+  <div id="app">
+    <div class="mx-auto max-w-fit bg-white p-4 text-black">
+      <div class="bg-red-300 p-4" v-if="errorMessage">{{ errorMessage }}</div>
+      <div v-else-if="!isLoading">
+        <img :src="product.thumbnail" />
+        <h2>{{ product.title }}</h2>
+        <p>{{ product.description }}</p>
+      </div>
+      <div v-else>Loading...</div>
+    </div>
+  </div>
+</template>
+```
+
+<Video
+  width={500}
+  height={780}
+  data={[
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/organize-fetch-state-in-vue/lv-2.mp4',
+    },
+  ]}
+/>
+
+### 2️⃣ Review
+
+At this stage, the user experience is nearly complete, but the developer experience is lacking. As scope expands or requirements change, components will become cluttered with various states. Simply understanding these states and avoiding wrong switches can be exhausting and error-prone. Moreover, layout shifts caused by loading can affect user experience and lead to performance issues due to recalculating page layouts, so in the next version, we will try to create a UI and resolve this issue.
+
+## Lv.3: Adding UI and Loading Skeleton
+
+In this version, besides adding basic styles to the data, skeleton UI is also introduced. This is essentially a more visually appealing loader closer to the actual result, and it helps solve the previous layout shift issue.
+
+```vue
+<template>
+  <div v-if="errorMessage">{{ errorMessage }}</div>
+  <div v-else-if="!isLoading">
+    <ProductCard :product="product" />
+  </div>
+  <div v-else>
+    <SkeletonCard />
+  </div>
+</template>
+```
+
+<Video
+  width={500}
+  height={620}
+  data={[
+    {
+      type: 'mp4',
+      src: 'https://bucket-webdong.webdong.dev/post/organize-fetch-state-in-vue/lv-3.mp4',
+    },
+  ]}
+/>
+
+### 3️⃣ Review
+
+At this step, user experience is excellent, but in terms of state management, several solutions can be considered to enhance developer experience.
+
+## Lv.3-1: Wrapping Logic with Composable
+
+Reflecting on the process of handling these states, it becomes clear that these states exist to manage data requests. Therefore, by wrapping related logic to handle these states, components can focus solely on the data itself. For example, creating a `useFetch` function that takes a request URL and outputs data, error messages, request states, etc., so there is no need to manage states for each request.
+
+```vue
+<script setup>
+const { data, error } = useFetch('https://dummyjson.com/products/1');
+</script>
+
+<template>
+  <div v-if="error">{{ error.message }}</div>
+  <div v-else-if="product">
+    <ProductCard :product="product" />
+  </div>
+  <div v-else>
+    <SkeletonCard />
+  </div>
+</template>
+```
+
+For details, refer to the [official example](https://play.vuejs.org/#eNp9VNtu4zgM/RWuX+JiM3YXxb4USbC3LrCLuaFzefKLYtONWkcyJCppEOTfh5RsN5kpBmiRhCIPzzmkdMz+7PtiFzC7zRa+dron8EihX1VGb3vrCI7gsJ1Dbbd9IGzgBK2zW5hx0ewsKXj8F6neTOdFOYaKR8+Zlamt8QRr5fGL62AJsw1R72/L8tFb03eqxo3tGnQFHXpd2wYLblqSbawvGSCV64YrmVE++212NQZDxBsp5vkVLFdTo1+5ptipLiDnjxVHaBSpOaBz1s0ZkNyBqS8nHTljcv6iTK6wH/yDcMs8CfkXwFurGuht5HQrgcU6EFkDuzetdcsq06AN/F5l8Efd6fpJIkJeV9nqeAQNp9OiTCURvaJFo3dcrVtOjcQ4U4AZul99sL3/Be4kDMgqgiF02NwCY8XkYoveqweMuDLAWDhwmihEpYx7L59n/Tm15PbpW+KBncdERrzimn/4AzqWLW0XvUPRIWepJf9+FWMlTmnzUBTFeL4oJyuzeXa2KLyHl3u3V3xw17ZY0xzIfpU5freDlcHnWNIGU5NmtRdDhKPwSWOPZNP+mNDJgMeTaOH3R/J/RiBX/mBqSOsVUQHKkkv4yoAnVgNr5NkjtNI9Sk5Z0jftILcQ+BROc/sxfg5tux0CbTAueUoVFhtnjQ2+O4C3oGnmgZyqn/iCKg9qAmiwR9PwvhxgfbjQEgWO6hk7ObscPR72/4WNXJBBc0RWjnSra606btKpAzBbZRoeS1pdsY8A1F5pAtJbtGFoKmEGCEa8voK97jq5gMGZqJOjg07dJmVKYnJBhtaW09xe++RLyo0oa6kWoGjDG+0HAZRUspssMDGKExKRUa28DBH9YlApk6t4Ma0ZHTtBLTZCjsNq/ThJHDLl4xRfHRgVXjw8ksF/lXnFz8pM6zy5l/oNSAb38JGvAfuQ58OiyEv2yNM931Bezs8DwMXmgvibv1O0KdLg+HQF18XNmSxpFoFH8SJf7vRlirTMhU98nvLZfVqE+Gt29VI62DKHm+vrGBVzTvwCkOcJtfohGs1vQESvMnnRdYfuQy8++Crj124Yaaa6zu7/jzFyAedjvN5g/fRK/NE/S6zKPsp9dTussumMlHtASsd3n97jM3+fDre2CR1n/+TwXkwKwjGl/RVMw7TP8iLb/+LLxs/CZ3/3TGj8KEqIRjtifpXxu/b3T6S/0L0pbmKduHj6BqMzlM8=), [VueUse Implementation](https://vueuse.org/core/useFetch/#demo), or [Nuxt Implementation](https://nuxt.com/docs/api/composables/use-fetch). On top of this, more advanced features can be expanded, such as caching, retries, rendering mode switching, etc.
+
+## Lv.3-2: Using the Experimental `<Suspense>` Component
+
+`<Suspense>` is essentially "a default Vue component for handling asynchronously loaded components," which can display default content before the asynchronous component finishes loading. `<Suspense>` accepts two [slots](https://cn.vuejs.org/guide/components/slots.html) named `default` and `fallback`, with obvious purposes: `default` is for the asynchronous component, and `fallback` is for the default component (loading messages, etc.).
+
+```vue
+<template>
+  <!-- The default component doesn't need to be imported; it can be used directly in the Template -->
+  <Suspense>
+    <template #default>
+      <!-- Place the asynchronous component here -->
+      <AsyncProductCard />
+    </template>
+    <template #fallback>
+      <SkeletonCard />
+    </template>
+  </Suspense>
+</template>
+```
+
+The so-called asynchronous component can be of two types: 1. `async setup()` or [`top level await`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await#top_level_await).
+
+```vue
+<!-- async setup() -->
+<script>
+export default {
+  async setup() {},
+};
+</script>
+
+<!-- top level await -->
+<script setup>
+await xxx();
+</script>
+```
+
+Thus, we can directly create an asynchronous component `AsyncProductCard` (as shown below) and use the parent `<Suspense>` to help automatically display the default content until the component finishes loading.
+
+```vue
+<script setup>
+import ProductCard from '../ProductCard.vue';
+
+import { ref } from 'vue';
+
+const product = ref({});
+
+async function getProduct() {
+  const productResponse = await fetch('https://dummyjson.com/products/1');
+  if (!productResponse.ok) {
+    console.error(productResponse);
+    // Throw an error on request failure to let the parent component handle it
+    throw Error('Fetching product failed');
+  }
+  const productJSON = await productResponse.json();
+  product.value = productJSON;
+}
+await getProduct();
+</script>
+
+<template>
+  <ProductCard :product="product" />
+</template>
+```
+
+For error handling, we can utilize Vue3's [onErrorCaptured](https://cn.vuejs.org/api/composition-api-lifecycle.html#onerrorcaptured) lifecycle, which can capture errors from child components and handle them in the parent component, thus allowing request errors to be communicated back to the user.
+
+```vue
+<script setup>
+import { ref } from 'vue';
+
+const error = ref(null);
+onErrorCaptured((err) => {
+  error.value = err.message;
+});
+</script>
+
+<template>
+  <div v-if="error" class="bg-red-300">Err: {{ error }}</div>
+</template>
+```
+
+## Summary
+
+![Overview of Results, 5 Types of Fetching Examples](https://bucket-webdong.webdong.dev/post/organize-fetch-state-in-vue/overview.webp)
+
+This article progressively demonstrates how to implement enhancements for user and developer experiences in data fetching in Vue, documenting the process in the [Vue-Fetch-Demo](https://github.com/riceball-tw/Vue-Fetch-Demo) repository, which you are welcome to freely access for practice.
+
+## Further Reading
+
+- [Suspense](https://vuejs.org/guide/built-ins/suspense.html)

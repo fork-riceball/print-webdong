@@ -73,6 +73,7 @@ Configure these repository secrets before the first deployment:
 | :--- | :--- |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Cloudflare Pages edit permission for the target account |
 | `CLOUDFLARE_ACCOUNT_ID` | ID of the Cloudflare account that owns the Pages project |
+| `CHECKOUT_GITHUB_CONTENT_PAT` | Fine-grained token with read access to `riceball-tw/obsidian-sync`; needed only if that repository is private |
 
 The workflow creates/deploys the `print-webdong` Pages project and publishes previews
 for non-`main` branches. Set the optional `PUBLIC_SITE_URL` repository variable to a

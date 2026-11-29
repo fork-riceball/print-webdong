@@ -1,0 +1,61 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro logo symbol
+subHeadline: 'Day23 - Astro Series: Aliases'
+headline: 'Day23 - Astro Series: Aliases'
+excerpt: As projects grow, relative import paths become hard to read and maintain. This post shows how to set path aliases in Astro via the TS config.
+series: 2023 iThome 鐵人賽 - Astro
+category: Astro
+publishDate: 2023-10-08
+---
+
+![A nice gradient background with a title: "Path Aliases"](https://bucket-webdong.webdong.dev/post/astro-series-posts/day-23/day23-aliases.webp)
+
+## Introduction
+
+When writing import paths you'll find that relative paths are tedious and hard to maintain. You can solve this by adding path aliases.
+
+## Why Path Aliases (Aliases)
+
+As a site grows more complex, using relative paths requires a lot of effort to read and write. For example, in the file `src/pages/about/company.astro` you might need to import the `Button.astro` component located in `src/components/global/`. Writing the path requires understanding the relationship between the two files, and if either moves the path must be updated.
+
+```jsx
+---
+<!-- 又長又難寫！ -->
+import Button from '../../components/global/Button.astro'
+---
+```
+
+### Solution
+
+You can set project "path aliases" in `tsconfig.json` or `jsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@components/*": ["src/components/*"]
+    }
+  }
+}
+```
+
+Then you only need to use the alias in your imports without worrying about the file relationships:
+
+```html
+---
+import Button from '@components/global/Button.astro
+---
+```
+
+## Conclusion
+
+Astro's path alias setup is actually the same as Vite's.
+
+## Further reading
+
+- [Aliases - Astro DOCS](https://docs.astro.build/en/guides/aliases/)
+- [Day23 - Path Aliases](https://ithelp.ithome.com.tw/articles/10336648) - The same article was also published in the iThome Ironman contest

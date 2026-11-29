@@ -1,0 +1,130 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:shapes-outline-rounded
+  title: 形状转换符号
+subHeadline: Simple Explanation of Functor
+headline: 实际简单的 Functor 解释
+excerpt: 我不是数学家也对于范畴论没有太大兴趣，但它深刻的与 Functional Programming 进阶理念挂勾，透过实战了解开发层面这些理论可以如何撰写更好维护的程式。 Functor 是一种具有 map 方法的结构，允许对其中的值进行转换同时保持结构不变、让函数可以基于容器进行组合，意味着可以被用于封装副作用或情境。
+series: Functor
+category: Functional Programming
+publishDate: 2025-10-02
+---
+
+## 前言
+
+我不是数学家也对[范畴论](https://zh.wikipedia.org/zh-tw/%E8%8C%83%E7%95%B6%E8%AE%BA)没有太大兴趣，但它深刻的与Functional Programming进阶理念挂钩，透过实战应用了解**开发层面这些理论可以如何撰写更好维护的程序**。
+
+## Functor
+
+想像成一个「装值的盒子」、「遵守特定规则的可映射结构」允许对内容进行运算，但同时又保留了盒子的结构，举例： `2 + 3 = 5` 但如果数字被「包装」起来呢？例如：
+
+- `[2]` （在数组里）
+- `Promise.resolve(2)` （在异步计算里）
+- `Maybe(2)` （可能有值，也可能没值）
+
+这时候不能直接对 `2` 进行改动，但Functor提供了方式在容器里操作值通常被称作 `map`。
+
+- `[2].map(x => x + 3); // [5]`
+- `Promise.resolve(2).then(x => x + 3); // Promise(5)`
+- `Maybe(2).map(x => x + 3); // Maybe(5)`
+
+### 为什么需要Functor？
+
+把数值包入「盒子」是为了让 **数值存在上下文**，举例制作一个 `Maybe` Functor代表「可能存在、也可能不存在的值」，透过「盒子」内定义的规则根据输入返回不同「盒子」。
+
+- 如果有值，就正常运算。
+- 如果无值，就跳过运算返回 `Nothing`。
+
+```ts
+function Maybe(value) {
+  return value == null ? Nothing() : Just(value);
+}
+
+function Just(value) {
+  return {
+    map: fn => Just(fn(value)),
+    getOrElse: () => value,
+  };
+}
+
+function Nothing() {
+  return {
+    map: () => Nothing(),
+    getOrElse: defaultValue => defaultValue,
+  };
+}
+
+// 相较于失败拿到 Nothing ，使用 getOrElse 返回数值或提供默认值
+const a = Maybe(2).map(x => x + 3).getOrElse(0);
+const b = Maybe(null).map(x => x + 3).getOrElse(0);
+
+console.log(a, b) // 5, 0
+```
+
+以上 `Maybe` Functor 的例子透过替数值包装上下文避免了需要重复撰写无值的条件判断：
+
+```ts
+// 对数值不断检查
+function getUserEmail(userId) {
+  const user = findUser(userId);
+  if (user !== null && user !== undefined) {
+    const profile = user.profile;
+    if (profile !== null && profile !== undefined) {
+      const email = profile.email;
+      if (email !== null && email !== undefined) {
+        return email.toLowerCase();
+      }
+    }
+  }
+  return 'no-email@example.com';
+}
+
+// 数值包装于Functor上下文中
+function getUserEmail(userId) {
+  return Maybe(findUser(userId))
+    .map(user => user.profile)
+    .map(profile => profile.email)
+    .map(email => email.toLowerCase())
+    .getOrElse('no-email@example.com');
+}
+```
+
+### Functor 定义
+
+- Identity
+  ```ts
+  // 不改变结构的情况下改变其内容
+  // 举例：[1, 2, 3].map(x => x) 等同 [1, 2, 3]
+  Functor.map(x => x) === Functor
+  ```
+
+- Composition
+  ```ts
+  // 连续map两个函数，应该等同于map它们的合成函数
+  // 举例：[1, 2, 3].map(x => f(g(x))) 等同 [1, 2, 3].map(g).map(f)
+  const f = (x) => x * 2
+  const g = (x) => x + 1
+  Functor.map(x => f(g(x))) === Functor.map(g).map(f)
+  ```
+
+<Sidenote type="warning">
+前面提到的 Promise 案例行为层面上是 Functor，但在某些情况下时间顺序与副作用会破坏其定义，它是带[副作用](http://localhost:4321/zh-cn/post/why-pure-function#%E4%BB%80%E4%B9%88%E6%98%AF%E5%89%AF%E4%BD%9C%E7%94%A8)的Functor。
+</Sidenote>
+
+## 总结
+
+> 「盒子」的概念在程序语言中正式来说是：「类型构造子」，用于接收一个类型作为参数，生成一个新类型
+
+```ts
+type Maybe<T> = Just<T> | Nothing
+```
+
+- Functor 是一种具有`map`方法的结构，允许对其中的值进行转换同时保持结构不变。
+- Functor 让函数可以基于容器进行组合，而不必关心值实际位于哪个上下文中，意味着可以被用于封装副作用或情境。
+
+## 延伸阅读
+
+- [An Introduction to Functors in JavaScript: The Basics in 9 Minutes with Examples - Ijemma Onwuzulike](https://www.youtube.com/watch?v=XcM39gnqgNc)
+- [Functors, Applicatives, And Monads In Pictures - adit.io](https://www.adit.io/posts/2013-04-17-functors,_applicatives,_and_monads_in_pictures.html#just-what-is-a-functor,-really?)
+- [Professor Frisby's Mostly Adequate Guide to Functional Programming](https://mostly-adequate.gitbook.io/mostly-adequate-guide/)

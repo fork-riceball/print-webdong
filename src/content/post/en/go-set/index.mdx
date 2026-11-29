@@ -1,0 +1,76 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:tools-wrench-outline-rounded
+  title: Wrench icon
+subHeadline: Idiomatic Go Set
+headline: Idiomatic Go Set
+excerpt: Notes on implementing a Set while migrating from JavaScript to Go — using maps to represent Sets since Go lacks a native Set.
+category: Go
+publishDate: 2026-03-04
+---
+
+## Introduction
+
+Notes on implementing the Set data structure while recently migrating from JavaScript to Go. The previous code used [JavaScript Set](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set) to enforce unique items, but Go doesn't have a built-in Set; we can implement it by adapting maps.
+
+## Set Definition
+
+> A data structure where elements are unique, used to represent a collection of non-duplicate values
+
+- Elements are unique
+- Typically allows fast membership checks (e.g.,: `set.has('foobar')`, `O(1)`)
+- Typically does not emphasize order or indexing
+
+## Implementing a Set with Maps
+
+The simplest way to deduplicate data is to put everything into a map; repeated inserts are harmless:
+
+```go
+s := map[int]bool{5: true, 2: true}
+_, ok := s[6] // Check is exist
+s[8] = true   // Add
+delete(s, 2)  // Delete
+```
+
+### Using an empty `struct` that occupies no space
+
+```go
+set := make(map[string]struct{})
+```
+
+The reason is struct{} occupies no memory, while bool still requires 1 byte. When a Set stores many elements, using struct{} can save memory effectively.
+
+### Generic version
+
+```go
+type Set[T comparable] struct {
+    m map[T]struct{}
+}
+
+func NewSet[T comparable]() *Set[T] {
+    return &Set[T]{m: make(map[T]struct{})}
+}
+
+func (s *Set[T]) Add(v T) {
+    s.m[v] = struct{}{}
+}
+
+func (s *Set[T]) Has(v T) bool {
+    _, ok := s.m[v]
+    return ok
+}
+
+func (s *Set[T]) Remove(v T) {
+    delete(s.m, v)
+}
+
+func (s *Set[T]) Len() int {
+    return len(s.m)
+}
+```
+
+## Further reading
+
+- [Golang why don't we have a set datastructure [closed] - Stack Overflow](https://stackoverflow.com/questions/34018908/golang-why-dont-we-have-a-set-datastructure)
+- [Why 0 bytes matter: Using Empty Structs in Go](https://www.youtube.com/watch?v=89guEpwuL4U)

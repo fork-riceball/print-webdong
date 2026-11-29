@@ -1,0 +1,70 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:find-in-page-outline-rounded
+  title: 文件与放大镜符号
+subHeadline: Integrate Client-Side Form Validation into Legacy Code
+headline: 如何替陈旧代码导入 HTML 原生客户端验证的故事
+excerpt: 本文描述近期在维护既有代码时的故事，目前的专案中有各式各样前人尚未统一的验证方式，例如：有些是使用 HTML 原生客户端验证、伺服器端验证、第三方套件、自造的验证方法，如何统一规范验证方式是一大问题，同时也要思考：「要如何避免创造更多的陈旧代码？」
+category: Technical Discussion
+publishDate: 2023-11-14
+---
+
+## 背景
+
+近期开始工作遇到些陈旧代码（Vue 2 + Nuxt 2）需要加入客户端验证功能，目前的专案中有各式各样前人尚未统一的验证方式，例如：
+
+- 有些是使用 HTML 原生客户端验证
+- 有些是使用第三方套件
+- 有些是使用自造的验证方法
+- 有些是使用后端验证
+
+如何统一规范验证方式是一大问题，同时也要思考：「要如何避免创造更多的陈旧代码？」
+
+## 导入客户端验证过程
+
+分析各式各样的可能性，确实有很多种选择，比如：[Vuelidate](https://vuelidate-next.netlify.app/)、[VeeValidate](https://vee-validate.logaretm.com/v4/)、样式库自带包装验证、自造整套轮子的可能性……
+
+![列出导入客户端验证的可能性](https://bucket-webdong.webdong.dev/post/how-to-integrate-client-side-form-validation-into-legacy-code/analyze.webp '列出导入客户端验证的可能性')
+
+最后经过讨论目光锁定在：「[原生的客户端验证](https://developer.mozilla.org/zh-CN/docs/Learn/Forms/Form_validation)」，基于浏览器原生就有客户端验证机制，[CSS 也有支持相关的选择器](https://developer.mozilla.org/zh-CN/docs/Web/API/HTMLInputElement/invalid_event)与 [JS 约束验证 API](https://developer.mozilla.org/zh-CN/docs/Learn/Forms/Form_validation)看似也十分强大，有什么理由不尝试使用原生的客户端验证呢？
+
+由于这是一门[无聊的技术](https://boringtechnology.club/index_zh_TW.html)，浏览器标准多是[优雅降级](https://developer.mozilla.org/zh-CN/docs/Glossary/Graceful_degradation)并且是各大浏览器共同遵循的方法，正好适合在我们未来可能转型(Vue 2 > Vue 3)期间采用，避免大更新后套件兼容问题又遗留更多技术债 😪，是选择该方向的重点考量。
+
+1. 能解决问题
+2. 能向后兼容
+3. 相较于导入其他套件更少学习成本
+
+于是很快的在隔天我便提出了[第一个可行性方案](https://codepen.io/riecball/pen/yLZJbdq)，让整个团队有实际的案例可以参考讨论。
+
+<iframe
+  height="300"
+  style="width: 100%;"
+  scrolling="no"
+  title="Vue Client-Side Validation"
+  src="https://codepen.io/riecball/embed/preview/yLZJbdq?default-tab=result&editable=true"
+  frameborder="no"
+  loading="lazy"
+  allowtransparency="true"
+  allowfullscreen="true"
+>
+  See the Pen <a href="https://codepen.io/riecball/pen/yLZJbdq">Vue Client-Side Validation</a> by Riceball (
+  <a href="https://codepen.io/riecball">@riecball</a>) on <a href="https://codepen.io">CodePen</a>.
+</iframe>
+
+都同意走向后，接下来就是要将这个方案导入到既有的代码中，同样也在 CodeSandbox 制作了一个理想模型，这里使用 Vue 组件进行包装，抽离常用的字段像是：「发票号码」、「中文姓名」、「会员 ID」：
+
+<iframe
+  src="https://codesandbox.io/embed/liu-lan-qi-yuan-sheng-yan-zheng-ti-huan-chang-shi-l3fvxl?fontsize=14&hidenavigation=1&theme=dark"
+  style="width:100%; height:500px; border:0; border-radius: 4px; overflow:hidden;"
+  title="浏览器原生验证替换尝试"
+  allow="accelerometer; ambient-light-sensor; camera; encrypted-media; geolocation; gyroscope; hid; microphone; midi; payment; usb; vr; xr-spatial-tracking"
+  sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
+></iframe>
+
+未来要使用该字段时只需要无脑的套用即可，也方便统一管理锁死了不必要的自由度。由于这些组件都继承自全局 `Input` ，对全站的字段进行改动也十分方便。
+同时也尽可能避免多余的抽象，这些客制化组件可以被当成原生 `input` 来使用，毕竟我们的陈旧代码验证方式可说是五花八门，必须能够向后兼容导入才行！
+
+## 总结
+
+前端的技术迭代极快，学会应用最基础的浏览器标准，避免过度依赖套件是我一直十分重视的事情，这次在工作专案中实践这样的想法并实践是一个很棒的经验，有空我再多写些工作相关的分享文章吧。

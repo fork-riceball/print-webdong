@@ -1,0 +1,44 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro Logo symbol
+subHeadline: Astro Custom Component in MDX
+headline: Astro Custom Component in MDX
+excerpt: MDX in Astro gives me flexibility, but I prefer writing in Markdown. Can custom components be mapped to Markdown syntax?
+category: Astro
+publishDate: 2024-03-23
+---
+
+## Introduction
+
+Using MDX in Astro gives me a lot of flexibility, but for most posts I still want to write with standard Markdown syntax — images, code blocks, lists, etc. Is there a way to map custom components to Markdown syntax so I don't have to import components in every MDX file and can just write pure Markdown? Actually, the [Astro docs](https://docs.astro.build/en/guides/markdown-content/#custom-components-with-imported-mdx) mention this.
+
+## Replacing MDX Elements with Custom Components
+
+The [Astro docs](https://docs.astro.build/en/guides/markdown-content/#assigning-custom-components-to-html-elements) mention that you can output the [Markdown you want to replace](https://mdxjs.com/table-of-components/) as specific components, but doing so requires importing and using the components in each MDX file, which isn't very useful.
+
+{/* prettier-ignore */}
+```mdx
+import Blockquote from '../components/Blockquote.astro';
+export const components = {
+  blockquote: Blockquote,
+};
+```
+
+## Replacing All MDX with Custom Components
+
+If your posts use [Content Collections](https://docs.astro.build/en/guides/content-collections/), you can pass custom components when rendering the page content.
+
+```astro
+---
+const { Content } = await post.render();
+---
+<Content components={{ Info, Video, img: PostImage, blockquote: PostBlockquote }} />
+```
+
+Utlizing this approach, I replaced all images on this blog with a [custom image component](https://github.com/riceball-tw/web-dong-blog/blob/c9c36f468434a8dbb6a9f1b9c20097ac4482f675/src/components/post/PostImage.astro) to consistently handle size, compression, and styling, and plain Markdown syntax becomes more broadly usable.
+
+## Further Reading
+
+[Astro MDX Components](https://blog.kizu.dev/astro-mdx-components/) - kizu.dev

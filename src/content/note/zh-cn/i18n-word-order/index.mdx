@@ -1,0 +1,48 @@
+---
+headline: i18n 实作必须留意不同语言语序与逻辑的差异
+publishDate: 2026-02-18
+category: Technical Discussion
+---
+![weweweb](https://bucket-webdong.webdong.dev/shortpost/i18n-word-order/weweweb.webp)
+
+近期翻新了一下我自制的个人网站模板：[Letter](https://github.com/riceball-tw/letter)，看到让我有点在意的地方是下面这段：
+
+```astro
+{t('Hero-1', { name: t('Me-1') })}<br />
+{t('Hero-2', { number: '100' })} <a class="highlight" href={`https://www.webdong.dev/${Astro.currentLocale}/post/`}>{t('Hero-3')}</a> {t('Hero-4')} {t('Hero-5', {number: '800'})}
+{t('Hero-6')} <a class="highlight" href={getRelativeLocaleUrl(Astro.currentLocale || defaultLocale, '/work')}>{t('Hero-7')}</a
+> {t('Hero-8')}
+```
+```json
+"Hero-1": "哈啰，我是{name}",
+"Hero-2": "我撰写超过 {number} 篇",
+"Hero-3": "技术文章",
+"Hero-4": "纪录与传达知识",
+"Hero-5": "帮助 {number} 位以上开发者消除他们的疑惑。",
+"Hero-6": "可以观赏",
+"Hero-7": "作品集",
+"Hero-8": "了解我是如何解决真实世界问题的。",
+```
+
+真的有点丑且光是想到要替换就很头痛，特别是换个语序差别大一点的语言根本没办法运作，所以最好这样写，根据「概念而非语序或样式去拆分」：
+
+```astro
+<Fragment set:html={t('Hero-2', {
+articles: '100',
+articlesLink: `<a class="highlight" href="https://www.webdong.dev/${Astro.currentLocale}/post/">${t('Hero-ArticlesLink')}</a>`,
+developers: '800'
+})} />
+<Fragment set:html={t('Hero-3', {
+portfolioLink: `<a class="highlight" href="${getRelativeLocaleUrl(Astro.currentLocale || defaultLocale, '/work')}">${t('Hero-PortfolioLink')}</a>`
+})} />
+```
+```json
+"Hero-2": "我撰写超过 {articles} 篇{articlesLink}纪录与传达知识，帮助 {developers} 位以上开发者消除他们的疑惑。",
+"Hero-3": "可以观赏{portfolioLink}了解我是如何解决真实世界问题的。",
+"Hero-ArticlesLink": "技术文章",
+"Hero-PortfolioLink": "作品集",
+```
+
+当时这么做应该是想要保持翻译文件单纯，不要又掺杂样式或 Markup 结构，还可能会有 [XSS](https://www.webdong.dev/zh-tw/post/xss-for-web-developer/) 的麻烦问题，不过事后权衡下来大多时候直接写进翻译内是更省事⋯⋯更何况我可以直接用参数的方式在外面组合进去。
+
+`t` 是自制的 i18n 翻译工具，应该大多 i18n 套件都有类似 placeholder 的方式去处理翻译。

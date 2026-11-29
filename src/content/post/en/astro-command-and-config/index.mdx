@@ -1,0 +1,106 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro Logo Symbol
+subHeadline: 'Day4 - Astro Series: Hello Astro World'
+headline: 'Day4 - Astro Series: Hello Astro World'
+excerpt: This 30-day series guides you through Astro. Today covers the Astro CLI and the astro.config file. Use npm, pnpm, yarn, or bun to run Astro.
+series: 2023 iThome Ironman - Astro
+category: Astro
+publishDate: 2023-09-19
+---
+
+![A nice gradient background with a headline: "Basic Commands and Configuration"](https://bucket-webdong.webdong.dev/post/astro-series-posts/day-4/day4-command-and-config.webp)
+
+## Introduction
+
+Previously we created a brand new Astro project and explained the general project structure. Next, we'll start with the Astro command-line interface and how to set up the `astro.config` file.
+
+## Astro CLI
+
+You can use your favorite package manager to run Astro — whether npm, pnpm, yarn, or even [bun](https://docs.astro.build/en/recipes/bun/)! Below are the primary CLI commands Astro provides. In practice, besides `dev`, `build`, and `preview`, you won't use many others often, so consult the [docs](https://docs.astro.build/en/reference/cli-reference) when needed.
+
+```bash
+astro [command] [...flags]
+
+   Commands
+                add  Add an integration
+              build  Build the project
+              check  Check the project
+                dev  Start the dev server
+               docs  Open the official docs site in the browser
+               info  Show current project settings
+            preview  Preview locally
+               sync  Generate collection types
+          telemetry  Anonymous data collection
+
+   Global Flags
+    --config <path>  Path to config file
+      --root <path>  Project root directory
+       --site <url>  Site URL
+  --base <pathname>  Base pathname for the site
+          --verbose  Enable verbose logging
+           --silent  Silence logs
+          --version  Show version
+             --help  Show help
+```
+
+## Configuring Astro
+
+Astro automatically looks for an `astro.config` file when running; if it can't find one, it will use default settings. It's recommended to use the `defineConfig()` helper in the config file to provide IDE autocompletion:
+
+```jsx
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  // Set options here...
+});
+```
+
+Most settings can be found in the [docs](https://docs.astro.build/en/reference/configuration-reference/). Below are some configuration options worth paying attention to:
+
+### [Top-level Options](https://docs.astro.build/en/reference/configuration-reference/#top-level-options)
+
+Various path and feature options for your project.
+
+### [Build Options](https://docs.astro.build/en/reference/configuration-reference/#build-options)
+
+All settings related to building an Astro site, such as output file structure, file prefixes, etc.
+
+### [Server Options](https://docs.astro.build/en/reference/configuration-reference/#server-options)
+
+Configure server-related settings here, like host, port, or headers.
+
+### [Image Options](https://docs.astro.build/en/reference/configuration-reference/#image-options)
+
+Astro's official image optimization uses [Sharp](https://sharp.pixelplumbing.com/) by default. Configure image processing options here.
+
+### [Markdown Options](https://docs.astro.build/en/reference/configuration-reference/#markdown-options)
+
+Astro fully supports Markdown and integrates various plugins by default, such as code highlighting or GitHub-style Markdown. You can configure these here and extend with [remark](https://docs.astro.build/en/reference/configuration-reference/#markdownremarkplugins) or [rehype](https://docs.astro.build/en/reference/configuration-reference/#markdownrehypeplugins) plugins.
+
+```json
+{
+  "markdown": {}
+}
+```
+
+### [Integrations](https://docs.astro.build/en/reference/configuration-reference/#integrations)
+
+Astro offers integrations to extend support for frameworks, libraries, or features. Import the integrations you want into the `integrations` property. Later posts will cover how to use different UI frameworks with Astro.
+
+```javascript
+import react from '@astrojs/react';
+import tailwind from '@astrojs/tailwind';
+{
+  // Example: Add React + Tailwind support
+  integrations: [react(), tailwind()];
+}
+```
+
+## Further reading
+
+- [CLI Commands](https://docs.astro.build/en/reference/cli-reference/) - Astro DOCS
+- [Configuration Reference](https://docs.astro.build/en/reference/configuration-reference/) - Astro DOCS
+- [Day4 - 基礎指令與設定](https://ithelp.ithome.com.tw/articles/10321590) - Same article simultaneously published in the iThome Ironman competition
