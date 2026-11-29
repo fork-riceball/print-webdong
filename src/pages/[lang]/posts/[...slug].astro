@@ -1,6 +1,7 @@
 ---
 import CategoryNav from "@/components/CategoryNav.astro";
 import Mermaid from "@/components/Mermaid.astro";
+import Video from "@/components/Video.astro";
 import Sidenote from "@/components/Sidenote.astro";
 import { languages, type LanguageKey } from "@/i18n/ui";
 import {
@@ -51,7 +52,7 @@ const translatePath = useTranslatedPath(lang);
             <p class="mt-3 text-lg text-muted">{subHeadline}</p>
           </header>
           <div class="prose mt-8">
-            <Content components={{ Mermaid, Sidenote }} />
+            <Content components={{ Mermaid, Sidenote, Video }} />
           </div>
         </article>
       </div>
