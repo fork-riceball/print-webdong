@@ -1,0 +1,25 @@
+---
+import { useTranslatedPath } from "@/i18n/utils";
+import type { LanguageKey } from "@/i18n/ui";
+import { slugify } from "@/utils/slug";
+
+export interface Props {
+  headline: string;
+  subHeadline: string;
+  category: string;
+  publishDate: Date;
+  lang?: LanguageKey;
+}
+
+const { headline, subHeadline, category, publishDate, lang = "en" } = Astro.props;
+const translatePath = useTranslatedPath(lang);
+const showSubHeadline = Boolean(subHeadline && subHeadline.trim() !== headline.trim());
+---
+
+<header>
+  <p class="label">
+    {publishDate.toISOString().slice(0, 10)} · <a href={`${translatePath(`/posts/categories/${slugify(category)}`)}/`}>{category}</a>
+  </p>
+  <h1 class="mt-2 text-3xl tracking-tight md:text-4xl">{headline}</h1>
+  {showSubHeadline && <p class="mt-3 text-lg text-muted">{subHeadline}</p>}
+</header>
