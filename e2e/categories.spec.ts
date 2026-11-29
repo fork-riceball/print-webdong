@@ -100,7 +100,7 @@ test("the posts page flows from the category list into the posts", async ({ page
 
 test("a post page shows the category list with its own category current", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
-  await page.goto("/en/posts/hunting-a-flaky-e2e-test/");
+  await page.goto("/en/posts/e2e-category-post/");
 
   const nav = categoriesNav(page);
   const article = page.getByRole("main").getByRole("article");
@@ -123,7 +123,7 @@ test("a post page shows the category list with its own category current", async 
 });
 
 test("a post's category label links to its category page", async ({ page }) => {
-  await page.goto("/en/posts/hunting-a-flaky-e2e-test/");
+  await page.goto("/en/posts/e2e-category-post/");
 
   const categoryLink = page.getByRole("article").getByRole("link", { name: "CI-CD", exact: true });
   await expect(categoryLink).toHaveAttribute("href", "/en/posts/categories/ci-cd/");
