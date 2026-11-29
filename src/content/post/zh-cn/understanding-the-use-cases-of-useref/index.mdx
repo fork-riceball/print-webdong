@@ -10,6 +10,7 @@ category: React
 publishDate: 2023-02-21
 ---
 
+import UseRefCounterDemo from '@/components/posts/UseRefCounterDemo.astro';
 
 ## useRef 说明
 
@@ -59,15 +60,7 @@ useEffect(() => {
 });
 ```
 
-<label class="use-state-input">
-  <input type="text" placeholder="Type here" oninput="this.nextElementSibling.querySelector('output').textContent = Number(this.nextElementSibling.querySelector('output').textContent) + 1" />
-  <span>Component render count: <output>1</output></span>
-</label>
-
-<style>
-  .use-state-input { display: grid; gap: 0.5rem; margin: 1.5rem 0; }
-  .use-state-input input { padding: 0.5rem; color: inherit; background: transparent; border: 1px solid currentColor; }
-</style>
+<UseRefCounterDemo />
 
 上面的例子说明，如果需要在组件重新渲染时保留某些状态，就可以使用 `useRef` 这个 Hook 来记录。
 
