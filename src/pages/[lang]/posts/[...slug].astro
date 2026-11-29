@@ -1,4 +1,6 @@
 ---
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import CategoryNav from "@/components/CategoryNav.astro";
 import Mermaid from "@/components/Mermaid.astro";
 import Video from "@/components/Video.astro";
@@ -31,12 +33,21 @@ const { Content } = await render(post);
 const { headline, subHeadline, excerpt, category, publishDate } = post.data;
 
 const lang = getLangFromUrl(Astro.url);
+const slug = getSlugFromId(post.id);
 const categories = categoriesByLang(lang);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
+
+const ogImagePath = `/og/${lang}/${slug}.png`;
+const hasOgImage =
+  process.env.GENERATE_OG === "true" ||
+  existsSync(join(process.cwd(), "public", "og", lang, `${slug}.png`));
+const ogImage = hasOgImage
+  ? { src: ogImagePath, alt: headline, width: 1200, height: 630 }
+  : undefined;
 ---
 
-<BaseLayout title={headline} description={excerpt} type="article">
+<BaseLayout title={headline} description={excerpt} image={ogImage} type="article">
   <main class="px-4 pt-6 pb-12">
     <div class="md:flex md:gap-8">
       <div class="hidden md:block">

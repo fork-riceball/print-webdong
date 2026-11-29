@@ -54,6 +54,9 @@ jobs:
       - name: Build
         run: pnpm build
         env:
+          # Tell post pages to reference `/og/<lang>/<slug>.png`, which goog
+          # generates into `dist/og/` right after the build.
+          GENERATE_OG: "true"
           # A repository variable named PUBLIC_BASE_URL holds the deployment
           # sub-path. A project site on GitHub Pages is served from
           # `https://<owner>.github.io/<repo>/`, so that is the repo name.
@@ -65,6 +68,20 @@ jobs:
           # resolved in the previous step. The resolver already handles the
           # GitHub Pages URL and custom domains configured via PUBLIC_BASE_URL.
           # PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+
+      - name: Prepare OG output directories
+        run: mkdir -p dist/og/en dist/og/zh-cn dist/og/zh-tw
+
+      - name: Generate OG images
+        uses: riceball-tw/goog@v3.1.1
+        with:
+          config: dist/og-images.json
+          template: templates/og.html
+          workers: "4"
+          post_preview: "false"
+
+      - name: Remove build-only OG manifest
+        run: rm -f dist/og-images.json
 
       # GitHub Pages serves exactly this artifact at the deployment base.
       - uses: actions/upload-pages-artifact@v5
