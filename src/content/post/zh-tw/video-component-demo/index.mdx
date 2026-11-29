@@ -1,0 +1,43 @@
+---
+isDraft: false
+subHeadline: "使用 WebM 與 MP4 備援格式的原生 HTML 影片範例。"
+headline: "影片元件展示"
+excerpt: "查看主題原生 Video 元件如何顯示響應式循環展示影片。"
+category: "Design"
+publishDate: 2026-11-29
+---
+
+## 在 MDX 中使用原生影片
+
+這個範例沿用既有文章的來源列表 API。瀏覽器會選擇第一個可播放的格式。
+
+<Video
+  width={1200}
+  height={600}
+  title="花朵示範影片"
+  data={[
+    {
+      type: "webm",
+      src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm",
+    },
+    {
+      type: "mp4",
+      src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    },
+  ]}
+/>
+
+## 用法
+
+```mdx
+<Video
+  width={1200}
+  height={600}
+  data={[
+    { type: "webm", src: "https://cdn.example/demo.webm" },
+    { type: "mp4", src: "https://cdn.example/demo.mp4" },
+  ]}
+/>
+```
+
+元件會讓展示短片保持響應式，並提供瀏覽器原生播放控制。

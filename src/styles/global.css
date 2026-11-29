@@ -16,13 +16,17 @@
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /*
-   * Two-tone, high-contrast palette on warm paper, with a single vermilion
-   * accent reserved for the cursor, focus rings and link underlines.
+   * High-contrast palette on warm paper. The semantic colors are reserved for
+   * status callouts; vermilion remains the general interactive accent.
    */
   --color-paper: #f7f6f2;
   --color-ink: #0b0b0b;
   --color-muted: #6f6b63;
   --color-accent: #ff3b00;
+  --color-info: #2563eb;
+  --color-warning: #a16207;
+  --color-error: #b91c1c;
+  --color-success: #15803d;
   /* Hairline dividers: present, but quiet. */
   --color-line: color-mix(in srgb, var(--color-ink) 14%, transparent);
 
@@ -43,6 +47,10 @@ html[data-theme="dark"] {
   --color-ink: #f2f0eb;
   --color-muted: #b2ada3;
   --color-accent: #ff6b3d;
+  --color-info: #60a5fa;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-success: #4ade80;
 }
 
 @keyframes blink {
