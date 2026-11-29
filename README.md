@@ -63,14 +63,22 @@ Draft posts (`isDraft: true`, the default) are visible in development and exclud
 
 ### Deployment
 
-`.github/workflows/deploy.yml` supports two targets that run in parallel after the build:
+`.github/workflows/deploy.yml` deploys the production build to Cloudflare Pages after
+the `Test` workflow passes on `main`. It can also be run manually, or triggered by
+the content repository with a `content-updated` repository-dispatch event.
 
-| Target               | Setup                                                                                                 |
-| :------------------- | :---------------------------------------------------------------------------------------------------- |
-| **GitHub Pages**     | Set repo variable `PUBLIC_BASE_URL` to the repo name (e.g. `print`)                                   |
-| **Cloudflare Pages** | Uncomment the `deploy-cloudflare` job; add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets |
+Configure these repository secrets before the first deployment:
 
-For a custom domain or Cloudflare, leave `PUBLIC_BASE_URL` empty or set it to the full URL.
+| Secret | Purpose |
+| :--- | :--- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Cloudflare Pages edit permission for the target account |
+| `CLOUDFLARE_ACCOUNT_ID` | ID of the Cloudflare account that owns the Pages project |
+
+The workflow creates/deploys the `print-webdong` Pages project and publishes previews
+for non-`main` branches. Set the optional `PUBLIC_SITE_URL` repository variable to a
+custom-domain URL for canonical URLs, `robots.txt`, and the sitemap. Leave
+`PUBLIC_BASE_URL` empty for Cloudflare Pages, unless the site is intentionally served
+under a sub-path.
 
 ## Project Structure
 

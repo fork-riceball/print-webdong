@@ -1,13 +1,17 @@
 name: Deploy
 
 on:
+  # Deploy after the Test workflow succeeds on main, so a broken build never ships.
   workflow_run:
     workflows: ["Test"]
     branches: [main]
     types: [completed]
+  # Lets the content repository trigger a rebuild once it pushes new posts.
+  repository_dispatch:
+    types: [content-updated]
   workflow_dispatch:
 
-# Read the repo; the deploy job additionally gets `pages: write` + `id-token: write`.
+# Read the repo; the deploy job additionally gets `deployments: write`.
 permissions:
   contents: read
 
@@ -19,6 +23,7 @@ jobs:
   build:
     if: >
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'repository_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -35,85 +40,72 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Resolves the absolute deployment URL the sitemap integration needs:
-      # a `PUBLIC_BASE_URL` variable that already is a full URL (custom domain)
-      # counts as the URL; a bare sub-path is the GitHub Pages project site
-      # (`https://<owner>.github.io/<repo>/`); an empty value is the domain root.
-      # src/utils/base.ts keeps the base path logic; this only feeds the
-      # sitemap and robots.txt, never page links.
-      - name: Resolve deployment URL
-        run: |
-          case "$PUBLIC_BASE_URL" in
-            http*) echo "PUBLIC_SITE_URL=$PUBLIC_BASE_URL" >> "$GITHUB_ENV" ;;
-            "") echo "PUBLIC_SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/" >> "$GITHUB_ENV" ;;
-            *) echo "PUBLIC_SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${PUBLIC_BASE_URL}/" >> "$GITHUB_ENV" ;;
-          esac
+      # Resolves the absolute URL used for canonical links, the sitemap and
+      # robots.txt. A `PUBLIC_SITE_URL` repository variable (custom domain)
+      # wins; a full-URL `PUBLIC_BASE_URL` counts as the URL; otherwise the
+      # Cloudflare Pages project URL is assumed.
+      - name: Resolve site URL
         env:
+          PUBLIC_SITE_URL_VAR: ${{ vars.PUBLIC_SITE_URL }}
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+        run: |
+          if [ -n "$PUBLIC_SITE_URL_VAR" ]; then
+            site="$PUBLIC_SITE_URL_VAR"
+          elif [ "${PUBLIC_BASE_URL#http}" != "$PUBLIC_BASE_URL" ]; then
+            site="$PUBLIC_BASE_URL"
+          else
+            site="https://print-webdong.pages.dev/"
+          fi
+          echo "PUBLIC_SITE_URL=$site" >> "$GITHUB_ENV"
 
       - name: Build
         run: pnpm build
         env:
-          # A repository variable named PUBLIC_BASE_URL holds the deployment
-          # sub-path. A project site on GitHub Pages is served from
-          # `https://<owner>.github.io/<repo>/`, so that is the repo name.
-          # Leave it empty (or use a full URL such as a custom domain) for a
-          # site served from the domain root. See src/utils/base.ts.
+          # A repository variable named PUBLIC_BASE_URL holds an optional
+          # deployment sub-path. Cloudflare Pages serves the site from the
+          # domain root, so leave it empty (or use a full URL for a custom
+          # domain). See src/utils/base.ts.
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
-          # Optional explicit sitemap host override. Keep this unset here:
-          # setting an empty repository variable would mask the PUBLIC_SITE_URL
-          # resolved in the previous step. The resolver already handles the
-          # GitHub Pages URL and custom domains configured via PUBLIC_BASE_URL.
-          # PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
 
-      # GitHub Pages serves exactly this artifact at the deployment base.
-      - uses: actions/upload-pages-artifact@v5
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
+          name: dist
           path: dist
 
-  deploy-github-pages:
+  deploy-cloudflare-pages:
     needs: [build]
     runs-on: ubuntu-latest
-    # !IMPORTANT: The `github-pages` environment only admits refs its deployment
-    # branch rules allow, and that takes precedence over the `on: push` filter
-    # above. Keeping this on `main` means the two agree.
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: read
+      deployments: write
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v6
 
-  # deploy-cloudflare:
-  #   needs: [build]
-  #   runs-on: ubuntu-latest
-  #   permissions:
-  #     contents: read
-  #     deployments: write
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v6
-  #
-  #     - name: Upload dist artifact
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: dist
-  #         path: dist
-  #
-  #     - name: Download build artifacts
-  #       uses: actions/download-artifact@v4
-  #       with:
-  #         name: dist
-  #         path: dist
-  #
-  #     - name: Publish to Cloudflare Pages
-  #       uses: cloudflare/wrangler-action@v3.14.1
-  #       with:
-  #         apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  #         accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  #         command: pages deploy --branch=${{ github.ref_name }}
-  #         gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      # The project-create command below uses pnpm dlx. Set it up explicitly
+      # instead of depending on the version installed on the hosted runner.
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      # Create the project before the first deployment. Cloudflare reports an
+      # error when it already exists, so that expected error is ignored.
+      - name: Ensure Pages project exists
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@3 pages project create print-webdong --production-branch=main
+
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3.14.1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ./dist --project-name=print-webdong --branch=${{ github.ref_name }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
