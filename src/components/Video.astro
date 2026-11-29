@@ -1,0 +1,35 @@
+---
+interface Source {
+  src: string;
+  type: string;
+}
+
+interface Props {
+  width?: number;
+  height?: number;
+  data?: Source[];
+  poster?: string;
+  title?: string;
+}
+
+const { width, height, data = [], poster, title } = Astro.props;
+---
+
+<div class="my-7 overflow-hidden border border-line bg-[color-mix(in_srgb,var(--color-ink)_4%,transparent)]">
+  <video
+    class="block h-auto w-full"
+    {width}
+    {height}
+    {poster}
+    aria-label={title}
+    autoplay
+    muted
+    playsinline
+    loop
+    controls
+    preload="metadata"
+  >
+    {data.map((source) => <source src={source.src} type={`video/${source.type}`} />)}
+    <p>Your browser does not support embedded video.</p>
+  </video>
+</div>
