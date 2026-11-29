@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { getEntry } from "astro:content";
 import { getLangFromId, getSlugFromId } from "@/i18n/utils";
 import { notes } from "@/utils/notes";
-import type { OgKind } from "@/utils/og";
+import { ogImageFilename, type OgKind } from "@/utils/og";
 import { publishedPosts } from "@/utils/posts";
 
 interface OgSourceEntry {
@@ -35,7 +35,7 @@ function toOgEntries(items: OgSourceEntry[], kind: OgKind, siteName: string) {
           slug,
           site: siteName,
         },
-        out: `dist/og/${kind}/${lang}/${slug}.png`,
+        out: `dist/og/${ogImageFilename(kind, lang, slug)}`,
       },
     ];
   });

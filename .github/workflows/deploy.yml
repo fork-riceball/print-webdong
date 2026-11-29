@@ -54,8 +54,8 @@ jobs:
       - name: Build
         run: pnpm build
         env:
-          # Tell post pages to reference `/og/<lang>/<slug>.png`, which goog
-          # generates into `dist/og/` right after the build.
+          # Tell post and note pages to reference `/og/<kind>--<lang>--<slug>.png`,
+          # which goog generates into `dist/og/` right after the build.
           GENERATE_OG: "true"
           # A repository variable named PUBLIC_BASE_URL holds the deployment
           # sub-path. A project site on GitHub Pages is served from
@@ -69,11 +69,8 @@ jobs:
           # GitHub Pages URL and custom domains configured via PUBLIC_BASE_URL.
           # PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
 
-      - name: Prepare OG output directories
-        run: >
-          mkdir -p
-          dist/og/posts/en dist/og/posts/zh-cn dist/og/posts/zh-tw
-          dist/og/notes/en dist/og/notes/zh-cn dist/og/notes/zh-tw
+      - name: Prepare OG output directory
+        run: mkdir -p dist/og
 
       - name: Generate OG images
         uses: riceball-tw/goog@v3.1.1
