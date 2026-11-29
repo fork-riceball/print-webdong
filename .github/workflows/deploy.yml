@@ -70,7 +70,10 @@ jobs:
           # PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
 
       - name: Prepare OG output directories
-        run: mkdir -p dist/og/en dist/og/zh-cn dist/og/zh-tw
+        run: >
+          mkdir -p
+          dist/og/posts/en dist/og/posts/zh-cn dist/og/posts/zh-tw
+          dist/og/notes/en dist/og/notes/zh-cn dist/og/notes/zh-tw
 
       - name: Generate OG images
         uses: riceball-tw/goog@v3.1.1

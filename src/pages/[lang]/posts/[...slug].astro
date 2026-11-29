@@ -1,6 +1,4 @@
 ---
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import CategoryNav from "@/components/CategoryNav.astro";
 import Mermaid from "@/components/Mermaid.astro";
 import PostHeader from "@/components/PostHeader.astro";
@@ -13,6 +11,7 @@ import {
   useTranslations,
 } from "@/i18n/utils";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { resolveOgImage } from "@/utils/og";
 import { categoriesByLang, postsByLang } from "@/utils/posts.ts";
 import { render } from "astro:content";
 
@@ -36,13 +35,7 @@ const slug = getSlugFromId(post.id);
 const categories = categoriesByLang(lang);
 const t = useTranslations(lang);
 
-const ogImagePath = `/og/${lang}/${slug}.png`;
-const hasOgImage =
-  process.env.GENERATE_OG === "true" ||
-  existsSync(join(process.cwd(), "public", "og", lang, `${slug}.png`));
-const ogImage = hasOgImage
-  ? { src: ogImagePath, alt: headline, width: 1200, height: 630 }
-  : undefined;
+const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
 ---
 
 <BaseLayout title={headline} description={excerpt} image={ogImage} type="article">
