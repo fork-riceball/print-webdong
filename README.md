@@ -11,6 +11,7 @@
 - **[Expressive Code](https://riceball-tw.github.io/print/en/posts/expressive-code-demo/)** — syntax highlighting, editor & terminal frames, line markers, word highlighting, and a copy button on every code block, themed by the site's light/dark toggle
 - **Built-in i18n** — English, 简体中文, 繁體中文 out of the box
 - **Two content types** — long-form `post`s and feed-style `note`s, each with its own index, detail page, and category pages
+- **Per-post & note OG images** — social cards (`1200×630`) generated in CI via [goog](https://github.com/riceball-tw/goog) from a customizable HTML template (`templates/og.html`), falling back to `public/og.jpg` locally
 - **Deploy anywhere** — [GitHub Pages](https://pages.github.com/) or [Cloudflare Pages](https://pages.cloudflare.com/), configured in one workflow
 
 ## Getting Started
@@ -43,6 +44,7 @@ pnpm run dev        # http://localhost:4321
 | Translations                           | `src/i18n/ui.ts`                       |
 | Styles & tokens                        | `src/styles/global.css`                |
 | Expressive Code themes                 | `ec.config.mjs`                        |
+| OG image template                      | `templates/og.html`                    |
 | Deployment base path                   | `astro.config.mjs`                     |
 
 ### Writing Content
@@ -72,12 +74,53 @@ Draft posts (`isDraft: true`, the default) are visible in development and exclud
 
 For a custom domain or Cloudflare, leave `PUBLIC_BASE_URL` empty or set it to the full URL.
 
+### Open Graph Images
+
+Every published `post` and `note` gets its own `1200×630` Open Graph image in CI using [riceball-tw/goog](https://github.com/riceball-tw/goog) without adding extra frontmatter fields:
+
+1. **Build manifest** — When `GENERATE_OG=true`, `src/pages/og-images.json.ts` reads Astro's `post` and `note` collections and emits `dist/og-images.json` targeting `dist/og/<kind>--<lang>--<slug>.png`.
+2. **HTML meta wiring** — `resolveOgImage` (`src/utils/og.ts`) sets `og:image` to `/og/<kind>--<lang>--<slug>.png` when `GENERATE_OG=true` (or when a pre-rendered PNG exists in `public/og/`), and falls back to `public/og.jpg` during normal local dev/builds.
+3. **CI rendering** — `.github/workflows/deploy.yml` runs `riceball-tw/goog@v3.1.1` against `dist/og-images.json` and `templates/og.html`, then deletes `dist/og-images.json` before uploading `dist/`.
+
+#### Customizing the Template
+
+Edit `templates/og.html` (Go `text/template` syntax). Available variables:
+
+| Variable           | Source                                            |
+| :----------------- | :------------------------------------------------ |
+| `{{.headline}}`    | Post or note `headline`                           |
+| `{{.subHeadline}}` | Post `subHeadline` or `excerpt` (empty for notes) |
+| `{{.category}}`    | Post or note `category`                           |
+| `{{.date}}`        | `publishDate` (`YYYY-MM-DD`)                      |
+| `{{.slug}}`        | Entry slug                                        |
+| `{{.site}}`        | `brand.name` from `src/data/config.json`          |
+
+#### Previewing OG Images Locally
+
+```sh
+GENERATE_OG=true pnpm build
+mkdir -p dist/og
+
+# Render with Go:
+go run github.com/riceball-tw/goog/cmd/goog@main \
+  --config dist/og-images.json \
+  --template templates/og.html \
+  --workers 4
+
+# Or render with the same Docker image used in CI:
+# docker run --rm -v "$PWD:/work" -w /work ghcr.io/riceball-tw/goog:v3 \
+#   --config dist/og-images.json --template templates/og.html --workers 4
+
+pnpm preview
+```
+
 ## Project Structure
 
 ```text
 /
 ├── e2e/                 # Playwright end-to-end tests
 ├── public/              # static assets (favicon, images)
+├── templates/           # OG image HTML template (goog)
 ├── src/
 │   ├── components/      # Astro components
 │   ├── content/         # posts and notes
