@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{.lang}}">
+<html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1200, initial-scale=1.0" />
@@ -141,14 +141,6 @@
         position: relative;
         z-index: 1;
       }
-
-      .lang-pill {
-        border: 1px solid var(--line);
-        padding: 4px 10px;
-        font-size: 15px;
-        text-transform: uppercase;
-        color: var(--ink);
-      }
     </style>
   </head>
   <body>
@@ -172,7 +164,6 @@
     </main>
 
     <footer class="bottombar">
-      <span class="lang-pill">{{.lang}}</span>
       <span>{{.slug}}</span>
     </footer>
   </body>

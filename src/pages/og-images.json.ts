@@ -31,7 +31,6 @@ function toOgEntries(items: OgSourceEntry[], kind: OgKind, siteName: string) {
           subHeadline: subHeadline || excerpt || "",
           category,
           date: publishDate.toISOString().slice(0, 10),
-          lang,
           slug,
           site: siteName,
         },
