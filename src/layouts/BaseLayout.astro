@@ -1,6 +1,5 @@
 ---
 import '@/styles/global.css';
-import { getEntry } from 'astro:content';
 import AppFooter from '@/components/AppFooter.astro';
 import AppNavbar from '@/components/AppNavbar.astro';
 import LanguagePicker from '@/components/LanguagePicker.astro';
@@ -9,6 +8,7 @@ import HeadSeo, { type Props as HeadSeoProps } from '@/components/HeadSeo.astro'
 import { languageTags } from '@/i18n/ui';
 import { getLangFromUrl, getPathFromUrl, useTranslatedPath, useTranslations } from '@/i18n/utils';
 import { buildNav } from '@/utils/nav';
+import { getSiteConfig } from '@/utils/siteConfig';
 
 interface Props extends HeadSeoProps {}
 
@@ -17,11 +17,8 @@ const path = getPathFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 
-const config = await getEntry('config', 'site');
-if (!config) throw new Error('Missing "site" entry in the config collection.');
-
-const { brand, navigation } = config.data;
-const nav = buildNav(navigation, t, translatePath);
+const { brand, navigation } = await getSiteConfig(lang);
+const nav = buildNav(navigation, translatePath);
 const homeUrl = translatePath('/');
 ---
 

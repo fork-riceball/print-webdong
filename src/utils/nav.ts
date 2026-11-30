@@ -1,5 +1,3 @@
-import type { TranslationKey } from "@/i18n/ui";
-
 export interface NavItem {
   name: string;
   /** Localized href, including the deployment base. */
@@ -12,7 +10,7 @@ export interface NavItem {
 
 /** A navigation entry as stored in the site config. */
 export interface NavigationEntry {
-  translationKey: string;
+  name: string;
   url: string;
   hideOnMobile?: boolean;
 }
@@ -35,17 +33,16 @@ export const isPathActive = (currentPath: string, targetPath: string): boolean =
 };
 
 /**
- * Turns the config's navigation entries into renderable items: the label is
- * translated, the href is localized, and the language-relative path is kept
- * for active-state detection.
+ * Turns the config's navigation entries into renderable items: the href is
+ * localized, and the language-relative path is kept for active-state
+ * detection.
  */
 export const buildNav = (
   navigation: NavigationEntry[],
-  t: (key: TranslationKey) => string,
   translatePath: (path: string) => string,
 ): NavItem[] =>
   navigation.map((item) => ({
-    name: t(item.translationKey as TranslationKey),
+    name: item.name,
     url: translatePath(item.url),
     path: normalizePath(item.url),
     ...(item.hideOnMobile ? { hideOnMobile: true } : {}),

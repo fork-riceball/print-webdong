@@ -1,0 +1,32 @@
+{
+  "brand": {
+    "name": "Print",
+    "description": "一個極簡、受 TUI 啟發、基於 Astro v7 的部落格主題",
+    "copyright": "© 2026 Print",
+    "socials": [
+      {
+        "name": "GitHub",
+        "url": "https://github.com/riceball-tw/print"
+      }
+    ]
+  },
+  "navigation": [
+    {
+      "name": "首頁",
+      "url": "/",
+      "hideOnMobile": true
+    },
+    {
+      "name": "文章",
+      "url": "/posts"
+    },
+    {
+      "name": "短帖",
+      "url": "/notes"
+    },
+    {
+      "name": "關於",
+      "url": "/about"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { defineCollection } from "astro:content";
-import { file, glob } from "astro/loaders";
+import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
 const socialSchema = z.object({
@@ -19,11 +19,10 @@ const postSchema = z.object({
   lastModifiedDate: z.date().optional(),
 });
 
-// Navigation labels are translated: `translationKey` looks up the label in
-// src/i18n/ui.ts, and `url` is a language-relative path (the language prefix
-// is added when rendering).
+// `url` is a language-relative path (the language prefix and deployment base
+// are added when rendering).
 const navigationItemSchema = z.object({
-  translationKey: z.string(),
+  name: z.string(),
   url: z.string(),
   /** Hide this item below the desktop (`md`) breakpoint. */
   hideOnMobile: z.boolean().optional(),
@@ -40,14 +39,17 @@ const noteSchema = z.object({
     .optional(),
 });
 
-// Site-wide configuration in src/data/config.json.
+// Per-language site configuration in src/content/website/{lang}/config.json.
 //
-// The `file()` loader treats each top-level key as a collection entry `id`.
-// Keeping a single `site` key makes this collection a singleton:
+// Each entry's `id` is its language code, so read it with:
 //
-//   const config = await getEntry('config', 'site');
-const config = defineCollection({
-  loader: file("src/data/config.json"),
+//   const config = await getSiteConfig(lang); // src/utils/siteConfig.ts
+const website = defineCollection({
+  loader: glob({
+    pattern: "*/config.json",
+    base: "./src/content/website",
+    generateId: ({ entry }) => entry.split("/")[0],
+  }),
   schema: z.object({
     brand: z.object({
       name: z.string(),
@@ -64,7 +66,7 @@ const legacySlug = ({ entry }: { entry: string }) =>
   entry.replace(/\.[^/.]+$/, "").replace(/\/index$/, "");
 
 export const collections = {
-  config,
+  website,
   post: defineCollection({
     loader: glob({
       pattern: "**/*.{md,mdx}",

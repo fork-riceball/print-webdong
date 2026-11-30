@@ -7,11 +7,14 @@ import { useTranslations } from "../src/i18n/utils";
 // from, so editing the site config never breaks this test, but dropping or
 // mangling a footer link does.
 const config = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../src/data/config.json", import.meta.url)), "utf8"),
+  readFileSync(
+    fileURLToPath(new URL("../src/content/website/en/config.json", import.meta.url)),
+    "utf8",
+  ),
 ) as {
-  site: { brand: { copyright: string; socials: { name: string; url: string }[] } };
+  brand: { copyright: string; socials: { name: string; url: string }[] };
 };
-const { copyright, socials } = config.site.brand;
+const { copyright, socials } = config.brand;
 
 const t = useTranslations("en");
 
