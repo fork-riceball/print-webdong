@@ -6,9 +6,6 @@ on:
     workflows: ["Test"]
     branches: [main]
     types: [completed]
-  # Lets the content repository trigger a rebuild once it pushes new posts.
-  repository_dispatch:
-    types: [content-updated]
   workflow_dispatch:
 
 # Read the repo; the deploy job additionally gets `deployments: write`.
@@ -23,24 +20,10 @@ jobs:
   build:
     if: >
       github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'repository_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-
-      # Keep the deployment synchronized with the Obsidian content repository.
-      # A fine-grained token is needed only when that repository is private.
-      - name: Checkout blog content
-        uses: actions/checkout@v6
-        with:
-          repository: riceball-tw/obsidian-sync
-          ref: main
-          path: .content-source
-          token: ${{ secrets.CHECKOUT_GITHUB_CONTENT_PAT }}
-
-      - name: Sync blog content
-        run: node scripts/sync-content.mjs .content-source
 
       - uses: pnpm/action-setup@v6
         with:
