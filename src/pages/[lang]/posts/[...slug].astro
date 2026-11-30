@@ -11,6 +11,7 @@ import {
   useTranslations,
 } from "@/i18n/utils";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { resolveOgImage } from "@/utils/og";
 import { categoriesByLang, postsByLang } from "@/utils/posts.ts";
 import { render } from "astro:content";
 
@@ -30,11 +31,14 @@ const { Content } = await render(post);
 const { headline, subHeadline, excerpt, category, publishDate } = post.data;
 
 const lang = getLangFromUrl(Astro.url);
+const slug = getSlugFromId(post.id);
 const categories = categoriesByLang(lang);
 const t = useTranslations(lang);
+
+const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
 ---
 
-<BaseLayout title={headline} description={excerpt} type="article">
+<BaseLayout title={headline} description={excerpt} image={ogImage} type="article">
   <main class="px-4 pt-6 pb-12">
     <div class="md:flex md:gap-8">
       <div class="hidden md:block">

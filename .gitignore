@@ -2,6 +2,9 @@
 dist/
 # generated types
 .astro/
+# generated OG images & batch config
+public/og/
+images.json
 
 # dependencies
 node_modules/
