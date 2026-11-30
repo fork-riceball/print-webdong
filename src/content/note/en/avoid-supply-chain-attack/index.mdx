@@ -1,0 +1,13 @@
+---
+headline: Preventing NPM Supply Chain Attacks 
+publishDate: 2026-04-16
+category: Technical Discussion
+---
+
+Lately supply-chain attacks in the JavaScript ecosystem have been getting out of control — even massive projects like [Axios](https://github.com/axios/axios) with tens of millions of weekly downloads have been compromised. If developers install and run them, a trojan can be unknowingly installed: [Axios NPM Package Compromised: Supply Chain Attack Hits JavaScript HTTP Client with 100M+ Weekly Downloads](https://www.trendmicro.com/zh_hk/research/26/c/axios-npm-package-compromised.html)。
+
+As a developer you might consider:
+
+- Set a minimum package release age: [pnpm minimumReleaseAge](https://pnpm.io/settings#minimumreleaseage)
+- Isolate the development environment: [Devcontainer](https://code.visualstudio.com/docs/devcontainers/containers)
+- Detect known vulnerabilities: [is-my-node-vulnerable](https://github.com/nodejs/is-my-node-vulnerable)

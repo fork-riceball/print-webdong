@@ -1,0 +1,21 @@
+<label class="use-state-input">
+  <input type="text" placeholder="Type here" />
+  <span>Component render count: <output>1</output></span>
+</label>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".use-state-input").forEach((example) => {
+    const input = example.querySelector<HTMLInputElement>("input");
+    const output = example.querySelector<HTMLOutputElement>("output");
+    let count = 1;
+    input?.addEventListener("input", () => {
+      count += 1;
+      if (output) output.value = String(count);
+    });
+  });
+</script>
+
+<style>
+  .use-state-input { display: grid; gap: 0.5rem; margin: 1.5rem 0; }
+  input { padding: 0.5rem; color: inherit; background: transparent; border: 1px solid currentColor; }
+</style>

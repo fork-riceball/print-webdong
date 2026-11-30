@@ -1,0 +1,47 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:browse-activity-outline-rounded
+  title: 瀏覽器符號
+subHeadline: Cypress vs Playwright
+headline: Cypress 與 Playwright 如何選擇？
+excerpt: 在網頁提到 E2E 測試通常有 Cypress 與 Playwright 兩種選項，而兩種測試工具我都嘗試過。單論整體開發體驗來說我更喜歡 Playwright，不過還有更多可以考慮的要素在選擇合適的測試工具，紀錄我會在意的細節與選擇原因。
+category: Software Testing
+publishDate: 2025-07-25
+---
+
+## 前言
+
+在網頁提到 E2E 測試通常有 Cypress 與 Playwright 兩種選項，而兩種測試工具我都嘗試過。單論整體開發體驗來說我更喜歡 Playwright，不過還有更多可以考慮的要素在選擇合適的測試工具，紀錄我會在意的細節與選擇原因。
+
+- [Cypress](https://www.cypress.io/)：於 2017 年發佈。不僅侷限於是測試框架，還擴展成為一個平台，提供測試效能的完整概覽，並提供了一個一體化的監控儀表板（[Cypress Cloud SasS](https://www.cypress.io/cloud)）。
+- [Playwirght](https://playwright.dev/)：於 2020 發佈。Playwright 由微軟支持，超越了 JavaScript 生態系統，支援更多程式語言。
+
+
+## 我在意的 Cypress 與 Playwright 差異
+
+- Cypress 平行化（Parallelization）執行測試功能被建立在他們的 [Cypress Cloud SaaS](https://docs.cypress.io/cloud/features/smart-orchestration/parallelization) 服務內，雖有些替代方案但都不是那麼完美，而 Playwirght 測試是由外部 Node.js 處理，與瀏覽器隔離天生就容易平行化執行測試。
+- [Cypress 對 Safari 測試還是持續在測試階段](https://docs.cypress.io/app/references/launching-browsers#WebKit-Experimental)，相反 Playwright 天生支援任何瀏覽器。
+- Cypress 通常是[較慢的](https://www.checklyhq.com/blog/cypress-vs-selenium-vs-playwright-vs-puppeteer-speed-comparison/)。
+- Cypress 具備完善的生態系與社群，Playwright 較新較小但快速成長中。
+
+
+## 背後細節
+
+- Cypress 定位完全在自動化瀏覽器測試，而 Playwright 通常可用於 E2E 測試與爬蟲用途。
+- Cypress 基於 [Electron App](https://www.electronjs.org/) 並注入瀏覽器執行循環中而 Playwright 基於 [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
+  - Cypress 只限於 JavaScript 生態，而 Playwright 支援多語言。
+
+## 總結
+
+- 不是很喜歡 Cypress 把一些進階功能放在付費牆後，但看得出來他們專注於解決網頁測試的問題，也在推出針對網頁測試的額外付費功能。
+
+- 雖然 [Playwright](https://2024.stateofjs.com/en-US/libraries/testing/) 社群相對較小但根據 [JavaScript Survey 2024](https://2024.stateofjs.com/en-US/libraries/testing/) 統計有很大的潛力，並且大多文章普遍結論為推薦 Playwright，就缺陷來說語法感覺些許籠長社群較小之外，沒什麼好挑剔的。
+
+我有較多經驗使用 Cypress 所以依此為出發點進行比較，除非想特別整合某些生態中的套件，否則我應該都會選擇 Playwright，基於它快速良好的開發體驗、開放性與社群成長趨勢。
+
+## 延伸閱讀
+
+-  [Cypress vs Playwright - reddit r/QualityAssurance](https://www.reddit.com/r/QualityAssurance/comments/srhafv/cypress_vs_playwright/)
+- [Cypress vs Playwright: Which is best for E2E testing? - Everyday Frontend](https://cathalmacdonnacha.com/cypress-vs-playwright-which-is-best-for-e2e-testing)
+- [What a Google Search Can't Tell You About These JS Testing Frameworks - tweak](https://tweak-extension.com/blog/comparison-e2e-javascript-testing-frameworks)

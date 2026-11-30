@@ -1,0 +1,119 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:css-rounded
+  title: CSS Icon
+subHeadline: Ways to Write Better CSS
+headline: Ways to Write Better CSS
+excerpt: This article summarizes the common issues faced when reviewing assignments and how to address them, helping you avoid common pitfalls!
+series: HexSchool
+category: CSS
+publishDate: 2023-03-19
+---
+
+<Sidenote type="warning">
+  There are no absolute rules in programming, so please use your judgment on the points mentioned in this article. This article records my experiences and principles in programming and the **most common issues** I find when reviewing students’ work as a teaching assistant at HexSchool.
+</Sidenote>
+
+## Method One: Pay Attention to Selector Specificity and Performance
+
+Overly deep selectors can lead to high CSS specificity, making maintenance cumbersome and requiring overriding certain styles. Consequently, due to high specificity, you may using `!important` to override original styles.
+
+If a single `class` selector can select the desired element, why complicate things with multiple layers that increase readability difficulty and specificity? In some cases, excessive selection can also impact performance, as browsers take more time to parse such selectors.
+
+```css
+/* ❌ Nope */
+.navbar .nav-item .nav-link {
+}
+
+/* ✅ Yes */
+.nav-link {
+}
+```
+
+Clear selectors provide a sense of assurance and reduce naming conflicts. However, in practical development, reading a long and specific selector is generally not faster than coming up with a good `class` name. If you have concerns about naming conflicts, consider referring to the [BEM naming convention](/en/post/write-cleaner-css-with-bem/). Here are some principles to keep in mind:
+
+1. Reduce selector specificity as much as possible.
+2. Use [`!important`](https://developer.mozilla.org/en-US/docs/Web/CSS/important) for debugging only.
+3. Avoid [`#` selectors](https://developer.mozilla.org/en-US/docs/Web/CSS/ID_selectors) because IDs with the same name are invalid syntax, meaning an ID selector can only be used once, and its specificity is very high, complicating maintenance.
+
+## Method Two: Avoid Overly Fancy Selection Techniques
+
+For the same reasons as method one, aim to use simple, low-specificity selectors to achieve your goal. This does not mean that fancy selectors are unnecessary to learn, but in most cases, a straightforward `class` selector can meet the requirement and is the best choice for maintenance. While experimenting with fancy selectors, remember that **problem-solving should emphasize simplicity**: [KISS principle](https://en.wikipedia.org/wiki/KISS_principle).
+
+## Method Three: Unified Writing Style
+
+```css
+/* Utility */
+.flex {
+  display: flex;
+}
+```
+
+More and more people are embracing the practice of writing Utility-style CSS. However, if Utility styles are mixed and used without planning, it can significantly complicate maintenance. Beginners can easily write Utilities, as they just like inline styles and don’t require consideration of naming; you just apply them directly. However, this habit can become difficult to maintain as the project scale increases.
+
+<Sidenote type="info">
+Q: Large style libraries like Bootstrap have [Utilities](https://getbootstrap.com/docs/5.3/utilities/api/#api-explained) even if they are not Utility-First, right?
+
+A: Yes, but they have complete documentation, planning, and design systems. Adding Utilities indiscriminately only leads to extreme chaos.
+
+</Sidenote>
+
+Especially for beginners, I still advocate for the importance of good naming conventions. If you are genuinely interested in Utilities, you can check out my other article: [Use Tailwind Without Learning It](/en/post/use-tailwind-without-learning-it/).
+
+```css
+/* ❌ Mixed Use */
+.p-1 {
+  padding: 1rem;
+}
+
+.panel {
+  border: 1px solid black;
+  background-color: white;
+}
+
+/* ✅ Semantic */
+.panel {
+  padding: 1rem;
+  border: 1px solid black;
+  background-color: white;
+}
+
+/* ✅ Generic Classes */
+.p-1 {
+  padding: 1rem;
+}
+
+.border {
+  border: 1px solid black;
+}
+
+.bg-white {
+  background-color: white;
+}
+```
+
+## Method Four: Stop Using Magic Numbers
+
+Magic numbers are unique value with unexplained meaning. Early on, when CSS did not support variable syntax, we would use [Sass](https://sass-lang.com/) to use variables. However, nowadays, [CSS Variables](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascading_variables/Using_CSS_custom_properties#declaring_custom_properties) are widely supported across major browsers. Extracting frequently-used style variables and referencing them when needed can make CSS maintenance easier. As the project scale increases, it's even more important to avoid scattered variables in your code.
+
+Refer to the timeline example below, which uses both native CSS and Sass variable syntax to manage various variables, making CSS easier to maintain:
+
+<iframe
+  height="400"
+  style="width: 100%;"
+  scrolling="no"
+  title="Responsive Timeline"
+  src="https://codepen.io/riecball/embed/preview/ExoEMvq?default-tab=result&editable=true"
+  frameborder="no"
+  loading="lazy"
+  allowtransparency="true"
+  allowfullscreen="true"
+>
+  See the Pen <a href="https://codepen.io/riecball/pen/ExoEMvq">Responsive Timeline</a> by Riceball (
+  <a href="https://codepen.io/riecball">@riecball</a>) on <a href="https://codepen.io">CodePen</a>.
+</iframe>
+
+## Method Five: Abandon Old-School Web Layout Methods
+
+If there’s no need to maintain an old website, then stop using outdated methods to design websites! Old techniques such as [`table`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/table), [`float`](https://developer.mozilla.org/en-US/docs/Web/CSS/float), and manually computing `%` values should be replaced with embracing [Flexbox](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Flexible_Box_Layout/Basic_Concepts_of_Flexbox) and [Grid](https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout/Grids) to make your websites more flexible and easier to maintain.

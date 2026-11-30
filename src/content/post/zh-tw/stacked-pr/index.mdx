@@ -1,0 +1,76 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:home-storage-outline-rounded
+  title: 檔案夾符號
+subHeadline: How Stacked PRs Improve Code Review Quality?
+headline: Stacked PR 如何提昇代碼審查品質
+excerpt: 當只有 10 行代碼改動還可能會細心檢查留言，當有 1000 行改動一切都 LGTM（Looks Good to Me）！要讓人好好集中精神盯著幾千行的代碼改動本身就是很難得的事，身為提交的一方，有沒有可以改善審核效率的方式？或許能試試看 Stacked PR。
+category: Git
+publishDate: 2025-07-30
+---
+
+## 前言
+
+> 當只有 10 行代碼改動還可能會細心檢查留言，當有 10000 行改動一切都 LGTM（Looks Good to Me）！
+
+最近留意到審核代碼能量有限，可能是沒有測試涵蓋帶來信心，或是程式難以理解維護，也有可能請假等因素，總之**好好集中精神審核幾千行的代碼改動本身就是很難得的事**，身為提交代碼的一方，有沒有可以改善審核效率的方式？或許能試試看 Stacked PR。
+
+## 切分出更能被審核的代碼提交審核（PR）
+
+各種研究和經驗都表明[太長或太多的代碼審核都會降低效率](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/)，所以最好是能將大型的 PR 切割成獨立且更好懂的修改提交，但有時候修改是相依的且會阻擋進度。
+
+舉例來說，一個複雜的功能可能牽扯到資料庫調整、商業邏輯修改、使用者介面的變動、甚至文件或測試改寫。這時候如果一次把所有改動塞進單個提交審核，容易提昇審核難度。
+
+這時可以採用 Stacked PR 的技巧，將大型功能拆解成一系列小步驟的 PR，每個 PR 都有明確的目的並基於上一層 PR，最終將一條複雜的分支切割成能管理的多條分支進行審核。
+
+```mermaid
+%%{init: {'gitGraph':{'showBranches': true}}}%%
+gitGraph
+    commit id: "Base"
+    branch feature/db
+    commit id: "PR1: 建立 schema"
+    branch feature/business-logic
+    checkout feature/business-logic
+    commit id: "PR2: 收藏 API"
+    branch feature/ui
+    checkout feature/ui
+    commit id: "PR3: 前端 UI"
+    branch feature/test
+    checkout feature/test
+    commit id: "PR4: 整合測試"
+    checkout feature/ui
+    merge feature/test tag: "merge PR4"
+    checkout feature/business-logic
+    merge feature/ui tag: "merge PR3"
+    checkout feature/db
+    merge feature/business-logic tag: "merge PR2"
+    checkout main
+    merge feature/db tag: "merge PR1 into main"
+```
+
+## Stacked PR 實踐細節
+
+1. 由最先開啟的 PR 最先開始審核
+2. PR 都被視為進行中（Work in Progress, WIP）狀態，審核完也還不能合併
+3. 直到最後創建的 PR 完成審核才開始由最後創建的 PR 依序合併
+
+## Stacked PR 只是一項手段
+
+Stacked PR 也會帶來維護上的負擔，最明顯的問題就是分支之間進度同步的問題，不管是借助 `merge` 或 `rebase` 都會帶來額外的操作負擔，這也是許多工具想解決的問題之一：
+
+- [Graphite](https://graphite.dev/features/cli)
+- [ghstack](https://github.com/ezyang/ghstack)
+- [git town](https://www.git-town.com/)
+- [Sapling](https://sapling-scm.com/)
+- [spr](https://ejoffe.github.io/spr/)
+
+
+雖然我會偏好如 [Trunk Based Development](https://trunkbaseddevelopment.com/) 聲明：「應該盡量避免長期存在的分支」，透過頻繁推送更新至主幹來開發，不過多了解一種解決問題的思路也不錯。
+
+## 延伸閱讀
+
+- [一場兼顧程式碼品質及開發效率的 Code Review - THINGS ABOUT WEBDEV](https://www.thingsaboutweb.dev/zh-TW/posts/code-review)
+- [Stacked pull requests: make code reviews faster, easier, and more effective - Dr.McKayla](https://www.michaelagreiler.com/stacked-pull-requests/)
+- [The stacking workflow - stacking.dev](https://www.stacking.dev/)
+- [完整介紹 Git 分支策略 feat. Git Flow, GitHub Flow, GitLab Flow, TBD - WebDong](/zh-tw/post/trunk-based-development/)

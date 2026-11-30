@@ -1,0 +1,75 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:home-storage-outline-rounded
+  title: Folder Icon
+subHeadline: How Stacked PRs Improve Code Review Quality?
+headline: How Stacked PRs Improve Code Review Quality?
+excerpt: When there's a change of only 10 lines, one can carefully check the comments; with 1000 lines, everything is LGTM (Looks Good to Me)! 
+category: Git
+publishDate: 2025-07-30
+---
+
+## Introduction
+
+> When there's a change of only 10 lines, one can carefully check the comments; with 10000 lines, everything is LGTM (Looks Good to Me)!
+
+Recently, I've noticed that the energy for code review is limited, possibly due to the lack of confidence from insufficient testing coverage, or the code being hard to understand and maintain, and possibly due to factors like being on leave. In any case, **to concentrate well on reviewing thousands of lines of code changes is itself quite a challenge**. As the one submitting the code, is there a way to improve the review efficiency? Perhaps we can try Stacked PRs.
+
+## Splitting Code Changes for Better Review (PRs)
+
+Various studies and experiences indicate that [too long or too many code reviews can reduce efficiency](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), so it is best to break down large PRs into independent and more understandable changes. However, sometimes the changes are interdependent and can block progress.
+
+For example, a complex feature might involve database adjustments, business logic modifications, UI changes, and even rewrites of documentation or tests. If all changes are packed into a single PR for review, it can significantly increase the review difficulty.
+
+At this point, we can use the technique of Stacked PRs to break down large features into a series of smaller PRs, each with a clear purpose and based on the previous PR, ultimately turning a complex branch into manageable multiple branches for review.
+
+```mermaid
+%%{init: {'gitGraph':{'showBranches': true}}}%%
+gitGraph
+    commit id: "Base"
+    branch feature/db
+    commit id: "PR1: Create schema"
+    branch feature/business-logic
+    checkout feature/business-logic
+    commit id: "PR2: Favorite API"
+    branch feature/ui
+    checkout feature/ui
+    commit id: "PR3: Frontend UI"
+    branch feature/test
+    checkout feature/test
+    commit id: "PR4: Integration test"
+    checkout feature/ui
+    merge feature/test tag: "merge PR4"
+    checkout feature/business-logic
+    merge feature/ui tag: "merge PR3"
+    checkout feature/db
+    merge feature/business-logic tag: "merge PR2"
+    checkout main
+    merge feature/db tag: "merge PR1 into main"
+```
+
+## Details of Stacked PR Practice
+
+1. The earliest PR opened is reviewed first.
+2. All PRs are treated as Work in Progress (WIP) status; even after review, they cannot be merged yet.
+3. Only after the most recently created PR has been fully reviewed can the merges begin in a sequential manner from the last created PR.
+
+## Stacked PR is Just a Means
+
+Stacked PRs also bring maintenance burdens, the most obvious issue being the synchronization of progress between branches. Whether using `merge` or `rebase`, it brings additional operational overhead, which is one of the problems many tools aim to address:
+
+- [Graphite](https://graphite.dev/features/cli)
+- [ghstack](https://github.com/ezyang/ghstack)
+- [git town](https://www.git-town.com/)
+- [Sapling](https://sapling-scm.com/)
+- [spr](https://ejoffe.github.io/spr/)
+
+While I prefer the concept of [Trunk Based Development](https://trunkbaseddevelopment.com/): "branches that exist for long periods should be avoided as much as possible," by frequently pushing updates to the main branch for development, it’s also good to understand another perspective in solving problems.
+
+## Further Reading
+
+- [Things About Code Review: Balancing Code Quality and Development Speed - THINGS ABOUT WEBDEV](https://www.thingsaboutweb.dev/en/posts/code-review)
+- [Stacked pull requests: make code reviews faster, easier, and more effective - Dr.McKayla](https://www.michaelagreiler.com/stacked-pull-requests/)
+- [The stacking workflow - stacking.dev](https://www.stacking.dev/)
+- [完整介紹 Git 分支策略 feat. Git Flow, GitHub Flow, GitLab Flow, TBD - WebDong](/zh-tw/post/trunk-based-development/)

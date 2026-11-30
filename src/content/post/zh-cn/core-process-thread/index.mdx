@@ -1,0 +1,107 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:conveyor-belt-outline-rounded
+  title: 传送带符号
+subHeadline: CPU Core / Process / Thread / Fiber / Coroutine
+headline: CPU Core / Process / Thread / Fiber / Coroutine 的区别与解释
+excerpt: 程式是可被执行的代码或指令，而作业系统透过统整不同概念达成有效率的执行程式，理解以下概念可以帮助更好理解多工程式的运作原理与运行效率最佳化：CPU Core（处理器核心）、Process（进程 / 程序）、Thread（线程 / 执行绪）。
+
+category: Technical Discussion
+publishDate: 2025-10-26
+---
+
+## 前言
+
+程序是可执行的代码或指令，而操作系统通过协调不同机制来高效执行程序。理解以下概念，有助于更好地理解多任务或并行程序的工作原理及运行效率优化：
+
+1. CPU Core（处理器核心） 
+2. Process（进程）
+3. Thread（线程）
+4. Fibers（纤程）
+5. Coroutine （协程）
+
+## CPU Core（处理器核心）是什么？
+
+单颗 CPU 可以包含多个 Core，每个核心都能**独立执行运算指令**。核心越多，意味着计算机能同时处理更多任务，单个程序也能通过多核来处理更多运算。
+
+### Physical Core 与 Logical Core
+
+- Physical Core：物理核心，指 CPU 上实际存在、可用于执行运算的硬件。
+- Logical Core：逻辑核心，通过让 Physical Core 同时执行来自不同线程的指令，在 CPU 原本会「空闲等待」时更充分地利用资源。可以想象成工厂在等待 A 产线的原材料送达时，先处理 B 产线的任务，从而实现并发（Concurrency）。
+
+
+## Process（进程）
+
+启动程序时，操作系统会为其分配独立的内存空间、状态与系统资源。各个 Process **彼此隔离、互不干扰**，这也是为什么单个软件崩溃不会导致其他程序崩溃。
+
+## Thread（线程）
+
+一个 Process 可以有一个或多个 Thread，所有 Thread 共享该 Process 的内存。
+
+```
+Process (拥有独立内存资源)
+ ├─ Thread 1
+ ├─ Thread 2
+ └─ Thread 3
+```
+
+Thread 之间虽然可以共享内存资源，但也可能引发额外的竞态条件（Race Condition）问题，常见的解决方案包括：
+
+1. Mutex（互斥锁）保护某段代码，使其一次只能由一个 Thread 执行。
+2. Semaphore（信号量）相当于数量有限的通行证，类似停车场计数器。
+3. Atomic Operations（原子操作）保证「读、修改、写」这一整个操作不可中断。
+4. Message Passing（消息传递）不共享内存，而是通过 Thread 之间传递消息来通信。
+  ```go title="go-channels.go"
+  // 「不要通过共享内存来通信，而应通过通信来共享内存。」
+  ch := make(chan int)
+  go func() { ch <- 1 }()
+  value := <-ch
+  ```
+5. Immutable Data（不可变数据）不修改原有数据，而是复制出新数据进行操作
+6. ……
+
+## 更轻量的执行单元
+
+虽然切换 Thread 的成本已经比 Process 低得多，但在某些「任务切换频繁、每个任务又相当轻量」的场景中，Thread 的开销仍然显得过高。
+为了进一步降低成本，便出现了「在应用层模拟执行单元」的做法，也就是不依赖操作系统调度，而由程序自身控制执行流程。常见的实现有 Coroutine 与 Fiber。
+
+<Sidenote type="info">
+以下内容我还在消化，并尝试整理成自己的理解，可以参考「延伸阅读」了解更多。Coroutine 和 Fiber 再加上 Goroutine，就更让人头疼了
+</Sidenote>
+
+### Coroutine （协程）
+
+可以理解为「能够暂停与恢复执行的函数」。
+
+与普通函数不同，协程不一定要一次执行完毕，它可以在执行过程中「让出控制权」，并在之后「从中断的地方继续执行」。这让我们可以在单个 Thread 中，以异步方式协调多个任务的执行。
+
+我基本上把它理解为 JavaScript 的 generator，而更常见的 `async await` 其实就是 generator + Promise 的语法糖，让开发者能够以同步的书写风格编写异步流程。
+
+### Fiber（纤程）
+
+可以理解为「由操作系统支持的协程」。
+
+它仍然需要开发者手动控制「切换时机」，也就是在程序中显式指定何时让出控制权。由于这种切换不需要经过操作系统调度，因此速度极快。
+
+Fiber 在不同语言与平台上的实现差异较大。
+
+## 总结
+
+* **CPU Core**：决定硬件可以同时做多少事情。
+* **Process**：程序运行时的容器，提供独立内存空间。
+* **Thread**：程序中真正执行任务的单位，共享 Process 资源。
+* **Coroutine 与 Fibers**：通过代码层面实现更轻量的任务切换。
+
+## 延伸阅读
+
+- [CPU Cores VS Threads Explained - Max's Tech](https://www.youtube.com/watch?v=hwTYDQ0zZOw)
+- [Why Are Threads Needed On Single Core Processors - Core Dumped](https://www.youtube.com/watch?v=M9HHWFp84f0)
+- [FANG Interview Question | Process vs Thread - ByteByteGo](https://www.youtube.com/watch?v=4rLW7zg21gI)
+- [Cores vs. Logical Processors: What’s Really Powering Your CPU? - Ask Leo!](https://www.youtube.com/watch?v=za90aEoVIbk)
+- [Mutex vs Semaphore - geeksforgeeks](https://www.geeksforgeeks.org/operating-systems/mutex-vs-semaphore/)
+- [Go by Example: Goroutines](https://gobyexample.com/goroutines)
+- [Goroutines explained - Awesome](https://www.youtube.com/watch?v=p6o-DDjhljY)
+- [Coroutine: 入門篇 - electronic_blue](https://electronic.blue/blog/2012/06/11-coroutine-an-introduction/)
+- [单线程并发 - Ray-D-Song's Blog](https://ray-d-song.com/blog/single-thread-concurrency/)
+- [协程(Coroutine)和纤程(Fiber) - Ray-D-Song's Blog](https://ray-d-song.com/blog/coroutine-and-fiber/)

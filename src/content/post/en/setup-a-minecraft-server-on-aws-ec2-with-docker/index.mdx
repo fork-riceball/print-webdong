@@ -1,0 +1,129 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:cloud-done-outline-rounded
+  title: Cloud Checkmark Icon
+subHeadline: Setup a Minecraft server on AWS EC2 with Docker
+headline: Build a Minecraft Server on AWS EC2 Using Docker
+excerpt: Minecraft is one of the world's most famous sandbox games. This article explores the use of different technologies (AWS EC2, Docker) to set up a MC server.
+category: Infrastructure
+tags:
+  - AWS EC2
+publishDate: 2025-05-01
+---
+
+## Introduction
+
+[Minecraft](https://en.wikipedia.org/wiki/Minecraft) is one of the world's most famous sandbox games. In the past, when playing this game with friends, we connect through a personal computer's local area network (LAN), using [Hamachi](https://en.wikipedia.org/wiki/LogMeIn_Hamachi) to simulate the LAN connection, but there were obviously various limitations.
+
+This article explores the aim of quickly setting up a private MC server using different technologies (AWS EC2, Docker):
+
+1. Stable independent dedicated servers
+2. Broader and faster scalability
+3. More flexible and faster server building
+
+
+## Create EC2 Virtual Server
+
+[Amazon Elastic Compute Cloud](https://ap-northeast-1.console.aws.amazon.com/ec2) (EC2) allows us to set up machines with specific configurations in the cloud, which can be adjusted according to demand. The following process is similar to the [official blog example](https://aws.amazon.com/blogs/gametech/setting-up-a-minecraft-java-server-on-amazon-ec2/):
+
+1. Log in to [AWS Console](https://aws.amazon.com/console/)
+2. Select the region where the server will be deployed (Tokyo `ap-northeast-1` Asian server) in the upper right corner
+3. Search for the EC2 service and enter Dashboard, then click Launch Instance
+4. Give the new EC2 instance a name (minecraft) and select the operating system image (Ubuntu Server 64-bit x86)
+5. Choose the EC2 instance type; upgrading the [hardware specifications later is not an issue](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-resize.html) (t3.small)
+6. Create a new [key pair](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-key-pairs.html?icmpid=docs_ec2_console) for convenient future SSH access to the server (default, name is arbitrary)
+7. In Network settings, turn off Auto-assign public IP (optional; to ensure the server IP is stable rather than temporarily assigned, you can set Elastic IPs later)
+8. In Network settings, add Security group rule 2 (TCP, 25565, 0.0.0.0/0) to allow the Minecraft port 25565 to pass through
+9. In Configure store, select the appropriate capacity (20 GB)
+
+![Final Specifications Example](https://bucket-webdong.webdong.dev/post/setup-a-minecraft-server-on-aws-ec2-with-docker/machine.webp "Final Specifications Example")
+
+![Different Instance Cost Comparison Table](https://bucket-webdong.webdong.dev/post/setup-a-minecraft-server-on-aws-ec2-with-docker/MCS-Table-1.webp "Different Instance Cost Comparison Table (according to AWS Cost optimize your Minecraft Java EC2 Server article)")
+
+<Sidenote type="info">
+The types of machines available may vary by region; based on tests, it's best to choose models with at least 2GB RAM, or they may crash.
+</Sidenote>
+
+## Set Up Elastic IPs for Fixed External IP
+
+If you previously turned off Auto-assign public IP, you will need to use Elastic IPs to achieve a fixed external IP.
+
+1. Allocate Elastic IP address (default Allocate)
+2. Associate Elastic IP address (select the instance created earlier)
+
+Once completed, the Public IPv4 address should be present in the instance details.
+
+![Set Up Elastic IP](https://bucket-webdong.webdong.dev/post/setup-a-minecraft-server-on-aws-ec2-with-docker/elastic-ip.webp)
+
+## Access EC2 Instance
+
+You can connect using various methods; here we'll directly use EC2 Instance Connect in the browser. If connecting via SSH, the key pair set earlier will come into play.
+
+1. Select the instance
+2. Connect
+3. EC2 Instance Connect
+
+![Connect to Instance](https://bucket-webdong.webdong.dev/post/setup-a-minecraft-server-on-aws-ec2-with-docker/connect.webp)
+
+## Configure EC2 Instance
+
+1. Update packages `sudo apt update`
+2. Install Docker - [Install using the apt repository](https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository)
+3. [Manage Docker as a non-root user](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user)
+
+
+## Run Minecraft Docker Image
+
+```bash
+# Create and enter mc-docker directory
+mkdir mc-docker
+cd mc-docker
+# Create docker-compose.yml
+nano docker-compose.yml
+```
+
+Set up the corresponding Docker image according to [itzg/docker-minecraft-server](https://docker-minecraft-server.readthedocs.io/en/latest/).
+
+```bash title="docker-compose.yml"
+services:
+ minecraft:
+    image: itzg/minecraft-server
+    container_name: minecraft
+    ports:
+      - "25565:25565"
+    environment:
+      EULA: "TRUE"
+      VERSION: "1.21.5"
+    volumes:
+      - mc-data:/data
+    restart: unless-stopped
+
+volumes:
+  mc-data:
+```
+
+Run:
+
+```bash
+docker compose up -d
+docker compose logs -f
+```
+
+## Summary
+
+If you're not familiar with Minecraft servers, you can first set up a Docker container locally to try it out. Once confirmed, it can be easily deployed on EC2.
+
+- For backup requirements, you can refer to [docker-mc-backup](https://github.com/itzg/docker-mc-backup)
+- For sending server commands within Docker, refer to `itzg/minecraft-server`'s [Sending commands](https://docker-minecraft-server.readthedocs.io/en/latest/commands/)
+- For installing mods and plugins, refer to [Working with mods and plugins](https://docker-minecraft-server.readthedocs.io/en/latest/mods-and-plugins/), which has excellent support for automatically fetching mods from CurseForge and Modrinth.
+
+<Sidenote type="warning">
+After deleting the EC2 instance, remember to release or delete any Elastic Block Store and Elastic IPs in use to avoid charges for unused resources.
+</Sidenote>
+
+## Further Reading
+
+- [HOW TO RUN MINECRAFT ON DOCKER | RUNNING MINECRAFT IN PRODUCTION PART 1 - The_Sudo](https://www.youtube.com/watch?v=NUlUk6hc-mQ)
+- [Setting up a Minecraft Java server on Amazon EC2 - AWS](https://aws.amazon.com/blogs/gametech/setting-up-a-minecraft-java-server-on-amazon-ec2/)
+- [Cost optimize your Minecraft Java EC2 Server - AWS](https://aws.amazon.com/blogs/gametech/cost-optimize-your-minecraft-java-ec2-server/)

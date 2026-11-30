@@ -1,0 +1,61 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:frame-exclamation-rounded
+  title: Exclamation mark icon
+subHeadline: 'Idiomatic Go error-handling pattern: Must'
+headline: 'Idiomatic Go error-handling pattern: Must' 
+excerpt: "Go's uuid v7 uses Must: returns uuid if err is nil and panics otherwise — use when the error isn't recoverable."
+category: Go
+publishDate: 2026-06-27
+---
+
+## UUID v7 Must
+
+Recently, when using the official Go uuid library to generate UUID v7, I noticed a usage pattern: [Must](https://pkg.go.dev/github.com/google/uuid#Must). Its description is simple:
+
+> Must returns uuid if err is nil and panics otherwise. 
+
+```go
+func Must(uuid UUID, err error) UUID {
+	if err != nil {
+		panic(err)
+	}
+	return uuid
+}
+```
+
+The use case is "when an error is not a recoverable option": use the wrapped `Must` to panic on the error directly.
+
+```go
+// Before
+id, err := uuid.NewV7()
+if err != nil {
+  log.Fatalf("failed to generate UUID v7: %v", err)
+}
+
+// After
+mustId := uuid.Must(uuid.NewV7())
+```
+
+## Summary
+
+> Must is an idiomatic convention in the Go ecosystem for cases where an immediate panic is acceptable
+
+```go
+var (
+    validEmail = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
+    validID    = regexp.MustCompile(`^[a-z]+\[[0-9]+\]$`)
+)
+
+func init() {
+    templates = template.Must(template.ParseGlob("templates/*.html"))
+}
+```
+
+- **Suitable for**: initialization phase (`init()`, at the start of `main()`, global variable initialization). In these cases, panic equates to startup failure, and terminating the program with Fatal is reasonable.
+- **Not suitable for**: inside HTTP handlers, goroutines, or user request handling paths. A panic there would crash the whole service or complicate recover logic.
+
+## Further reading
+
+- [#70 Golang - 'Must' Pattern Explained: Idiomatic Error Handling Made Easy - codeHeim](https://www.youtube.com/watch?v=pp7MiPmLhQU)

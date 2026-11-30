@@ -1,0 +1,103 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro Logo Symbol
+subHeadline: 'Day27 - Astro Series: View Transitions'
+headline: 'Astro Series Day 27: View Transitions'
+excerpt: "This chapter covers Astro 3.0's View Transitions — enabling app-like smooth transitions for static sites. The API is experimental; details follow."
+series: 2023 iThome Ironman - Astro
+category: Astro
+publishDate: 2023-10-11
+---
+
+![A beautiful gradient background with a heading: "View Transitions"](https://bucket-webdong.webdong.dev/post/astro-series-posts/day-27/day27-view-transition.webp)
+
+## Introduction
+
+This chapter covers Astro 3.0’s most eye-catching feature: View Transitions, which lets your static site achieve the same smooth feel as an app.
+
+Because this technology is still experimental, additional details are placed in later sections.
+
+## Why View Transitions?
+
+<iframe
+  width="560"
+  height="315"
+  src="https://www.youtube-nocookie.com/embed/JCJUPJ_zDQ4?si=ixkIc_ef6z-LhupD&amp;controls=0"
+  title="YouTube video player"
+  frameborder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  allowfullscreen
+></iframe>
+
+[View Transitions API](https://developer.chrome.com/docs/web-platform/view-transitions/) is an API that browsers are rolling out, providing an easy way to add transition effects to any DOM state change. This technique can be applied to smaller areas like content swaps or to broader scopes such as page-to-page transitions.
+
+This is an evolving standard; currently roughly 65% of browsers support it. You can use it with [progressive enhancement](https://developer.mozilla.org/zh-TW/docs/Glossary/Progressive_Enhancement). Beyond being visually impressive, it helps guide visual flow, reduces perceived waiting time, and improves user experience.
+
+## Astro and View Transitions
+
+In Astro you can very easily enable the following during static page switches:
+
+- Morphing animations for elements shared between pages
+- Fade or slide in/out animations for elements
+- Preserve shared UI elements without a full page refresh
+
+Simply add `<ViewTransitions />` to the `<head>` of each page to use ViewTransition animations on that page.
+
+```jsx
+---
+// 對所有想添加 View Transition 的頁面添加 "<ViewTransitions />" component
+import {ViewTransitions} from 'astro:transitions';
+---
+<head>
+  <title>My View Transition Demo</title>
+  <ViewTransitions />
+</head>
+<body>
+  <!-- -->
+</body>
+```
+
+After that, navigating the site will feel as smooth as an SPA (Single Page Application); new content loads without a page refresh.
+
+### Morphing elements between pages
+
+If page A has a heading and page B has the same heading, and you want a transition when switching pages, bind the same `transition:name` to the corresponding components:
+
+```jsx
+<aside transition:name="hero">
+```
+
+That will add a transition animation for that component when switching pages.
+
+### Preserving element state across pages
+
+Sometimes you want to keep the previous page’s state when navigating. Use `transition:persist`, which also works with island components.
+
+```jsx
+<Counter client:load transition:persist count={5} />
+```
+
+## Fallbacks
+
+You can set different `fallback` options on `<ViewTransitions>` to describe what should happen when the browser does not support it. The current choices are:
+
+- `animate` (default, recommended) - Astro will simulate the animation, although this feature is [not yet complete and has no effect](https://github.com/withastro/astro/issues/8301#issuecomment-1699546688).
+- `swap` - Astro will replace the page directly.
+- `none` - Astro will do a full page reload to load the new page.
+
+```jsx
+<ViewTransitions fallback="swap">
+```
+
+## Conclusion
+
+Astro provides an easy way for static sites to use the Transition API, enabling traditional static sites to upgrade to an app-like experience.
+
+## Further reading
+
+- [View Transition](https://docs.astro.build/en/guides/view-transitions/) - Astro DOCS
+- [astro movies](https://astro-movies.pages.dev/movies/615656) - Astro Movies dynamic transition example
+- [View Transitions API](https://caniuse.com/view-transitions) - Can I use
+- [Day27 - 視圖過度](https://ithelp.ithome.com.tw/articles/10338720) - The same article also published in the iThome Ironman competition

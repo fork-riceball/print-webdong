@@ -1,0 +1,118 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:vpn-key-outline-rounded
+  title: Key Symbol
+subHeadline: Difference Between "Authentication" and "Authorization"
+headline: Difference Between "Authentication" and "Authorization"
+excerpt: 'Authentication and Authorization are two concepts in access control, representing the questions: Who are you? What are you allowed to do?'
+series: Web Cybersecurity
+category: Cybersecurity
+publishDate: 2025-07-05
+---
+
+## Introduction
+
+Authentication and Authorization are two commonly confused concepts in access control, representing the questions: Who are you? What are you allowed to do? It also introduces common authorization models like RBAC and ABAC.
+
+## Authentication and Authorization Behind a Hotel
+
+```mermaid
+sequenceDiagram
+    participant Guest as Hotel Guest
+    participant FrontDesk as Front Desk Staff
+    participant System as Hotel System
+    participant Services as Hotel Services
+
+    Guest->>FrontDesk: Show identification
+    FrontDesk->>System: Validate identity + Booking information
+    System-->>FrontDesk: Validation successful
+    FrontDesk-->>Guest: Issue key (based on identity level)
+    Guest->>Services: Use key to access services
+    Services-->>Guest: Validate key authorization scope
+```
+
+Upon arrival at the hotel, the front desk staff requests identification to "authenticate" booking information and identity. After successful validation, the hotel key is given, which allows access to various hotel services. This key "authorizes" the hotel guest to use the services, with VIP keys, employee keys, and regular guest keys having different authorization scopes.
+
+## Authorization Models
+
+Most people have the opportunity to encounter permission management, such as in social media settings where it asks, "Who can see my posts?" This is a kind of authorization. There are many ready-to-use models for managing permissions, each with its own advantages and disadvantages, and they can even be used in combination.
+
+### Attribute-Based Access Control (ABAC)
+
+ABAC is suitable for detailed and flexible permission control, offering high flexibility, fine granularity, and dynamic capabilities to effectively meet complex access control needs.
+
+```mermaid
+graph TD
+    Joe
+    Eric
+    Mary
+    Hank
+    Alice
+
+    Room[Room]
+    Gym[Gym]
+    Lounge[Lounge]
+    Storage[Storage Area]
+    AdminSys[Admin Management System]
+
+    Joe --> Room
+    Joe --> Gym
+
+    Eric --> Room
+    Eric --> Gym
+
+    Mary --> Room
+    Mary --> Gym
+    Mary --> Lounge
+
+    Hank --> Storage
+    Hank --> Room
+
+    Alice --> Room
+    Alice --> Gym
+    Alice --> Lounge
+    Alice --> Storage
+    Alice --> AdminSys
+```
+
+### Role-Based Access Control (RBAC)
+
+RBAC simplifies permission management, enhances manageability, provides flexible permission allocation, and supports dynamic permission management.
+
+```mermaid
+graph TD
+    Joe --> Guest
+    Eric --> Guest
+    Mary --> VIPGuest
+    Hank --> Staff
+    Alice --> Admin
+
+    Guest --> Room[Room]
+    Guest --> Gym[Gym]
+
+    VIPGuest --> Room
+    VIPGuest --> Gym
+    VIPGuest --> Lounge[Lounge]
+
+    Staff --> Room
+    Staff --> Storage[Storage Area]
+
+    Admin --> Room
+    Admin --> Gym
+    Admin --> Lounge
+    Admin --> Storage
+    Admin --> AdminSys[Admin Management System]
+```
+
+## Conclusion
+
+- Authentication: Confirming user identity.
+- Authorization: Confirming what content the user has access to.
+- Authorization Scope: The range of resources or actions a user can access or perform.
+- Access Token: A pass to access resources.
+
+## Further Reading
+
+- [Learn about authentication and authorization - Google Workspace](https://developers.google.com/workspace/guides/auth-overview)
+- [Role-based access control (RBAC) vs. Attribute-based access control (ABAC) - IBM Technology](https://www.youtube.com/watch?v=rvZ35YW4t5k)

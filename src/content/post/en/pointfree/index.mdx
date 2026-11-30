@@ -1,0 +1,147 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:polyline-outline-rounded
+  title: Node Symbol
+subHeadline: Function Composition and Pointfree Coding Style 
+headline: Function Composition and Pointfree Coding Style 
+excerpt: A coding style that emphasizes composing functions rather than handling specific data, defining functions without explicit parameters.
+category: Functional Programming
+publishDate: 2025-10-04
+---
+
+## What is Pointfree?
+
+> A coding style that emphasizes composing functions rather than handling specific data, defining functions without explicitly mentioning their parameters, and expressing data flow through function composition and higher-order functions.
+
+## Sum of Squares
+
+```js
+sumOfSquares([1,2,3]) // (1 * 1) + (2 * 2) + (3 * 3) = 14
+```
+
+### Pointful Example
+
+1. Accept an array of numbers
+2. Iterate through each number to get its square
+3. Sum the squared numbers to get the total
+4. Return the total
+
+```js
+function sumOfSquares(arr) {
+  let sum = 0
+  for (let i = 0; i < arr.length; i++) {
+    sum += arr[i] * arr[i]
+  }
+  return sum
+}
+```
+
+### Pointfree Example
+
+Achieving a functional solution by combining JS built-in higher-order functions `map` and `reduce`:
+
+```js
+const square = x => x * x;
+const add = (a, b) => a + b;
+
+const sumOfSquares = arr => arr
+.map(square)
+.reduce(add, 0);
+```
+
+However, strictly speaking, this is still not fully Pointfree, as we are still directly manipulating `arr` within the function. We can abstract "data manipulation" into the composition of functions, which can be achieved through `compose`:
+
+```js
+const compose = (...fns) => x => fns.reduceRight((v, f) => f(v), x);
+const map = fn => arr => arr.map(fn);
+const reduce = (fn, init) => arr => arr.reduce(fn, init);
+
+const square = x => x * x;
+const add = (a, b) => a + b;
+
+const sumOfSquares = compose(
+  reduce(add, 0),
+  map(square)
+);
+
+sumOfSquares([1, 2, 3]);
+```
+
+## Extracting Fields
+
+Suppose we have a group of user data, and we want to extract all the names of users:
+
+```js
+const users = [
+  { id: 1, name: "Tom" },
+  { id: 2, name: "Mary" },
+  { id: 3, name: "John" }
+];
+```
+
+### Pointful Example
+
+1. Accept an array of users
+2. Create a new empty array
+3. Iterate through each user object, extract the name, and add it to the new array
+4. Return the new array
+
+```js
+function getNames(users) {
+  const names = []
+  for (let i = 0; i < users.length; i++) {
+    names.push(users[i].name)
+  }
+  return names
+}
+
+getNames(users) // ["Tom", "Mary", "John"]
+```
+
+### Pointfree Example
+
+Similarly, we can use built-in higher-order functions to make the code more concise and avoid explicit manipulation of parameters:
+
+```js
+const prop = key => obj => obj[key];
+const getNames = users => users.map(prop("name"));
+getNames(users) // ["Tom", "Mary", "John"]
+```
+
+<Sidenote type="info">
+Here, `prop` is a curried function. See: [Why You need Currying Function?](https://www.webdong.dev/en/post/currying-function/)
+</Sidenote>
+
+Here, we further wrap `map` into a composable version, allowing it to directly take a function and return a new processing function.
+
+```js
+const map = fn => arr => arr.map(fn);
+const prop = key => obj => obj[key];
+const getNames = map(prop("name"));
+getNames([
+  { name: "Tom" },
+  { name: "Mary" },
+  { name: "John" },
+]); // ["Tom", "Mary", "John"]
+```
+
+## Summary
+
+- Pointful: Functions explicitly receive and manipulate data.
+- Pointfree: Express data flow through function composition without directly mentioning the data itself.
+
+### Benefits
+
+1. Reduces unnecessary naming, keeping code concise.
+2. Achieves better generic composability.
+
+### Drawbacks
+
+1. Requires additional understanding of function composition and currying concepts, which may not be intuitive for beginners.
+
+## Further Reading
+
+- [Pointfree 编程风格指南 - 阮一峰的网络日志](https://www.ruanyifeng.com/blog/2017/03/pointfree.html)
+- [Pointfree Javascript - Lucas Reis](https://lucasmreis.github.io/blog/pointfree-javascript/)
+- [mostly-adequate-guide Pointfree](https://mostly-adequate.gitbook.io/mostly-adequate-guide/ch05#pointfree)

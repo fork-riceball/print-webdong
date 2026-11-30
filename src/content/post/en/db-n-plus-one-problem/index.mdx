@@ -1,0 +1,114 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:database-outline
+  title: Database symbol
+subHeadline: 'Database query performance issue: N+1 problem'
+headline: 'Database query performance issue: N+1 problem'
+excerpt: 'N+1 database query problem, its causes, and solutions: denormalization, DB-level joins ($lookup/JOIN), batch queries with assembly, and ORM/ODM eager loading.'
+category: Database
+publishDate: 2026-01-20
+---
+
+## Introduction
+
+I've heard of the "N+1 problem" since I first encountered databases, but I never took notes or thought it through thoroughly. This time I document the causes, detailed solutions, and diagrams.
+
+## What is the N+1 problem?
+
+The "N+1 problem" mainly refers to performing one initial query (1) and then executing N additional related queries for each of the N items returned by the first query. This pattern easily causes serious performance issues.
+
+- 1: One query to find all records matching certain criteria
+- N: For each record from 1, perform a related query
+
+
+Here's the translated Mermaid diagram:
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant DB as Database
+    
+    Note over App,DB: N+1 Query Problem Example
+    
+    rect transparent
+        Note right of App: Problematic Approach: Generates N+1 Queries
+        
+        App->>DB: 1. SELECT * FROM users<br/>Fetch 10 users
+        DB-->>App: Returns 10 users
+        
+        Note over App: Loop through each user...
+        
+        App->>DB: 2. SELECT * FROM posts WHERE user_id=1
+        DB-->>App: Returns posts for User 1
+        
+        App->>DB: 3. SELECT * FROM posts WHERE user_id=2
+        DB-->>App: Returns posts for User 2
+        
+        App->>DB: 4. SELECT * FROM posts WHERE user_id=3
+        DB-->>App: Returns posts for User 3
+        
+        Note over App,DB: ... Repeated 7 more times ...
+        
+        App->>DB: 11. SELECT * FROM posts WHERE user_id=10
+        DB-->>App: Returns posts for User 10
+        
+        Note over App,DB: Total: 11 queries (1 + 10)
+    end
+    
+    rect transparent
+        Note right of App: Better Approach: Only 2 Queries Needed
+        
+        App->>DB: 1. SELECT * FROM users
+        DB-->>App: Returns 10 users
+        
+        App->>DB: 2. SELECT * FROM posts<br/>WHERE user_id IN (1,2,3,...,10)
+        DB-->>App: Returns all related posts
+        
+        Note over App,DB: Total: 2 queries
+    end
+```
+
+## How to solve the N+1 problem?
+
+The issue is the repeated and excessive access to the database; if you can fetch the required data in one go, you can solve the problem.
+
+1. Data modeling (denormalization)
+2. Perform related-data queries at the DB layer: `$lookup` or `JOIN` 
+```js
+db.users.aggregate([
+  {
+    $lookup: {
+      from: "posts",
+      localField: "_id",
+      foreignField: "userId",
+      as: "posts"
+    }
+  }
+])
+```
+3. Batch queries and assemble in the application layer: `$in` or `IN`
+```js
+// Step 1: Query all posts
+const posts = await Post.find(); // 100 posts
+
+// Step 2: Collect all author IDs
+const userIds = [...new Set(posts.map(p => p.userId))];
+
+// Step 3: Batch query all authors (execute only once)
+const users = await User.find({ _id: { $in: userIds } });
+
+// Step 4: Assemble at the application layer
+const userMap = new Map(users.map(u => [u._id, u]));
+posts.forEach(post => {
+  post.author = userMap.get(post.userId);
+});
+
+userMap.get(userId)
+```
+4. ORM/ODM Eager Loading 
+
+## Summary 
+
+1. **Avoid making database queries inside loops.**
+2. **Understand how your ORM issues queries**: Many ORMs default to lazy loading and can generate inefficient queries that lead to N+1 problems. They usually provide configuration or features to avoid this—check the documentation to ensure your ORM generates efficient queries.

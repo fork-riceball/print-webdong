@@ -1,0 +1,39 @@
+---
+headline: Textbook Like Real Bug Case Caused by a Weak Type Language
+publishDate: 2026-03-20
+category: Technical Discussion
+---
+
+At work I ran into a textbook like problem caused by a weakly-typed language. The issue happened in an authorization check; the following looks fine, right?
+
+```js
+if (isAdmin) {
+  // Do Things 
+}
+```
+
+But `isAdmin` actually calls out to another service to verify permissions, so it's an `async` function — meaning it really returns a `Promise<boolean>`. If you use it directly in a condition it will unconditionally pass.
+
+```js
+const isAdmin = async () => {
+  return false
+}
+
+if (isAdmin()) {
+  // PASS
+}
+
+if (isAdmin) {
+  // PASS
+}
+
+if (await isAdmin) {
+  // PASS
+}
+
+if (await isAdmin()) {
+  // NOT PASS
+}
+```
+
+Compared to some odd string/number addition issues, this case is highly representative and dangerous, so I'm documenting it. If you ask for a solution, switching to TypeScript is still the best option.

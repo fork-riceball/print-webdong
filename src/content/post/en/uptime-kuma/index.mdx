@@ -1,0 +1,47 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:service-toolbox-outline-rounded
+  title: Toolbox Symbol
+subHeadline: Setup Uptime Kuma To Monitor Your Application
+headline: Setting Up Uptime Kuma to Monitor Service Uptime
+excerpt: Maintenance becomes challenging. How to ensure your servers are working properly? Uptime Kuma is a free monitoring tool that can help. 
+category: Share
+publishDate: 2025-04-28
+---
+
+## Introduction
+
+With the increase in services, maintenance becomes challenging. How to ensure your servers are working properly? You can set up an additional server specifically to monitor the status of other servers, and [Uptime Kuma](https://github.com/louislam/uptime-kuma) is an open-source, free monitoring tool.
+
+Before installation, you can try out the [official demo server](https://demo.kuma.pet/start-demo) to create an instance, it will be destroyed in 10 minutes automatically.
+
+![Uptime Kuma Example](https://bucket-webdong.webdong.dev/post/uptime-kuma/uptime-kuma-demo.webp)
+
+## Install Uptime Kuma Using Docker
+
+The official documentation provides options for [manual installation](https://github.com/louislam/uptime-kuma?tab=readme-ov-file#-non-docker) and [Docker](https://github.com/louislam/uptime-kuma?tab=readme-ov-file#-docker). Since this is a simple service, I will deploy it on [Zeabur](https://zeabur.com/), a platform-as-a-service. The operations across different platforms should be quite similar.
+
+```bash
+docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:1
+```
+
+1. Use the official Docker Image - [louislam/uptime-kuma](https://hub.docker.com/r/louislam/uptime-kuma) to deploy on the platform.
+2. Set `/app/data` as `volumes` to store permanent data, and open the default `3001 port` to the outside.
+3. Access the webpage to register account.
+
+## Set Up Your First Monitor
+
+Uptime Kuma supports various types of monitoring. For example, with HTTP(s), you can set the frequency of pings, timeout acceptance ranges, payload parameters, etc. If unexpected results occur, you can choose from over 90 different notify services.
+
+![New HTTP(s) Monitor](https://bucket-webdong.webdong.dev/post/uptime-kuma/new-monitor.webp)
+
+For me, email notifications are the most efficient, so I reviewed some other articles: [A Complete Guide to Monitoring With Uptime Kuma](https://betterstack.com/community/guides/monitoring/uptime-kuma-guide/#setting-up-notifications), and retrieved a password from [Google App Password](https://myaccount.google.com/apppasswords) to fill in the necessary settings:
+
+![Email Notification Settings](https://bucket-webdong.webdong.dev/post/uptime-kuma/smtp-notify.webp)
+
+You only need to set it once, and future different events can also utilize the previously configured notifications.
+
+## Conclusion
+
+For simple monitoring, Uptime Kuma is a lightweight and feature-rich tool. I use it to monitor all external services to ensure I can promptly address any issues or disturbances, making it a simple yet effective tool and the first step in launching monitoring services.

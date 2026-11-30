@@ -1,0 +1,69 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:keyboard-double-arrow-right-rounded
+  title: 雙箭頭符號
+subHeadline: Why Do You Need JavaScript Default Parameters?
+headline: 為什麼你需要 JavaScript 預設參數？
+excerpt: 在 JavaScript 中函式可以使用任意數量的參數與引數，如果參數沒有對應的引數將導致該變數成為未定義，參數（佔位符）代表一個值你期望函式所接收；引數（實際值）則是函式呼叫時所傳遞的值，讓我們用預設參數來解決這個問題吧！
+category: JavaScript
+tags:
+  - Syntax
+publishDate: 2023-06-22
+---
+
+## 參數與引數 Parameters and Arguments
+
+參數代表一個值你期望函式所接收；引數則是函式呼叫時所傳遞的值。概念上很容易理解，但實際上容易混淆 😅，有一個使用斜音開頭的方式來記憶它們我覺得蠻有效的：
+
+- 參數（佔位符）：P<span style="opacity:0.6">arameter</span> → P<span style="opacity:0.6">laceholder</span>
+- 引數（實際值）：A<span style="opacity:0.6">rgument</span> → A<span style="opacity:0.6">ctual value</span>
+
+```js
+function example(parameter) {
+  // ...
+}
+
+example(argument);
+```
+
+## 發現問題
+
+要了解預設參數，就要從現有的問題說起。在 JavaScript 中函式可以使用任意數量的參數與引數，但如果參數沒有對應的引數將導致該變數成為未定義。
+
+```js
+function greeting(message) {
+  console.log(message);
+}
+
+greeting(); // undefined
+```
+
+## 使用預設參數
+
+使用預設參數語法，只需要在參數後面加上等號與預設值即可，當沒有引數時就會自動使用參數預設值。
+
+```js
+function greeting(message = '預設打招呼') {
+  console.log(message);
+}
+
+greeting(); // 預設打招呼
+```
+
+如果不使用預設參數，就會需要這樣寫：
+
+```js
+function greeting(message) {
+  if (typeof message === 'undefined') {
+    message = '預設打招呼';
+  }
+  console.log(message);
+}
+
+greeting(); //預設打招呼
+```
+
+## 參考資料
+
+- ["Parameter" vs "Argument" - stack overflow](https://stackoverflow.com/questions/1788923/parameter-vs-argument/1788926#1788926)

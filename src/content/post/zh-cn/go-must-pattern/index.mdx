@@ -1,0 +1,59 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:frame-exclamation-rounded
+  title: 惊叹号图示
+subHeadline: 'Idiomatic Go error-handling pattern: Must'
+headline: 地道 Go 错误处理模式：Must
+excerpt: 最近用到 Go 官方 uuid 库产生 UUID v7 时候留意到一种使用方式是：Must，他的描述也很简单：Must returns uuid if err is nil and panics otherwise. 用途是「当错误不是一个可以恢复的选项时」，使用包装好的 `Must` 直接 panic 错误。
+category: Go
+publishDate: 2026-06-27
+---
+
+## UUID v7 Must
+
+最近在使用 Go 官方 uuid 库生成 UUID v7 时注意到一种使用方式是：[Must](https://pkg.go.dev/github.com/google/uuid#Must)，它的描述也很简单：
+
+> Must returns uuid if err is nil and panics otherwise. 
+
+```go
+func Must(uuid UUID, err error) UUID {
+	if err != nil {
+		panic(err)
+	}
+	return uuid
+}
+```
+
+用途是「当错误不是一个可以恢复的选项时」，使用包装好的 `Must` 直接 panic 错误。
+
+```go
+// 之前
+id, err := uuid.NewV7()
+if err != nil {
+  log.Fatalf("生成 UUID v7 失败: %v", err)
+}
+// 之后
+mustId := uuid.Must(uuid.NewV7())
+```
+
+## 总结
+
+> Must 是 Go 生态的一种惯例用来操作当场 panic 也合理的数值
+
+```go
+var (
+    validEmail = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
+    validID    = regexp.MustCompile(`^[a-z]+\[[0-9]+\]$`)
+)
+func init() {
+    templates = template.Must(template.ParseGlob("templates/*.html"))
+}
+```
+
+- **适合**：初始化阶段（`init()`、`main()` 开头、全局变量初始化），这时 panic 等同于启动失败，Fatal 终止整个程序是合理的。
+- **不适合**：在 HTTP handler、goroutine 里或用户请求的处理路径中，panic 会导致整个服务崩溃或 recover 逻辑复杂化。
+
+## 延伸阅读
+
+- [#70 Golang - 'Must' Pattern Explained: Idiomatic Error Handling Made Easy - codeHeim](https://www.youtube.com/watch?v=pp7MiPmLhQU)

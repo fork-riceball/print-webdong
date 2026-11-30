@@ -44,29 +44,28 @@ describe("LanguagePicker", () => {
   });
 
   it("strikes through languages that have no version of the page", async () => {
-    // `mermaid-gallery` is only written in English, so the other languages
-    // have no counterpart to link to.
+    // `ai-course` is currently only written in Traditional Chinese.
     const html = await renderPicker({
-      lang: "en",
-      path: "/posts/mermaid-gallery/",
+      lang: "zh-tw",
+      path: "/notes/ai-course/",
       label: "Please select language",
     });
 
-    expect(html).not.toContain('href="/zh-cn/posts/mermaid-gallery/"');
-    expect(html).not.toContain('href="/zh-tw/posts/mermaid-gallery/"');
+    expect(html).not.toContain('href="/en/notes/ai-course/"');
+    expect(html).not.toContain('href="/zh-cn/notes/ai-course/"');
     expect(html.match(/line-through/g)).toHaveLength(2);
-    expect(html).toContain("Not available in this language");
+    expect(html).toContain("此頁面暫無該語言版本");
   });
 
   it("keeps linking languages that do have the page", async () => {
     const html = await renderPicker({
       lang: "en",
-      path: "/notes/demo-note/",
+      path: "/notes/what-is-seo/",
       label: "Please select language",
     });
 
-    expect(html).toContain('href="/zh-cn/notes/demo-note/"');
-    expect(html).toContain('href="/zh-tw/notes/demo-note/"');
+    expect(html).toContain('href="/zh-cn/notes/what-is-seo/"');
+    expect(html).toContain('href="/zh-tw/notes/what-is-seo/"');
     expect(html).not.toContain("line-through");
   });
 

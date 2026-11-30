@@ -1,0 +1,21 @@
+---
+headline: Running Go TUI Programs in the Browser via WASM
+publishDate: 2026-03-19
+category: Technical Discussion
+---
+
+Maybe due to the AI ​​trend, TUI (Terminal User Interface) has become very popular, and I was thinking about what fun Go projects I could try. I happened to come across [Bubble Tea](https://github.com/charmbracelet/bubbletea), and I made a simple little game and easily had the AI ​​adapt it to run in a browser using WASM.
+
+The biggest problem is that Go programs rely on the operating system's terminal syscalls (such as window scaling and native mode switching), which browser environments do not support.
+
+### Solution:
+1.  **xterm.js**: Use xterm.js to emulate a terminal interface in the browser.
+2.  **Std I/O redirection**: In `cmd/wasm/main.go`, I intercepted Bubble Tea's I/O and had xterm.js write to and read from it.
+3.  **WASM Build Patch CD**: 
+    * Wrote a `build-wasm.sh` script
+    * Run `go mod vendor` before compiling to create a temporary copy of dependencies
+    * Inject a `tea_js.go` patch into the vendored code to provide dummy implementations that skip unsupported syscalls
+    * Delete the `vendor` folder immediately after compilation
+    * Publish to GitHub Pages
+
+The game is called [Push Pull](https://riceball-tw.github.io/push-pull/), and the implementation is on [GitHub](https://github.com/riceball-tw/push-pull). It even works on mobile! The only caveat is that audio may be blocked by the browser.

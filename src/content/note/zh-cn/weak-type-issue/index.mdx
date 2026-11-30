@@ -1,0 +1,39 @@
+---
+headline: 教科书级别的弱类型语言真实问题案例
+publishDate: 2026-03-20
+category: Technical Discussion
+---
+
+在工作上遇到一个教科书等级的弱型别程式语言造成的问题，问题发生在一个权限验证的机制，以下看起来没问题对吧？
+
+```js
+if (isAdmin) {
+// Do Things
+}
+```
+
+但 `isAdmin` 实际上会访问其他服务确认权限，所以是一个 `async` 函式，意味着它实际返回的是 `Promise<boolean>` 的结果，如果直接拿来比对会无条件的通过。
+
+```js
+const isAdmin = async () => {
+return false
+}
+
+if (isAdmin()) {
+// PASS
+}
+
+if (isAdmin) {
+// PASS
+}
+
+if (await isAdmin) {
+// PASS
+}
+
+if (await isAdmin()) {
+// NOT PASS
+}
+```
+
+比起一些奇怪的字串数字相加，这个案例极具代表与威胁性，所以记录下来。真要说有什么解决方案还是换成 TypeScript 最好。

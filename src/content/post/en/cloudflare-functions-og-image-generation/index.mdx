@@ -1,0 +1,103 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:performance-max-outline-rounded
+  title: Performance Check Icon
+subHeadline: Utilize OG Edge Functions Reduced 90% OG Build Time
+headline: Utilize OG Edge Functions Reduced 90% OG Build Time
+excerpt: As the number of blog posts increases, the pressure on static generation rises, specifically about 10 minutes spent generating images for previews.
+category: Web Performance
+publishDate: 2025-04-16
+---
+
+## Introduction
+
+As the number of articles on this blog increases, the pressure on static generation also escalates. For instance, in daily development, it takes about [nearly 10 minutes](https://github.com/riceball-tw/web-dong-blog/actions/runs/14439843245/job/40487490835) to build all content on the website:
+
+- Generate all pages
+- Generate [Open Graph](https://ogp.me/) preview images for specific pages
+- [Pagefind](https://pagefind.app/) index creation
+- Image compression
+
+This problem will continue to worsen as the website scales, especially the generation of preview images, which amounts to: `(language x number of articles)`.
+
+## Problem Discovery
+
+[WebDong](https://github.com/riceball-tw/web-dong-blog) is a static-generated blog with hundreds of articles.
+
+```
+07:31:30   ├─ /post/build-product-from-scratch-tokens/og.png (+691ms)
+```
+
+If you look at the build log, you'll discover that the previously established [OG image static generation endpoint](https://github.com/riceball-tw/web-dong-blog/blob/ba520b03b99cbf404eb5834b63aaf8553dec9050/src/pages/post/%5Bslug%5D/og.png.ts) takes up the most build time, and rendering images for just one article in three languages can take nearly `2` seconds. With hundreds of articles, it's clear that the website is becoming too large to wait for image rendering.
+
+## Problem Solution
+
+Due to the increasingly high cost of [SSG](https://www.patterns.dev/react/static-rendering/) rendering for the entire site, it may be worthwhile to consider switching to server-side rendering, such as [SSR](https://www.patterns.dev/react/server-side-rendering/) or a hybrid of [ISR](https://www.patterns.dev/react/incremental-static-rendering/). Given that the blog content does not change often and considering cost, maintaining the maximum static rendering is a reasonable choice. For OG image rendering, it can be packaged into a Serverless Function for on-demand calls.
+
+The considerations are:
+
+1. It can solve the problem without major changes to the existing structure
+2. A clean solution that elegantly addresses scaling issues
+3. Low operating costs, minimizing the need to set up servers
+
+### How Serverless Functions Help
+
+Serverless Functions are cloud computing models where you write the program logic without managing server infrastructure. Edge Functions are a type of serverless function running on edge nodes closest to users. In simple terms, the code isn't deployed on a single server; it's distributed to multiple data centers worldwide, allowing users to receive responses faster.
+
+
+| Platform   | Edge Function Service Name         |
+|------------|----------------------|
+| **Cloudflare** | **Workers / Pages Functions** |
+| Vercel     | Edge Functions       |
+| Netlify    | Edge Functions       |
+| AWS        | Lambda@Edge         |
+| Deno       | Deno Deploy          |
+
+Since the static website was originally deployed using [Cloudflare Pages](https://pages.cloudflare.com/), it is natural to use their full suite of services: [Pages Functions](https://developers.cloudflare.com/pages/functions/).
+
+<Sidenote type="info">
+Workers are essentially the same as Pages Functions and can be thought of as a worker associated with the Pages service.
+</Sidenote>
+
+### Getting Started with Cloudflare Functions
+
+The documentation for [Cloudflare Functions](https://developers.cloudflare.com/pages/functions/) is quite comprehensive and well-integrated. They even provide multiple pre-written packages for common use cases that you can use right away, such as the [`@cloudflare/pages-plugin-vercel-og`](https://developers.cloudflare.com/pages/functions/plugins/vercel-og/) which utilizes [`@vercel/og`](https://vercel.com/docs/og-image-generation) to generate images:
+
+```ts
+import React from "react";
+import { ImageResponse } from "@cloudflare/pages-plugin-vercel-og/api";
+
+export const onRequest: PagesFunction = async () => {
+  return new ImageResponse(
+    <div style={{ display: "flex" }}>Hello, world!</div>,
+    {
+      width: 1200,
+      height: 630,
+    }
+  );
+};
+```
+
+1. **Create Routes**: You'll need to understand the [routing rules](https://developers.cloudflare.com/pages/functions/routing/) to create a new endpoint.
+2. **Types**: If using TypeScript, you'll need to [configure and generate corresponding types](https://developers.cloudflare.com/pages/functions/typescript/) according to the documentation.
+3. **Deploy and Test Locally**: Learn how Wrangler CLI manages Cloudflare services.
+4. **Automated Deployment**: Various platforms also provide [detailed support](https://developers.cloudflare.com/workers/ci-cd/) for automating Cloudflare service deployments.
+
+Thanks to the groundwork laid by others, migrating a generated image endpoint to the cloud for on-demand rendering and scaling can be done quickly. If you're curious about the specific process I followed to enhance the blog, you can refer to this PR: [feat: og-page-function-api](https://github.com/riceball-tw/web-dong-blog/pull/183). Special thanks to the [og-image-generator-cloudflare-worker](https://github.com/mohdlatif/og-image-generator-cloudflare-worker) repository for providing excellent examples of advanced setups, such as loading fonts in the Edge environment, loading images, caching, etc.
+
+## Conclusion
+
+When making technical choices, it is also essential to consider the limits of the service. For example, the free version of Pages Functions provides a maximum of `10ms` CPU processing per request ([source](https://developers.cloudflare.com/workers/platform/pricing/)), and complex image generation can easily exceed this, causing timeouts. Upgrading may be necessary to [increase processing time settings](https://github.com/riceball-tw/web-dong-blog/pull/184) for it to work correctly...
+
+- [Pages Functions Debugging and Logging](https://developers.cloudflare.com/pages/functions/debugging-and-logging/) for troubleshooting and monitoring
+- [Pages Functions Pricing](https://developers.cloudflare.com/pages/functions/pricing/) evaluate pricing plans clearly before implementation
+- [Pages Functions Supported Node.js APIs](https://developers.cloudflare.com/workers/runtime-apis/nodejs/#supported-nodejs-apis) the runtime environment API support is limited
+
+After removing the task of pre-rendering local OG images during website construction, the continuous deployment build time has improved from nearly [10 minutes](https://github.com/riceball-tw/web-dong-blog/actions/runs/14439843245/job/40487490835) to [just over 1 minute](https://github.com/riceball-tw/web-dong-blog/actions/runs/14496291708/job/40664935102). With a well-planned architecture, we achieved nearly a 10-fold performance improvement while retaining the same functionality.
+
+![Above is the new OG image, below is the old OG image](https://bucket-webdong.webdong.dev/post/cloudflare-functions-og-image-generation/og-before-after.webp "Above is the new OG image, below is the old OG image")
+
+## Further Reading
+
+- [What is Function-as-a-Service (FaaS)? - CLOUDFLARE](https://www.cloudflare.com/learning/serverless/glossary/function-as-a-service-faas/)

@@ -1,0 +1,56 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:code-blocks-outline-rounded
+  title: Code Block Symbol
+subHeadline: Difference between null / undefined / not defined?
+headline: Difference between null / undefined / not defined?
+excerpt: JavaScript's null and undefined have similar meanings of "nothing," but they fundamentally differ. This article clarifies their relationship. 
+category: JavaScript
+publishDate: 2023-06-30
+---
+
+## Introduction
+
+In JavaScript, both `null` and `undefined` indicate that a value being accessed is non-existent. Even using [loose equality](/en/post/stop-using-loose-equality-in-javascript/) `==`, both are considered equal. However, they are fundamentally different, and this article aims to clarify their relationship.
+
+```js
+console.log(null == undefined); // true
+console.log(null === undefined); // false
+```
+
+## Null
+
+`null` means "exists but has no value" and can only be obtained through an explicit assignment of `null`. Therefore, when a value of `null` is received, it indicates that the developer intentionally assigned it, rather than it occurring for other reasons. For instance, if no results are found, `null` can be assigned to represent that the value is nothing.
+
+```js
+const search = null;
+console.log(search); // null
+```
+
+## Undefined
+
+`undefined` means "does not exist and has no value." By default, all variables are `undefined` unless they have been explicitly assigned another value. Thus, when this value is received, it often indicates that the value does not truly exist.
+
+```js
+let foo;
+console.log(foo); // undefined
+```
+
+## Not Defined
+
+In addition to `null` and `undefined`, there is another situation: not defined. This is not a specific value; rather, it occurs when you attempt to access a variable that has not been declared, resulting in a not defined error.
+
+```js
+console.log(bar); // ❌ ReferenceError: bar is not defined
+```
+
+## Conclusion
+
+The difference between the two lies in the developer's "intent." While both represent "nothing," one indicates "exists" while the other indicates "does not exist," so it’s often preferable to define `null`.
+
+Interestingly, `undefined` can actually be defined, and defining something that essentially does not exist is a strange but feasible thing to do. It’s best to avoid doing this 😅.
+
+## References
+
+- [null Vs undefined - Web Dev Simplify](https://blog.webdevsimplified.com/2021-01/null-vs-undefined/)

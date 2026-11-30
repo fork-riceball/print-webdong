@@ -1,0 +1,275 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:edit-document-outline-rounded
+  title: 文档图标
+subHeadline: Go Goroutine
+headline: Go 异步计算 (Goroutine)
+excerpt: Goroutine 是由 Go 语言本身管理的轻量级线程（用户态线程），而不是由操作系统管理的线程（OS 线程）。底层采用 M:N 调度模型。这意味着，M 个 Goroutine 会被分配到 N 个操作系统线程（OS 线程）上执行。
+category: Go
+publishDate: 2025-11-18
+---
+
+## Goroutine
+
+Goroutine 是由 Go 语言本身管理的轻量级线程（用户态线程），而不是由操作系统管理的线程（OS 线程），切换与创建成本极低。
+
+底层采用 M:N 调度模型。这意味着，`M` 个 Goroutine 会被分配到 `N` 个操作系统线程上执行，当 Goroutine 阻塞时，调度器会调度其他 Goroutine 继续执行。
+
+```mermaid
+graph TD
+    subgraph Go_Runtime [Go 运行时]
+        G1(Goroutine 1)
+        G2(Goroutine 2)
+        G3(Goroutine 3)
+        G4(Goroutine 4)
+        G5(Goroutine 5)
+    end
+
+    subgraph OS_Kernel [内核空间]
+        T1[OS 线程 1]
+        T2[OS 线程 2]
+    end
+
+    %% 连线表示多对少映射
+    G1 -.-> T1
+    G2 -.-> T1
+    G3 -.-> T1
+    G4 -.-> T2
+    G5 -.-> T2
+
+    style Go_Runtime fill:#e1f5fe,stroke:#01579b
+    style OS_Kernel fill:#ffebee,stroke:#b71c1c
+    style T1 fill:#ffccbc
+    style T2 fill:#ffccbc
+```
+
+`go` 关键字用于创建 goroutine：
+
+```go
+func someFunc(num string) {
+  fmt.Println(num)
+}
+
+func main() {
+  go someFunc("1")
+  go someFunc("2")
+  go someFunc("3")
+
+  // 避免 main goroutine 执行完毕后程序退出，特意等待 2 秒，让其他 goroutine 执行完毕
+  time.Sleep(time.Second * 2)
+  fmt.Println("你好")
+}
+```
+
+可以发现每次打印数字的顺序都可能不同，这就是 goroutine 在底层并发执行代码的体现。
+
+## Channel
+
+> 不要通过共享内存来通信，而要通过通信来共享内存
+
+相较于其他语言共享内存并通过「给程序加锁」来避免竞态条件，Go 通过 Channel 本身避免了数据竞争，因为值在 Goroutine 之间以复制方式传递。
+
+可以把它想象成一个传送门，从一端的 Goroutine 输入，从另一端的 Goroutine 输出。
+
+```go
+func main() {
+	myChannel := make(chan string)
+
+	go func() {
+		myChannel <- "data"
+	}()
+
+  // 阻塞，只有通道关闭或接收到消息才会继续
+	msg := <-myChannel
+	fmt.Println(msg)
+}
+```
+
+## 无缓冲 Channel 与有缓冲 Channel
+
+Channel 有发送端与接收端，而无缓冲意味着，goroutine 一旦发送数据，就会一直等待，直到数据被接收，它没有任何缓冲空间：
+
+```go
+ch := make(chan int)
+
+go func() {
+    fmt.Println("正在发送...")
+    ch <- 1                // 阻塞直到主 goroutine 接收
+    fmt.Println("已发送")
+}()
+
+fmt.Println("正在接收...")
+value := <-ch              // 执行到此行，发送端才会继续
+fmt.Println("已接收:", value)
+```
+
+而有缓冲意味着发送操作不一定需要立即有对应的接收操作，只有发送消息时缓冲区已满，或接收消息时缓冲区为空，才会阻塞。
+
+```bash
+# 表示当前程序中的 goroutine 都在等待某件永远不会发生的事情（例如 channel 永远不会再有人发送或接收数据），导致整个程序停住。
+致命错误：所有 goroutine 均处于休眠状态——死锁！
+```
+
+
+```go
+ch := make(chan int, 2)
+
+ch <- 1  // 不阻塞
+ch <- 2  // 不阻塞
+ch <- 3  // 会阻塞，因为缓冲区已满
+
+
+fmt.Println(<-ch) // 1
+fmt.Println(<-ch) // 2
+```
+
+有缓冲 Channel 常用于「速率不平衡」的生产者-消费者模型，但不适合作为并发控制工具（限制并发数、互斥访问⋯⋯）。
+
+## 关闭
+
+Channel 可以被关闭。例如，发送端与接收端的 Goroutine 通过 Channel 交换数据，但当发送端停止写入数据后，接收端仍持续接收数据，就会导致永久阻塞，解决方法是关闭使用完的 Channel。 
+
+```go
+func main() {
+	dataChan := make(chan int)
+
+	go func() {
+		for i := 0; i < 1000; i++ {
+			dataChan <- i
+		}
+		close(dataChan)
+	}()
+
+	for n := range dataChan {
+		fmt.Printf("n = %d\n", n)
+	}
+}
+```
+
+## defer
+
+将某段代码推迟到当前函数结束时执行，无论是正常返回、发生 `panic`，还是通过 `return` 提前结束，都会执行，从而避免 `Wait()` 永久阻塞。
+
+```go
+func main() {
+	defer fmt.Println("世界")
+
+	fmt.Println("你好")
+}
+```
+
+## WaitGroup
+
+[Fork-join](https://en.wikipedia.org/wiki/Fork%E2%80%93join_model) 并行计算模型将大任务拆分为独立的小任务，同时执行后再整合结果。
+
+- Fork: 分叉出多个并行任务
+- Join: 等待所有任务完成后合并结果
+
+而 `WaitGroup` 就是实现 fork-join 模式的工具，用来等待一组 Goroutine 全部结束。:
+
+```mermaid
+graph TD
+    %% 定义节点样式
+    classDef mainNode fill:#ff9a9e,stroke:#333,stroke-width:1px,color:black;
+    classDef workerNode fill:#a1c4fd,stroke:#333,stroke-width:1px,color:black;
+    classDef controlNode fill:#f6d365,stroke:#333,stroke-width:2px,color:black,shape:diamond;
+
+    %% 主流程
+    MainStart([主线程 Main Thread]) --> ForkPoint{Fork<br/>分叉/拆分}
+
+    %% 并行区域
+    subgraph Parallel_Execution [并行执行阶段]
+        direction TB
+        ForkPoint -->|分派任务| Worker1[子任务 1]
+        ForkPoint -->|分派任务| Worker2[子任务 2]
+        ForkPoint -->|分派任务| Worker3[子任务 3]
+        
+        %% 模拟并行工作
+        Worker1 --- |执行中| Worker1
+        Worker2 --- |执行中| Worker2
+        Worker3 --- |执行中| Worker3
+    end
+
+    %% 汇合流程
+    Worker1 --> JoinPoint{Join<br/>汇合/等待}
+    Worker2 --> JoinPoint
+    Worker3 --> JoinPoint
+
+    JoinPoint -->|合并结果| MainEnd([主线程继续/结束])
+
+    %% 应用样式
+    class MainStart,MainEnd mainNode;
+    class Worker1,Worker2,Worker3 workerNode;
+    class ForkPoint,JoinPoint controlNode;
+```
+
+
+- `wg.Add(n)`：声明要等待多少个任务（通常是多少个 goroutine）
+- `wg.Done()`：任务完成的信号，等同于 `wg.Add(-1)`
+- `wg.Wait()`： Goroutine 在这里等待全部任务完成后再继续执行。
+
+```go
+func main() {
+    var wg sync.WaitGroup
+
+    wg.Add(3) // 等待三个 goroutine
+
+    for i := 1; i <= 3; i++ {
+        go func(id int) {
+            defer wg.Done()
+
+            fmt.Println("工作协程", id, "已完成")
+        }(i)
+    }
+
+    wg.Wait() // 等待全部任务完成
+    fmt.Println("所有工作协程均已完成")
+}
+```
+
+## Select
+
+用于处理多个 Channel 操作的控制结构，哪个 Channel 先准备好就执行对应的分支，类似 switch，但专门用于 Channel 通信。如果多个 case 都可以执行，系统会通过均匀伪随机选择来决定执行哪一个。
+
+```go
+func main() {
+	myChannel := make(chan string)
+	myAnotherChannel := make(chan string)
+
+	go func() {
+		myChannel <- "data"
+	}()
+
+	go func() {
+		myAnotherChannel <- "data2"
+	}()
+
+  // 阻塞，只有任一 case 对应的通道关闭或接收到消息才会继续
+  // 如果多个 case 都可以执行，系统会通过均匀伪随机选择来决定执行哪一个。
+	select {
+	case msg := <-myChannel:
+		fmt.Println("a", msg)
+	case msg2 := <-myAnotherChannel:
+		fmt.Println("b", msg2)
+	}
+
+}
+```
+
+```go
+select {
+case result := <-ch:
+    fmt.Println("成功:", result)
+case <-time.After(3 * time.Second):
+    fmt.Println("超时了!")
+}
+```
+
+## 延伸阅读
+
+- [Master Go Programming With These Concurrency Patterns (in 40 minutes) - Kantan Coding](https://www.youtube.com/watch?v=qyM8Pi1KiiM)
+- [Goroutines explained - Awesome](https://www.youtube.com/watch?v=p6o-DDjhljY)
+- [Share Memory By Communicating - The Go Blog](https://go.dev/blog/codelab-share)
+- [This is why Go Channels are awesome - Web Dev Cody](https://www.youtube.com/watch?v=nNXhePi3xwE)
+- [Advanced Golang: Channels, Context and Interfaces Explained](https://www.youtube.com/watch?v=VkGQFFl66X4)

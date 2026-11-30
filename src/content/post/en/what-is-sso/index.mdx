@@ -1,0 +1,141 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:passkey-rounded
+  title: Person and key symbol
+subHeadline: What is Single Sign-On (SSO)?
+headline: What Is Single Sign-On (SSO)?
+excerpt: Explore the pain points that SSO addresses, the potential problems with logging in across multiple services, and the workflows that make sign-in more secure.
+category: Cybersecurity
+publishDate: 2025-08-19
+---
+
+## Introduction
+
+Many websites offer a "Single Sign-On" option when you log in. For example, signing in to your Google account lets you access services such as YouTube and Gmail. Explore the pain points that SSO addresses, the potential problems with logging in across multiple services, and the workflows that make sign-in more convenient and secure.
+
+## Understanding the Problem
+
+When people use many accounts and passwords to log in to different websites, they tend to choose simple, memorable passwords or reuse the same password to make them easier to manage. This leads to a poor user experience and potential security vulnerabilities. SSO emerged to deliver on the promise of "sign in once, access everything."
+
+## How SSO Works
+
+SSO is built on the concept of federated identity. For example:
+
+> Company B has signed a partnership agreement with Company A, so employees only need to show their Company A employee badge to enter Company B's building, without having to obtain a separate access card for Company B.
+
+### Understanding the Terminology
+
+- SAML
+    - Service Provider (SP): The party that provides a service, such as Slack or Notion
+    - Identity Provider (IdP): The party that verifies a user's identity. For example, when you choose "Sign in with Google," Google is the IdP
+- OIDC
+    - Relying Party (RP): An application or service that needs to verify a user's identity
+    - OpenID Provider (OP): The equivalent of an IdP, acting as a trusted third party for user authentication
+
+## Understanding SSO Implementation Standards and Protocols
+
+### Security Assertion Markup Language (SAML)
+
+Security Assertion Markup Language (SAML) is an XML-based standard.
+
+```mermaid
+sequenceDiagram
+    participant User as Employee
+    participant SP as Company B System<br/>(Service Provider)
+    participant IdP as Company A Authentication System<br/>(Identity Provider)
+    
+    Note over User, IdP: The employee is already signed in at Company A and holds a valid employee badge (Session)
+    
+    User->>SP: 1. Attempt to access Company B's system
+    SP-->>User: 2. Redirect to Company A's authentication system<br/>(SAML AuthnRequest)
+    
+    Note over User, IdP: Under the partnership agreement, Company B trusts Company A's authentication
+    
+    User->>IdP: 3. Present Company A employee badge to the authentication system
+    IdP->>IdP: 4. Verify employee identity<br/>(Check employee badge validity)
+    
+    alt Employee badge is valid
+        IdP-->>User: 5. Return SAML Response<br/>(Containing employee identity information)
+        User->>SP: 6. Submit SAML Response to Company B's system
+        SP->>SP: 7. Validate SAML Response<br/>(Confirm it comes from trusted Company A)
+        SP->>SP: 8. Establish a login Session for Company B's system
+        SP-->>User: 9. Successfully access Company B's system
+        
+        Note over User, SP: The employee can now use Company B's services<br/>without obtaining a separate Company B access card
+    else Employee badge is invalid
+        IdP-->>User: 5. Authentication failed
+        User->>SP: 6. Return to Company B's system
+        SP-->>User: 7. Deny access
+    end
+```
+
+### OIDC (OpenID Connect)
+
+Built on OAuth 2.0, OIDC combines authorization and authentication. Whereas SAML uses XML, OIDC uses JWT-formatted tokens.
+
+```mermaid
+sequenceDiagram
+    participant User as User
+    participant RP as Company B System<br/>(Relying Party)
+    participant OP as Google<br/>(OpenID Provider)
+    
+    User->>RP: 1. Attempt to access Company B's system
+    RP-->>User: 2. Redirect to the Google sign-in page<br/>(Authorization Request)
+    
+    User->>OP: 3. Sign in to Google account
+    OP->>OP: 4. Verify identity (Username and password, multi-factor authentication, etc.)
+    
+    alt Authentication succeeds
+        OP-->>User: 5. Return authorization code (Authorization Code)
+        User->>RP: 6. Send authorization code back to Company B's system
+        RP->>OP: 7. Exchange authorization code for tokens<br/>(Access Token + ID Token)
+        OP-->>RP: 8. Issue tokens (Including ID Token)
+        RP->>RP: 9. Validate ID Token (Check signature, expiration, etc.)
+        RP-->>User: 10. Sign-in successful, access Company B's services
+        
+        Note over User, RP: The RP has now verified the user's identity<br/>and established a local Session
+    else Authentication fails
+        OP-->>User: 5. Authentication failed (Error message)
+        User->>RP: 6. Return to Company B's system
+        RP-->>User: 7. Deny access
+    end
+```
+
+### Kerberos
+
+Kerberos is commonly used in internal networks and is especially widely deployed in Windows domains, such as Active Directory. It uses symmetric-key encryption and tickets to prove identity, providing a fast and secure SSO experience within enterprise networks.
+
+```mermaid
+sequenceDiagram
+    participant User as User
+    participant KDC as KDC<br/>(Key Distribution Center)
+    participant Service as Service Server
+    
+    User->>KDC: 1. Sign in and request a TGT (Enter username and password)
+    KDC-->>User: 2. Issue TGT (Ticket-Granting Ticket)
+    
+    User->>KDC: 3. Use TGT to request access to a service
+    KDC-->>User: 4. Issue Service Ticket (Service ticket)
+    
+    User->>Service: 5. Present Service Ticket to access the service
+    Service-->>User: 6. Authentication successful, grant access
+```
+
+
+## Summary
+
+- SAML (2002): Originated in enterprise environments, particularly traditional IT and intranet applications, and was designed primarily for browser-centric web applications.
+- OIDC (2014): An extension of OAuth 2.0 designed specifically for modern web and mobile applications, taking into account the needs of API-driven applications, apps, and single-page applications (SPAs).
+- Kerberos (1980s): Primarily used within enterprise networks and especially widely deployed in Windows domains (Active Directory). It uses symmetric keys and tickets to deliver a fast, secure SSO experience while avoiding repeated password transmission over the network.
+
+Single Sign-On (SSO) allows users to securely sign in to and access multiple websites and services with a single set of credentials, greatly improving convenience and administrative efficiency.
+
+Although users no longer need to set a different password for each website, reducing the risk of attacks that exploit reused or overly simple passwords, this convenience also introduces risks: if the primary SSO account is compromised, an attacker could gain access to all associated services. In addition, because an SSO system centralizes authentication, an outage creates a single point of failure that can prevent users from signing in to any service.
+
+## Further Reading
+
+- [What is Single Sign On (SSO) - IBM Technology](https://www.youtube.com/watch?v=Bv6NZlqqn48)
+- [What Is Single Sign-on (SSO)? How It Works - ByteByteGo](https://www.youtube.com/watch?v=O1cRJWYF-g4)
+- [Introduction to SSO - Yi-Hsuan Hung](https://yihsuan-dev.medium.com/sso-%E4%BB%8B%E7%B4%B9-5b792375918a)
+- [OAuth 2.0 and OpenID Connect (in plain English) - OktaDev](https://www.youtube.com/watch?v=996OiexHze0)

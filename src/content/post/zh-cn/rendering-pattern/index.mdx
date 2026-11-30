@@ -1,0 +1,228 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:frame-reload-rounded
+  title: 开放边框中央有一个旋转箭头符号
+subHeadline: "Understand the Three Rendering Patterns: SSG, SSR, CSR"
+headline: 了解网页的三大渲染模式 Rendering Patterns feat. SSG, SSR, CSR
+excerpt: 构建网页时，首先要面对的问题就是「网页内容要如何生成并交付给用户？」，而为解决这个问题而产生的方案就是「网页渲染模式（Rendering Pattern）」。构建网站有许多种方式，了解它们之间的取舍，可以帮助你更好地构建下一个网页项目。
+category: Pattern
+publishDate: 2023-06-01
+---
+
+export const metrics = [
+  {
+    title: '首字节时间',
+    subTitle: 'TTFB',
+    description: '衡量网页加载过程中，从请求资源到收到响应的第一个字节所需的时间',
+    link: '/zh-cn/post/all-the-performance-metrics-you-need-to-know/#ttfb---首次字节时间',
+  },
+  {
+    title: '首次内容绘制',
+    subTitle: 'FCP',
+    description: '衡量网页加载过程中，首个内容出现所需的时间',
+    link: '/zh-cn/post/all-the-performance-metrics-you-need-to-know/#fcp---首次内容绘制',
+  },
+  {
+    title: '最大内容绘制',
+    subTitle: 'LCP',
+    description: '衡量网页加载过程中，「视口内最大的内容元素完成绘制所需的时间」',
+    link: '/zh-cn/post/all-the-performance-metrics-you-need-to-know/#lcp---最大内容绘制-',
+  },
+  {
+    title: '可交互时间',
+    subTitle: 'TTI',
+    description: '衡量网页需要多长时间才能让用户与之交互',
+    link: '/zh-cn/post/all-the-performance-metrics-you-need-to-know/#tti---可互动时间',
+  },
+  {
+    title: '累积布局偏移',
+    subTitle: 'CLS',
+    description: '衡量网页内容发生意外布局偏移的程度',
+    link: '/zh-cn/post/all-the-performance-metrics-you-need-to-know/#cls---累积布局偏移-',
+  },
+  {
+    title: '首次输入延迟',
+    subTitle: 'FID',
+    description: '衡量网页响应用户首次交互所需的时间',
+    link: '/zh-cn/post/all-the-performance-metrics-you-need-to-know/#fid---首次输入延迟已被-inp-取代-',
+  },
+];
+
+export const developerExperiences = [
+  {
+    title: '快速构建',
+    subTitle: '⚡',
+    description: '项目可以快速迭代和开发',
+  },
+  {
+    title: '低服务器运营成本',
+    subTitle: '💰',
+    description: '缩短并优化服务器的运行时间',
+  },
+  {
+    title: '易于回滚',
+    subTitle: '♻',
+    description: '项目部署可以轻松回滚到之前的状态',
+  },
+  {
+    title: '随时可访问',
+    subTitle: '🌏',
+    description: '用户随时都能访问你的网站',
+  },
+  {
+    title: '动态内容',
+    subTitle: '✨',
+    description: '页面可以高效加载动态内容',
+  },
+  {
+    title: '可扩展的架构',
+    subTitle: '🌐',
+    description: '项目可以在不出现性能问题的前提下轻松扩展或缩减规模',
+  },
+];
+
+## 前言
+
+构建网页时，首先要面对的问题就是「**网页内容要如何生成并交付给用户？**」，而为解决这个问题而产生的方案就是「**网页渲染模式（Rendering Pattern）**」。
+
+这个问题看似简单，背后却涉及许多需要权衡的因素。选择正确的网页渲染模式，对用户体验（<abbr title="User Experience">UX</abbr>）和开发者体验（<abbr title="Developer Experience">DX</abbr>）都至关重要。本系列文章将介绍不同的网页渲染模式，并通过比较，帮助你选择合适的模式来构建网页。
+
+### 良好 UX 的衡量依据
+
+为了创造良好的用户体验，必须使用客观指标来衡量网页体验，并改进潜在的不足。Google 提出的[核心网页指标](https://web.dev/learn-core-web-vitals/)与[相关指标](https://web.dev/metrics/)就是很好的衡量依据：
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {metrics.map((metric) => (
+    <a target="_blank" class="col-auto no-underline" href={metric.link}>
+      <section class="h-full border border-line p-4">
+        <span class="p-2 text-sm">{metric.subTitle}</span>
+        <h3 id={metric.subTitle.toLowerCase()} class="m-0 my-4 text-xl">
+          {metric.title}
+        </h3>
+        <p class="text-base">{metric.description}</p>
+      </section>
+    </a>
+  ))}
+</div>
+
+### 良好 DX 的衡量依据
+
+为了创造良好的开发者体验，确保开发效率与质量，以下是一些有助于改善开发体验的架构特性：
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {developerExperiences.map((advantage) => (
+    <section class="col-auto border border-line p-4">
+      <span class="p-2">{advantage.subTitle}</span>
+      <h3 class="m-0 my-4 text-xl">{advantage.title}</h3>
+      <p class="text-base">{advantage.description}</p>
+    </section>
+  ))}
+</div>
+
+接下来，就可以参照以上指标与特性，比较不同网页渲染模式之间的差异与特点了。
+
+<Sidenote type="warning">文章配图中的「！」代表需要关注的地方，具体仍应根据各个项目的情况评估</Sidenote>
+
+## 静态网站 Static Website
+
+静态网站会预先将网页文件放在服务器上。当用户请求网页时，服务器就将网页文件返回给用户，不做任何计算处理，只是简单地返回用户请求的文件。由于网页内容是写死的，因此静态网站最大的问题在于，更新动态内容需要手动编辑文件，或尝试通过静态渲染生成新文件。
+
+## 静态渲染 Static Rendering
+
+静态网站可以通过静态渲染生成。借助 [Jekyll](https://jekyllrb.com/)、[Hugo](https://gohugo.io/)、[11ty](https://www.11ty.dev/)……等自动化的静态网站生成器（Static Site Generator），可以将数据与界面分离，并通过模板引擎（Template Engine）生成网页文件。这种模式也称为静态站点生成（Static Site Generation）。
+
+![静态网站](https://bucket-webdong.webdong.dev/post/rendering-pattern/static-rendering.webp)
+
+相比手动编辑静态网站，使用静态网站生成器进行渲染，可以更高效地更新和管理网页，但仍有几个问题需要注意：
+
+### 🙋🏻‍♀️ 问题一：如何呈现网页中的动态内容？
+
+由于静态渲染的网页内容都是预先渲染好的，如何额外显示动态内容就成了一个问题。这时可以考虑以下几种应对模式：
+
+- **使用服务器动态生成内容并响应每个页面请求**：[服务端渲染 SSR](#服务端渲染-server-side-rendering)
+- **在客户端动态加载内容**：[静态渲染加客户端数据获取](#静态渲染加客户端数据获取-static-with-client-side-fetch)
+
+### 🙋🏻‍♂️ 问题二：生成时间过长怎么办？
+
+渲染大量页面很容易耗费大量时间，尤其是在页面数量庞大的情况下。由于静态网站的页面都是预先生成的，每次更新网站内容时都需要重新生成「整个网站的所有页面」。这时可以考虑以下应对模式：
+
+- **仅在页面被请求时由服务器生成**：[增量静态再生成 Incremental Static Regeneration](#增量静态再生成-incremental-static-regeneration)
+
+## 静态渲染加客户端数据获取 Static With Client-Side fetch
+
+在静态渲染的基础上使用 [Ajax](/zh-cn/post/why-you-need-ajax-and-why-not-call-it-ajaj/)，通过客户端 JavaScript 发送请求、获取数据并更新内容，就可以在静态网站中加入动态内容了，但仍需考虑以下几个问题：
+
+![静态网站加 Ajax](https://bucket-webdong.webdong.dev/post/rendering-pattern/static-with-client-side-fetch.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>
+    <a href="#lcp">LCP</a> - 如果内容未能及时加载，可能会导致页面最大内容的绘制时间过长
+  </li>
+  {/* prettier-ignore */}
+  <li>
+    <a href="#cls">CLS</a> - 如果没有提供尺寸合适的
+    <abbr title="骨架屏是一个简单的占位界面，用来暂时显示尚未加载完成的内容，避免数据加载完成后画面跳动、破坏体验">骨架屏</abbr>
+    就会导致布局偏移
+  </li>
+  <li>服务器运营成本 - 每次加载页面时都需要请求动态数据</li>
+  <li>随时可访问 - 需要等待动态内容渲染完毕，才能看到完整内容</li>
+  <li>可扩展的架构 - 需要留意动态数据服务器的扩展能力</li>
+</ul>
+
+## 服务端渲染 Server-Side Rendering
+
+服务端渲染是指每次用户请求网页时，服务器都会重新生成网页内容并返回给用户。由于实时生成页面需要时间，服务端渲染的网站通常比静态网站慢，但也因此可以轻松地在页面中加入动态内容。
+
+![动态网站](https://bucket-webdong.webdong.dev/post/rendering-pattern/server-rendering.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>
+    <a href="#ttfb">TTFB</a>：由于每次请求页面都需要服务器重新生成内容，因此等待时间会更长
+  </li>
+  <li>
+    <a href="#fcp">FCP</a>、<a href="#lcp">LCP</a>、<a href="#tti">TTI</a>、<a href="#fid">FID</a>
+    ：由于需要等待服务器重新生成页面，通常会比预先渲染好页面的静态网站慢，达到这些指标对应阶段所需的时间也可能更长
+  </li>
+  <li>服务器运营成本：由于每次请求都需要重新生成页面，服务器负担会更重</li>
+  <li>能否回滚：页面都是根据当前数据实时生成的，因此较难回滚到之前的页面状态</li>
+  <li>随时可访问：当服务器无法运行时，就无法访问任何页面</li>
+</ul>
+
+## 客户端渲染 Client-Side Rendering
+
+客户端渲染是指使用 JavaScript 在浏览器中渲染整个页面。当用户请求网页时，服务器只会返回一个空白的 HTML 文件，再由客户端 JavaScript 动态生成网页内容。
+
+![动态网站](https://bucket-webdong.webdong.dev/post/rendering-pattern/client-side-rendering.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>
+    留意 <a href="#fcp">FCP</a>、<a href="#lcp">LCP</a>、<a href="#tti">TTI</a>、<a href="#fid">FID</a>：由于需要等待
+    JavaScript 加载，因此首次内容绘制的时间会更长
+  </li>
+</ul>
+
+## 增量静态再生成 Incremental Static Regeneration
+
+增量静态再生成是在静态站点生成基础上的改进，用于解决页面数量庞大导致构建时间过长、动态数据无法实时呈现的问题。在 ISR 中，只会预先渲染部分重要页面，其余页面则等到有用户请求时再渲染。也有一些实现会让服务器按指定的时间间隔重新渲染页面，从而定期刷新静态页面中的内容。
+
+![增量静态再生成网站](https://bucket-webdong.webdong.dev/post/rendering-pattern/incremental-static-regeneration.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>服务器运营成本：需要一台服务器在后台持续渲染新页面，相比完全静态生成的方式，会增加维护服务器的开销</li>
+</ul>
+
+## 总结
+
+渲染机制的差异主要在于：**「渲染发生在服务端还是客户端？」、「是预先渲染好，还是动态生成？」**，这两个问题的答案就是网页渲染模式的核心。预先渲染好的网页通常对 SEO 更友好，因为搜索引擎爬虫可以轻松解析现成的网页文件，客户端性能通常也更好，但代价是服务器需要承担更多工作。
+
+<Sidenote type="warning">
+  写这篇文章时，有些结论仍让我有些纠结，毕竟比较是相对的，而不是绝对的。如果你有不同的看法，欢迎回复，一起讨论～
+</Sidenote>
+
+## 参考资料
+
+- [渲染模式 - patterns.dev](https://www.patterns.dev/posts/rendering-patterns)
+- [渲染模式 - JavaScript Patterns](https://javascriptpatterns.vercel.app/patterns/rendering-patterns/introduction)
+- [Web 应用的 10 种渲染模式 - Beyond Fireship](https://www.youtube.com/watch?v=Dkx5ydvtpCA)
+- [Web 渲染](https://web.dev/rendering-on-the-web/)

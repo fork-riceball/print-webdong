@@ -1,0 +1,55 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:arrow-warm-up-rounded
+  title: Rising Arrow Symbol
+subHeadline: What is Vue defineExpose? 
+headline: What is Vue defineExpose? 
+excerpt: You may know that Vue components communicate through props down and events up or Scoped Slots to pass info. Another approach is defineExpose.
+category: Vue
+publishDate: 2025-07-15
+---
+
+## Introduction
+
+Recently, while rewriting a lot of Vue code, I found that there is much knowledge I missed. You may know that Vue components communicate through [props](https://vuejs.org/guide/components/props.html) down and [events](https://vuejs.org/guide/essentials/event-handling) up or by using [Scoped Slots](https://vuejs.org/guide/components/slots#scoped-slots) to pass information.
+
+Another approach is to "**explicitly expose certain variables or functions for use by the parent component**".
+
+## defineExpose
+
+By default, Vue `<script setup>` is closed, and the [defineExpose()](https://vuejs.org/api/sfc-script-setup#defineexpose) Compiler Macros inform the compiler about which data to expose to the parent component.
+
+```vue title="Child.vue"
+<script setup>
+const sayHello = () => {
+  console.log('Hello from child!');
+};
+
+defineExpose({
+  sayHello
+});
+</script>
+```
+
+```vue title="parent.vue"
+<template>
+  <Child ref="childRef" />
+  <button @click="callChildMethod">Call Child Method</button>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import MyChild from './MyChild.vue';
+
+const childRef = ref();
+
+const callChildMethod = () => {
+  childRef.value?.sayHello(); // Call the method exposed by the child component
+};
+</script>
+```
+
+## Further Reading
+
+- [EXPOSE parts of your Vue component - How and Why?](https://www.youtube.com/watch?v=PLQTJ5qL1rg)

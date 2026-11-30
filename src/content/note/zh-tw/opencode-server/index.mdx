@@ -1,0 +1,23 @@
+---
+headline: 部署 Opencode Server 服務多個 Client
+publishDate: 2026-02-10
+category: Share
+---
+
+先前提到 [Opencode](/zh-tw/shortpost/opencode) 其實可以被分為 Server 與 Client 兩個部分，也就是說 [Opencode Server](https://opencode.ai/docs/server/) 可以被單獨部署供其他 Opencode Client 使用，舉例公司內有一台機器用來跑本地模型或串 API：
+
+```bash
+opencode serve --hostname 0.0.0.0 --port 4096 --mdns --mdns-domain opencode.local
+
+# Ollama 與 opencode 有深度整合，設置模型很方便
+# https://docs.ollama.com/integrations/opencode
+```
+
+在內網任何 Client 就可以連上 `http://opencode.local:4096` 進行操作，[不管是瀏覽器、TUI還是 App](https://opencode.ai/zht/download)。
+
+```bash
+# In another terminal, attach the TUI to the running backend
+opencode attach http://opencode.local:4096
+```
+
+目前可以主持使用自己的模型，至於個別 Client 管理還沒這個功能，它們是有一個現成服務 [Zen](https://opencode.ai/docs/zen/) 可以參考看看，或是 [LiteLLM](https://github.com/BerriAI/litellm)。

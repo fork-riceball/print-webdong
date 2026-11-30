@@ -1,0 +1,79 @@
+---
+isDraft: false
+icon: 
+  name: devicon-plain:astro
+  title: Astro Logo Symbol
+subHeadline: Why you should try Astro
+headline: Why you should try Astro
+excerpt: This blog is currently built with Astro. I have been using it to create websites since before the stable release came out.
+category: Astro
+publishDate: 2023-06-03T02:17:58.986Z
+---
+
+## Introduction
+
+<Sidenote type="info">
+  Before learning about Astro, I recommend first understanding the different web rendering patterns. I have written a detailed article explaining their pros and cons, which you can refer to here:
+  [Web Rendering Patterns](/zh-tw/post/rendering-pattern/).
+</Sidenote>
+
+From the title of this article, you can probably tell that it is dedicated to recommending the web framework [Astro.js](https://astro.build/). This blog is currently built with Astro. I have been using it to create websites since before the stable release came out, and by now I have picked up a fair amount of experience with it. Since many people have also asked me about it, I decided to write this article to share my thoughts.
+
+Before this, I had used many different frameworks, such as Next, Gatsby, Jekyll, and HUGO. They are all excellent frameworks, but none of them quite hit the mark for my needs. After using them, I always felt some degree of friction or regret. Let us first understand exactly what problems Astro solves so you can determine whether this framework is suitable for the project you have in hand.
+
+### Reasons to Use Astro
+
+I think what Astro does best is its **excellent developer experience**. It is a framework that lets you “opt into complexity.” In a frontend environment where many meta-frameworks exist, you usually need to learn a framework in advance, such as React, Vue, Angular... and then get locked into that framework’s ecosystem, such as Next, Nuxt, or Analog. Alternatively, you may need to learn a template language such as Liquid or Go Template... or even a backend language 😣.
+
+But in Astro, you still only need HTML, CSS, and JavaScript (or TypeScript if you prefer) to get started. If, like me, you are mainly a frontend engineer who wants to build mostly static websites, for example: marketing sites, documentation sites, blogs, portfolios... then Astro is an excellent choice, and the experience is genuinely great! You can start from a simple static web page and use the [Islands architecture](https://docs.astro.build/en/concepts/islands/) to extend the page’s capabilities with JavaScript while keeping the page highly performant.
+
+Compared with other frameworks, its learning curve is very gentle. I can spend most of my effort on the content of the website rather than learning framework-specific rules. This is what I like most about Astro.
+
+### Reasons Not to Use Astro
+
+If you expect to build a highly interactive web page that is more like an application, I would recommend using Next, Nuxt, or another framework. Astro.js’s architecture makes it naturally suited for generating static pages and selectively adding interactivity.
+
+## What Is Astro?
+
+Astro is an all-in-one framework based on [Vite](https://vitejs.dev/) (a modern build tool) and written in JavaScript. It is designed for creating **fast, content-focused websites**, with [the following five characteristics](https://docs.astro.build/en/concepts/why-astro/#astro-%E6%98%AF):
+
+- [Content-focused](https://docs.astro.build/en/concepts/why-astro/#%E4%BB%A5%E5%85%A7%E5%AE%B9%E7%82%BA%E4%B8%BB): Astro is designed specifically for content-rich websites
+- [Server-first](https://docs.astro.build/en/concepts/why-astro/#%E4%BC%BA%E6%9C%8D%E5%99%A8%E5%84%AA%E5%85%88): Websites run faster when HTML is rendered by the server
+- [Fast by default](https://docs.astro.build/en/concepts/why-astro/#%E9%A0%90%E8%A8%AD%E5%8D%B3%E8%BF%85%E9%80%9F): It is difficult to build a slow website with Astro
+- [Easy to use](https://docs.astro.build/en/concepts/why-astro/#%E5%BE%88%E5%AE%B9%E6%98%93%E4%BD%BF%E7%94%A8): You do not need to become an expert to build something with Astro
+- [Flexible and full-featured](https://docs.astro.build/en/concepts/why-astro/#%E9%9D%88%E6%B4%BB%E4%B8%94%E9%BD%8A%E5%85%A8): More than 100 Astro integrations are available to use
+
+## How Do You Use Astro?
+
+### Creating a Project
+
+Before installing Astro, you will need to install [Node.js](https://nodejs.org/en/), and it must be at least version `v16.12.0`. I recommend using the official automated installation wizard, or you can also [browse templates in your browser](https://astro.new/latest/):
+
+```bash
+npm create astro@latest
+```
+
+During the process, it will ask you for the project name, location, and template to use. After that, enter the project and run the `npm run dev` command to open the development server in your browser. All changes during development will be reflected there in real time.
+
+Alternatively, you can use the build command `npm run build` to generate a static website. By default, the generated static files will be placed in the `dist` folder. You can use the preview command `npm run preview` to preview the currently generated static website.
+
+Then you can start building your website 🥳
+
+- Add a framework: See our [Integrations Guide (EN)](https://docs.astro.build/en/guides/integrations-guide/) to learn how to use npx astro add to extend Astro support for frameworks such as React, Svelte, and Tailwind.
+- Deploy your website: See our [Deployment Guide](https://docs.astro.build/en/guides/deploy/) to learn how to build and deploy an Astro project to the web.
+- Understand the codebase: See our [Project Structure](https://docs.astro.build/en/core-concepts/project-structure/) guide to learn more about the structure of an Astro project.
+
+## Conclusion
+
+<iframe
+  loading="lazy"
+  width="1200"
+  height="600"
+  src="https://www.youtube-nocookie.com/embed/dsTXcSeAZq8"
+  title="YouTube video player"
+  frameborder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  allowfullscreen
+></iframe>
+
+This article is just a starting point. I am preparing a more complete and practical project to explain how to use Astro, so stay tuned! While learning, I highly recommend the documentation from [Astro itself](https://docs.astro.build/en/getting-started/) as well as dedicated documentation AIs such as [Houston AI](https://houston.astro.build/) and [Rix Astro](https://hashnode.com/rix/astro).

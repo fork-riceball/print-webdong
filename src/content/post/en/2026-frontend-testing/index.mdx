@@ -1,0 +1,120 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:scan-outline-rounded
+  title: Scan icon
+subHeadline: How to Build Front-End Test Automation in 2026
+headline: How to Build Front-End Test Automation in 2026
+excerpt: There has always been strong demand for front-end testing, but few articles discuss how to build a sensible testing practice in real-world projects.
+category: Software Testing
+publishDate: 2025-12-18
+---
+
+## Introduction
+
+There has always been strong demand for front-end testing, but **few articles specifically discuss how to build a sensible testing practice in real-world projects**. As community tools have matured, experimentation has helped me develop a practical approach to building testing infrastructure for a team.
+
+<Sidenote type="warning">
+This article includes subjective opinions and context-specific considerations, primarily drawing on my recent experience at work.
+</Sidenote>
+
+## How to Choose Your Technology
+
+> Before choosing a solution, you need to understand why you are choosing it and where it is heading. This is especially true in web development, where there are far too many obsolete technologies and legacy codebases.
+
+Front-end environments are undeniably complex: different browsers, versions, device sizes, development environments… Even the toolchain has gone through numerous iterations, such as [Gulp](https://gulpjs.com/) > [Webpack](https://webpack.js.org/) > [Vite](https://vite.dev/). Making the right choice matters more than working harder. Put your effort in the right direction, and base your decisions on community feedback and statistics.
+
+- [JavaScript Survey](https://stateofjs.com/en-US)
+- Stay attuned to the front-end ecosystem by following key community voices and discussions (YouTube, [Hacker News](https://news.ycombinator.com/), [daily.dev](https://daily.dev/))
+- Understand and evaluate the trade-offs between solutions
+- Read the official documentation ([Vue testing](https://vuejs.org/guide/scaling-up/testing), [React Testing](https://react.dev/reference/react/act#error-the-current-testing-environment-is-not-configured-to-support-act))
+
+Although **no technology stays the same forever** in web development, [survey results](https://2024.stateofjs.com/en-US/libraries/) and community trends show that a substantial ecosystem of mature meta-frameworks and tools (Nuxt, SvelteKit, SolidStart, Astro, Vitest, Storybook) has been built on Vite. If you build websites in 2026, you will almost certainly encounter or build on the Vite ecosystem. My work and personal projects also happen to be based on Vite, so I lean heavily toward this ecosystem, and its concepts influence the decisions that follow. If you work in a self-contained ecosystem such as Angular or Next, however, that is a different story.
+
+Based on the considerations above, my current stack is:
+
+- [Vitest](https://vitest.dev/)
+- [Mock Service Worker](https://mswjs.io/)
+- [Playwright](https://playwright.dev/)
+- [Storybook](https://storybook.js.org/)
+
+## Before You Start Testing
+
+### Learn How to Write Effective, Meaningful Tests
+
+- Clarify the nature of the product and the focus of testing (consumer-facing visuals / business-facing functionality?)
+- Understand testing types and terminology ([Software Testing Types and Fundamentals You Should Know](https://bobi.ink/2019/07/10/typeof-testing/))
+- Understand general testing principles (how to keep tests resilient, what causes flaky tests, and how to avoid them)
+- Determine how to help the team consistently adopt a testing workflow (prepare a testing guide, `HowToTesting.md`)
+- How will tests provide ongoing feedback? (In CI? Through Git hooks?)
+- Plan how to get the greatest benefit at the lowest cost (how can AI reduce testing costs?)
+
+There is a lot to consider, so I start with a basic, practical question, setting aside legacy code for the moment: “**If I had just joined this project, how would I add tests while developing a new feature?**” and “**How will testing benefit the team?**” This exposes missing environments, gaps in documentation, flawed workflows, and practices that are not worth the effort. From there, I work through how to address each issue step by step.
+
+### Set Up the Testing Environment
+
+Front-end testing requires some specific background knowledge:
+
+- JavaScript has two runtime environments: [Node.js](https://nodejs.org/zh-tw) and the browser.
+- You can use [JSDOM](https://github.com/jsdom/jsdom) or [HappyDOM](https://github.com/capricorn86/happy-dom/wiki/) to simulate a browser environment in Node.js. This can be somewhat slow, and the simulation may be incomplete, but the advantage is that you do not need to set up a real browser environment.
+- Traditional E2E testing solutions launch a real headless browser and test at the “page” level. As tools have improved, rendering individual components from front-end frameworks has also become possible: [Vitest Browser Mode](https://vitest.dev/guide/browser/), [Cypress Component Testing](https://docs.cypress.io/app/component-testing/get-started), [Playwright Components](https://playwright.dev/docs/test-components).
+
+Here is why I chose Vitest Browser Mode:
+
+1. It is a mainstream open-source testing tool.
+2. The same tools and APIs can test different kinds of front-end code. You can use the same test runner to create different environments ([Projects](https://vitest.dev/guide/projects.html#defining-projects)), connected to different Vite environments and browser engines. For example, I use different file names to indicate the testing environment: `Foo.browser.test.ts`, ``Foo.jsdom.test.ts``, `Foo.node.test.ts`.
+3. I like the integrated experience and comprehensive documentation of Cypress, but it still feels like a closed technology to me, from paid advanced features to APIs specific to its architecture: [Cypress vs. Playwright: Which Should You Choose?](http://localhost:4321/zh-tw/post/cypress-vs-playwright/)
+4. Playwright can serve as the Browser Mode engine, supports all browsers, and offers [an incredibly straightforward CI setup experience](https://playwright.dev/docs/ci).
+
+## Steps to Get Testing Started 
+
+- Create a `HowToTesting.md` file to document pitfalls, workflows, and examples that improve test quality, so AI and future maintainers do not repeat the same mistakes.
+  - Structure test cases using [Gherkin](https://cucumber.io/docs/gherkin/reference) syntax to improve readability.
+  - Include real-world testing examples for commonly used custom components.
+  - …
+- Choose a coding agent that is fast and affordable enough. Testing involves a lot of trial and error and iteration, and I currently find [Grok Fast 1](https://x.ai/news/grok-code-fast-1) excellent to work with.
+- Start writing tests by telling the agent what to do:
+
+```ts title="Foobar.browser.test.ts"
+// Plan test cases in advance
+describe('Foobar.vue', () => {
+  test.todo('Test Case A', () => {})
+  test.todo('Test Case B', () => {})
+  test.todo('Test Case C', () => {})
+  
+  // You can also skip the others and tackle cases one at a time to keep the context manageable
+  test.only('Test Case C', () => {})
+})
+```
+
+```bash
+Base on @Foobar.vue finish @Foobar.browser.test.ts , you should reference @HowToTesting.md
+```
+
+## Conclusion
+
+The bottleneck in testing is not “familiarity with a particular framework” or “an ecosystem that is not mature enough.” In practice, 90% of test code no longer needs to be written by hand, so testing efforts can be better focused on:
+
+1. Defining appropriate testing boundaries and approaches
+2. Reviewing and ensuring test quality
+3. Using testing to think through better software architecture
+
+## Further Reflections
+
+### My Take on Writing Tests in Storybook
+
+[Why I Don't Like Storybook - Theo Throwaways](https://www.youtube.com/watch?v=XxBi_Up325g)
+
+After years of integration work, you can now [write test cases](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon/index) directly in Storybook. But I am still taking a wait-and-see approach rather than adopting it:
+
+1. Layering tests onto their format through yet another plugin makes me uneasy. What if migrating away becomes impossible someday?
+2. They heavily promote [their own platform and related visual testing services](https://www.chromatic.com/storybook), which gives me the same feeling as Cypress.
+3. Storybook adds another steep learning curve and another project to maintain, without much benefit for a small team.
+
+So I maintain it with minimal effort, asking AI to generate rough stories for components as living documentation.
+
+## Further Reading
+
+- [現代 bundler、build tool 簡介 - Code Farmer](https://www.codefarmer.tw/topic/fe-tools/07-modern-tools)
+- [JSDC 2020 - 用 API mocking 讓前端不再苦苦等待 | Huli](https://www.youtube.com/watch?v=9u0megTtK-c)
+- [Why I Won’t Use JSDOM](https://www.epicweb.dev/why-i-won-t-use-jsdom)

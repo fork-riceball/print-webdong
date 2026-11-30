@@ -1,0 +1,21 @@
+---
+headline: 在网页运行 GO TUI 程序通过 WASM
+publishDate: 2026-03-19
+category: Technical Discussion
+---
+
+近期大概是因为 AI 的风潮 TUI（Terminal User Interface）很热门，而我在琢磨 Go 有什么好玩的专案可以尝试，正巧碰上了：[Bubble Tea](https://github.com/charmbracelet/bubbletea)，顺便做了一个简单小游 戏，并轻松地请 AI 调整成能在浏览器上执行的 WASM。
+
+最大的问题在于 Go 程式中预设依赖作业系统的终端机 syscalls（如视窗缩放、原始模式切换），而浏览器环境并不支援这些。
+
+### 解決方案：
+1.  **xterm.js**: 使用 xterm.js 在浏览器中模拟终端机介面。
+2.  **標準輸入輸出重定向**: 在 `cmd/wasm/main.go` 中，拦截了 Bubble Tea 的 I/O，改由 xterm.js 写入和读取。
+3.  **WASM 補丁 (Build Patch) CD**: 
+    * 撰写了一个 `build-wasm.sh` 脚本
+    * 在编译前，先执行 `go mod vendor` 建立临时依赖副本
+    * 注入一个 `tea_js.go` 补丁到 vendored 代码中，提供 dummy 实现来跳过不支持的 系统调用
+    * 编译完成后立即删除 `vendor` 文件夹
+    * 发布到 GitHub Pages
+
+游戏叫做 [Push Pull](https://riceball-tw.github.io/push-pull/)，实现都放在 [GitHub](https://github.com/riceball-tw/push-pull) 上。连手机都能操作！就是音效可能会被浏览器挡掉而已。

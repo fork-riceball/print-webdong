@@ -1,0 +1,53 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:task-alt-rounded
+  title: 打勾圆框符号
+subHeadline: Pitfalls Encountered in Frontend Automation Testing
+headline: 前端自动化测试会遇上的坑
+excerpt: 前端 UI 一直是多变且复杂的题材，经历各种工具迭代与起伏，有很长一段时间其实并没有什么特别统一良好的方式进行测试。在经历过太多次的跌宕变化过后，纪录我认为现阶段怎么打造可被验证的前端与未来趋势与过程中实际遇到的各种困难。
+category: Software Testing
+publishDate: 2025-10-20
+---
+
+## 前言
+
+前端 UI 一直是多变且复杂的题材，经历各种工具迭代与起伏，像是：
+
+- 早期浏览器标准混乱到稳定
+- 没有完善的测试工具到如今丰富的测试生态系
+- CSS 管理方法论转变（BEM、OOCSS…… -> Utility First）
+- 早期 jQuery 指令式操作 DOM 转向 React Vue 等现代声明式组件框架
+- Pre-styled 样式库（[Chakra](https://chakra-ui.com/)、[AntD](https://ant.design/)、[Bootstrap](https://getbootstrap.com/)）到 Headless （[zag](https://zagjs.com/)、[React Aria](https://react-spectrum.adobe.com/react-aria/index.html)、[Radix UI](https://www.radix-ui.com/)）框架盛行
+
+经历过太多的跌宕变化，这篇文章记录我认为现阶段可以怎么打造高效率可维护的前端。
+
+## 坑点一：在不稳定的基础上建立测试
+
+打造自制的 UI 看似简单，实际要处理的边界情况（如浏览器差异、无障碍 a11y、键盘操作）极为复杂。
+
+**大多数时候甚至不需要去制作已经烂大街的 UI** ，很多界面看起来很简单但实际维护起来却是地狱，浏览器差异、版本问题、复杂的环境有太多的变因在网页环境当中，举例：[Radix 一个看似简单的 Dropdown Menu 就耗费数月上千个 commit 来完善](/zh-cn/shortpost/headless-ui/#headless-ui)。
+
+建立测试需要花费代价，自动化测试应专注于产生价值的代码：“业务逻辑是否行为正确且可被自动验证？”
+
+## 坑点二：速度与信心的两难
+
+网页执行于浏览器环境中，自然要模拟浏览器进行测试，这也是传统 E2E 测试方案如 [Cypress](https://www.cypress.io/) 与 [Playwright](https://playwright.dev/)的强项，而另一方向是透过模拟浏览器环境与 API 如 [jsdom](https://github.com/jsdom/jsdom) 来达成在 Node.js 环境模拟测试网页的目的。
+
+- 模拟真实浏览器永远太慢太贵。
+- 模拟假的浏览器环境又存在许多与真实浏览器偏移的问题。
+  - 我无法表达光是一个轻微的 jsdom 模拟浏览器上的实践差异就可能造成数小时的 Debug 有多恼人，很多奇怪的问题真的会需要参考成熟的[大型项目如 Reka UI 的测试代码](https://github.com/unovue/reka-ui/blob/v2/packages/core/src/Select/Select.test.ts#L82)才知道哪些变通方案是必须的。
+
+这也是为什么 [Cypress Component Testing](https://docs.cypress.io/app/component-testing/get-started)、[Playwright Components](https://playwright.dev/docs/test-components) 与 [Vitest Browser Mode](https://vitest.dev/guide/browser/)会出现，为了在现代网页测试的“速度”与“信心”之间找到一个更优的平衡点，这些技术目前都还在实验路上。了解测试目的与工具的差异并做出取舍。
+
+## 坑点三：被遗忘的测试
+
+很多项目写了测试，但因为太慢、太不稳定（Flaky），导致：
+
+- **错误的测试**：一个不稳定测试对团队信心的打击，比没有测试还严重。
+- **测试只在被执行时才有价值**：上一份工作的测试心得总结 [为什么要替软件进行测试？](/zh-cn/post/why-write-software-test/#%E4%B8%80%E6%B5%8B%E8%AF%95%E5%8F%AA%E5%9C%A8%E8%A2%AB%E6%89%A7%E8%A1%8C%E6%97%B6%E6%89%8D%E6%9C%89%E4%BB%B7%E5%80%BC)
+- **反馈速度**： 让测试能快速运行，开发者才愿意在开发中频繁执行它。
+
+## 延伸阅读
+
+- [Why I Won’t Use JSDOM](https://www.epicweb.dev/why-i-won-t-use-jsdom)

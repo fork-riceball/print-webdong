@@ -1,0 +1,49 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:passkey-rounded
+  title: Human and key symbol
+subHeadline: Symmetric encryption and asymmetric encryption
+headline: Symmetric encryption and asymmetric encryption
+excerpt: "Symmetric encryption uses the same key for encryption and decryption by both parties, posing risks such as key sharing and interception"
+category: Cybersecurity
+publishDate: 2025-11-12
+---
+
+## Symmetric Encryption vs Asymmetric Encryption
+
+"Symmetric encryption" uses the same key for both encryption and decryption by the communicating parties, but how to securely share this key is a challenge and poses risks of interception (man-in-the-middle attacks).
+
+"Asymmetric encryption" resolves the issues faced by symmetric encryption through a key pair, consisting of a public key and a private key.
+
+Assume A wants to communicate with B > A only needs to use B's public key to encrypt the information > eventually B uses the private key to decrypt the information. The wonderful part is that:
+
+- The encrypted message sent will not be leaked
+- A and B keep their own private keys without sharing
+- Even if A's private key is stolen, only the encrypted messages sent to A will be leaked
+
+Imagine a mailbox where anyone can drop in letters, but only the owner can open it; the concept of public and private keys essentially operates on the principle that "the lock for locking and unlocking is different."
+
+In the digital world, it is easy to compute a public key from a randomly generated private key using a [one-way function](https://zh.wikipedia.org/zh-tw/%E5%96%AE%E5%90%91%E5%87%BD%E6%95%B8), but it is almost impossible to derive the private key from the public key.
+
+## Combining Advantages of Both
+
+- Asymmetric encryption addresses the "key distribution problem": how to safely allow both parties to share a key
+- Symmetric encryption addresses the "performance problem": how to quickly encrypt and decrypt large amounts of data
+
+By cleverly combining the advantages of both encryption methods, while avoiding their respective drawbacks, for example:
+
+- [TLS](https://zh.wikipedia.org/zh-tw/%E5%82%B3%E8%BC%B8%E5%B1%A4%E5%AE%89%E5%85%A8%E6%80%A7%E5%8D%94%E5%AE%9A) handshake phase
+  - The browser requests the SSL certificate from the server, obtaining the server's public key
+  - Both parties negotiate the encryption algorithm
+  - The browser generates a random session key
+  - Encrypts the session key with the server's public key and sends it
+  - The server decrypts it with its private key, confirming the handshake completion
+- Data transmission phase
+  - All web content, images, and videos are quickly encrypted using the session key (AES)
+  - A new session key is generated for each reconnection
+
+## Further Reading
+
+- [Asymmetric Encryption - Simply explained](https://www.youtube.com/watch?v=AQDCe585Lnc)
+- [【漫士】没有这个算法，我们将在网络上裸奔](https://www.youtube.com/watch?v=9eH1_G0QVt0)

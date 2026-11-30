@@ -1,0 +1,106 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:performance-max-outline-rounded
+  title: Performance Testing Icon
+subHeadline: Monitor Website Performance by Self-Host Lighthouse Server
+headline: Monitor Website Performance by Self-Host Lighthouse Server
+excerpt: Self-hosting Lighthouse allows for long-term tracking of best practices. As it enhances the team's awareness regarding code quality over time.
+category: CI-CD
+publishDate: 2025-04-28
+---
+
+## Introduction
+
+
+In a previous article, I mentioned how to use Lighthouse to monitor various frontend best practices, such as performance, SEO, and usability. These metrics can be objectively measured and compared: [Chcek Website Performance with Lighthouse CI in 3 Steps](/en/post/check-website-performance-with-lighthouse-ci/). During this process, the upload target was set to Google's provided free temporary storage server:
+
+```yaml
+  upload:
+    target: 'temporary-public-storage'
+    # upload options here
+```
+Although this is convenient, you might want to self-host the Lighthouse service for the following reasons:
+
+1. Collect and manage your own privacy data
+2. Continuous monitoring of test data for the same website
+3. Reduce reliance on third-party server services
+
+This article will explain how I set up a self-hosted Lighthouse based on the official documentation: [The Lighthouse CI Server](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/server.md#the-lighthouse-ci-server).
+
+![Lighthouse Self-Hosted Server Example](https://bucket-webdong.webdong.dev/post/build-a-personal-lighthouse-server/lighthouse-preview.webp)
+
+## Docker Self-Hosting Lighthouse Server
+
+The official documentation provides two ways: [General](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/server.md#general) and [Docker](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/server.md#docker). Since this is a simple monitoring feature without complex traffic or scaling requirements, I deployed Docker on a Platform as a Service (PaaS) like [Zeabur](https://zeabur.com/). The operations across different platforms should be fairly similar.
+
+### Building the Lighthouse Server
+
+1. Use the official Docker Image - [patrickhulce/lhci-server](https://hub.docker.com/r/patrickhulce/lhci-server/) to deploy on the platform.
+2. Set up `/data` as a `volumes` directory for permanent data and expose the default `9001 port`.
+3. Initialize the Lighthouse project by running the `npx lhci wizard` command and fill in the basic information.
+
+```bash
+$ npx lhci wizard # Use the wizard to create a project.
+? Which wizard do you want to run? new-project
+? What is the URL of your LHCI server? https://your-lhci-server.example.com/
+? What would you like to name the project? My Favorite Project
+? Where is the project's code hosted? https://github.com/GoogleChrome/lighthouse-ci
+
+Created project My Favorite Project (XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)!
+Use build token XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX to connect.
+Use admin token XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX to manage the project.
+```
+
+### Connecting to the Lighthouse Server
+
+After initializing, you will receive a `build token` and `admin token`. According to the [official security document](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/server.md#security):
+
+- `build token`: Allows a user to upload new data to a particular project, but does not allow the destruction or editing of any historical data. If your project is open source and you want to collect Lighthouse data on pull requests from external contributors then you should consider the build token to be public knowledge.
+
+- `admin token`: Allows a user to edit or delete data from a particular project. The admin token should only be shared with trusted users and never placed in the CI environment, even in open source projects with external contributors. Anyone with the admin token can delete the entire project's data.
+
+This means that as long as you have the `build token`, you can upload the latest test data. In the project settings for generating Lighthouse reports, adjust the properties related to lighthouse upload:
+
+<Sidenote type="info">
+The `build token` is not considered sensitive information and does not need to hide. Although [my project](https://github.com/riceball-tw/letter/pull/33) is completely public, it wouldn't make sense to publicly grant others the permission to upload Lighthouse data, so it is stored in the platform's [Secrets](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions).
+</Sidenote>
+
+```js title="lighthouserc.cjs" {13-17}
+module.exports = {
+  ci: {
+    collect: {
+      numberOfRuns: 1,
+      startServerCommand: 'pnpm astro preview',
+      url: [
+        'http://localhost:4321/en/',
+        'http://localhost:4321/en/resume/',
+        'http://localhost:4321/en/work/',
+        'http://localhost:4321/en/faq/',
+      ],
+    },
+    upload: {
+      target: 'lhci',
+      serverBaseUrl: 'https://lhci-weweweb.zeabur.app/',
+      token: process.env.LHCI_TOKEN,
+    },
+  },
+};
+```
+
+Next, make adjustments to the variables used in CI, and add the `build token` as `LHCI_TOKEN` in GitHub Secrets.
+
+```yaml
+- name: Run Lighthouse CI
+  env:
+    LHCI_TOKEN: ${{ secrets.LHCI_TOKEN }}
+  run: pnpm dlx @lhci/cli@0.14.x autorun
+```
+
+You can then observe the data from each CI submission on the Lighthouse server.
+
+![Lighthouse Results](https://bucket-webdong.webdong.dev/post/build-a-personal-lighthouse-server/lighthouse-result.webp)
+
+## Conclusion
+
+For me, self-hosting Lighthouse offers a clear advantage over using `temporary-public-storage` or [PageSpeed Insights](https://pagespeed.web.dev/). It allows for long-term tracking of various best practices in the project rather than focusing solely on the results of a single test. You can even capture differences in scores during different commit stages. This is incredibly beneficial for frontend developers, as it enhances the team's awareness and responsibility regarding code quality over time.

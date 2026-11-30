@@ -1,0 +1,228 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:frame-reload-rounded
+  title: A rotating arrow symbol centered in an open frame
+subHeadline: "Understand the Three Rendering Patterns: SSG, SSR, CSR"
+headline: "Understand the Three Rendering Patterns: SSG, SSR, CSR"
+excerpt: The first question in building a page is how content is generated and delivered. Rendering patterns are the trade-offs that shape your next web project.
+category: Pattern
+publishDate: 2023-06-01
+---
+
+export const metrics = [
+  {
+    title: 'Time to First Byte',
+    subTitle: 'TTFB',
+    description: 'Measures the time between requesting a resource and receiving the first byte of the response during page loading',
+    link: '/en/post/all-the-performance-metrics-you-need-to-know/#ttfb---time-to-first-byte',
+  },
+  {
+    title: 'First Contentful Paint',
+    subTitle: 'FCP',
+    description: 'Measures how long it takes for the first content to appear during page loading',
+    link: '/en/post/all-the-performance-metrics-you-need-to-know/#fcp---first-contentful-paint',
+  },
+  {
+    title: 'Largest Contentful Paint',
+    subTitle: 'LCP',
+    description: 'Measures how long it takes for the largest content element to first appear during page loading',
+    link: '/en/post/all-the-performance-metrics-you-need-to-know/#lcp---largest-contentful-paint-',
+  },
+  {
+    title: 'Time to Interactive',
+    subTitle: 'TTI',
+    description: 'Measures how long it takes for a page to become interactive',
+    link: '/en/post/all-the-performance-metrics-you-need-to-know/#tti---time-to-interactive',
+  },
+  {
+    title: 'Cumulative Layout Shift',
+    subTitle: 'CLS',
+    description: 'Measures how often page content shifts position',
+    link: '/en/post/all-the-performance-metrics-you-need-to-know/#cls---cumulative-layout-shift-',
+  },
+  {
+    title: 'First Input Delay',
+    subTitle: 'FID',
+    description: 'Measures how long a page takes to respond to the user\'s first interaction',
+    link: '/en/post/all-the-performance-metrics-you-need-to-know/#fid---first-input-delay-replaced-by-inp-',
+  },
+];
+
+export const developerExperiences = [
+  {
+    title: 'Fast Build Times',
+    subTitle: '⚡',
+    description: 'The project supports rapid iteration and development',
+  },
+  {
+    title: 'Low Server Operating Costs',
+    subTitle: '💰',
+    description: 'Server execution time is minimized and optimized',
+  },
+  {
+    title: 'Easy Rollbacks',
+    subTitle: '♻',
+    description: 'Deployments can easily be rolled back to a previous state',
+  },
+  {
+    title: 'Always Available',
+    subTitle: '🌏',
+    description: 'Users can visit your website at any time',
+  },
+  {
+    title: 'Dynamic Content',
+    subTitle: '✨',
+    description: 'Pages can load dynamic content effectively',
+  },
+  {
+    title: 'Scalable Architecture',
+    subTitle: '🌐',
+    description: 'The project can easily scale up or down without running into performance issues',
+  },
+];
+
+## Introduction
+
+When building a web page, the first question to address is “**How should the page content be generated and delivered to users?**” The solutions to this problem are known as “**web rendering patterns**.”
+
+This question may seem simple, but it involves many different decisions and considerations. Choosing the right web rendering pattern is critical to both user experience (<abbr title="User Experience">UX</abbr>) and developer experience (<abbr title="Developer Experience">DX</abbr>). This series introduces different web rendering patterns and compares them to help you choose the right approach for your website.
+
+### What Makes Good UX?
+
+Creating a good user experience requires objective metrics to evaluate the page experience and address potential shortcomings. Google's [Core Web Vitals](https://web.dev/learn-core-web-vitals/) and [related metrics](https://web.dev/metrics/) offer a great way to do this:
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {metrics.map((metric) => (
+    <a target="_blank" class="col-auto no-underline" href={metric.link}>
+      <section class="h-full border border-line p-4">
+        <span class="p-2 text-sm">{metric.subTitle}</span>
+        <h3 id={metric.subTitle.toLowerCase()} class="m-0 my-4 text-xl">
+          {metric.title}
+        </h3>
+        <p class="text-base">{metric.description}</p>
+      </section>
+    </a>
+  ))}
+</div>
+
+### What Makes Good DX?
+
+To create a good developer experience and ensure efficient, high-quality development, look for the following architectural characteristics:
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {developerExperiences.map((advantage) => (
+    <section class="col-auto border border-line p-4">
+      <span class="p-2">{advantage.subTitle}</span>
+      <h3 class="m-0 my-4 text-xl">{advantage.title}</h3>
+      <p class="text-base">{advantage.description}</p>
+    </section>
+  ))}
+</div>
+
+With these metrics and characteristics in mind, we can start comparing the differences and features of various web rendering patterns.
+
+<Sidenote type="warning">The “!” symbols in the illustrations highlight areas to watch out for. It is always best to evaluate these in the context of your specific project.</Sidenote>
+
+## Static Websites
+
+A static website stores prebuilt page documents on a server. When a user requests a page, the server returns the corresponding document without performing any processing—it simply serves the requested file. Because the page content is hard-coded, the main challenge with static websites is that updating dynamic content requires manual editing or using static rendering to generate new documents.
+
+## Static Rendering
+
+Static websites can be generated through static rendering. Automated tools called static site generators, such as [Jekyll](https://jekyllrb.com/), [Hugo](https://gohugo.io/), and [11ty](https://www.11ty.dev/), separate data from the presentation layer and use a template engine to generate page documents. This approach is also known as Static Site Generation.
+
+![Static website](https://bucket-webdong.webdong.dev/post/rendering-pattern/static-rendering.webp)
+
+Compared with manually editing a static website, rendering with a static site generator makes updating and managing pages more efficient. However, there are still a few issues to consider:
+
+### 🙋🏻‍♀️ Question 1: How Do You Display Dynamic Content?
+
+Since statically rendered page content is generated in advance, displaying additional dynamic content presents a challenge. Here are a few approaches to consider:
+
+- **Use a server to dynamically generate and respond to each page request**: [Server-Side Rendering (SSR)](#server-side-rendering)
+- **Load content dynamically on the client**: [Static Rendering with Client-Side Fetching](#static-rendering-with-client-side-fetching)
+
+### 🙋🏻‍♂️ Question 2: What If Generation Takes Too Long?
+
+Rendering large numbers of pages can take a substantial amount of time, especially as the page count grows. Since static website pages are generated in advance, every content update requires regenerating “every page on the entire website.” Here is an approach to consider:
+
+- **Have the server generate pages only when they are requested**: [Incremental Static Regeneration](#incremental-static-regeneration)
+
+## Static Rendering with Client-Side Fetching
+
+Building on static rendering, you can use [Ajax](/en/post/why-you-need-ajax-and-why-not-call-it-ajaj/) to send requests with client-side JavaScript, retrieve data, and update the content. This lets you add dynamic content to a static website, but there are still a few issues to consider:
+
+![Static website with Ajax](https://bucket-webdong.webdong.dev/post/rendering-pattern/static-with-client-side-fetch.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>
+    <a href="#lcp">LCP</a> - If content does not load promptly, the largest content element may take too long to render
+  </li>
+  {/* prettier-ignore */}
+  <li>
+    <a href="#cls">CLS</a> - Without an appropriately sized
+    <abbr title="A skeleton screen is a simple placeholder shown in place of content that has not loaded yet, so the page does not jump once the data arrives">skeleton screen</abbr>
+    the layout will shift
+  </li>
+  <li>Server operating costs - Dynamic data must be requested every time the page loads</li>
+  <li>Always available - Users must wait for dynamic content to finish rendering before they can see the complete page</li>
+  <li>Scalable architecture - The scalability of the server providing dynamic data needs attention</li>
+</ul>
+
+## Server-Side Rendering
+
+With server-side rendering, the server regenerates the page content and returns it to the user each time a page is requested. Since generating pages on demand takes time, server-rendered websites are generally slower than static websites. In return, they make it easy to include dynamic content in pages.
+
+![Dynamic website](https://bucket-webdong.webdong.dev/post/rendering-pattern/server-rendering.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>
+    <a href="#ttfb">TTFB</a>: Since the server must regenerate the page for each request, the time to first byte will inevitably be longer
+  </li>
+  <li>
+    <a href="#fcp">FCP</a>, <a href="#lcp">LCP</a>, <a href="#tti">TTI</a>, <a href="#fid">FID</a>
+    : Waiting for the server to regenerate the page is necessarily slower than serving a prerendered static page, so reaching these milestones may also take longer
+  </li>
+  <li>Server operating costs: Regenerating pages for every request places a heavier load on the server</li>
+  <li>Easy rollbacks: Since pages are generated on demand using current data, restoring a previous page state is more difficult</li>
+  <li>Always available: If the server goes down, no pages can be accessed</li>
+</ul>
+
+## Client-Side Rendering
+
+Client-side rendering uses JavaScript to render the entire page in the browser. When a user requests a page, the server returns only an empty HTML file, and client-side JavaScript dynamically generates the page content.
+
+![Dynamic website](https://bucket-webdong.webdong.dev/post/rendering-pattern/client-side-rendering.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>
+    Pay attention to <a href="#fcp">FCP</a>, <a href="#lcp">LCP</a>, <a href="#tti">TTI</a>, and <a href="#fid">FID</a>: Because the page must wait for
+    JavaScript to load, the first contentful paint takes longer
+  </li>
+</ul>
+
+## Incremental Static Regeneration
+
+Incremental Static Regeneration improves on static site generation by addressing long build times caused by large page counts and the inability to display up-to-date dynamic data. With ISR, only a subset of important pages is rendered in advance; the remaining pages are rendered when users request them. Some implementations also have the server rerender pages at specified intervals, periodically refreshing the content of static pages.
+
+![Website using Incremental Static Regeneration](https://bucket-webdong.webdong.dev/post/rendering-pattern/incremental-static-regeneration.webp)
+
+<ul style="list-style-image: url(https://bucket-webdong.webdong.dev/post/rendering-pattern/release-alert.svg);">
+  <li>Server operating costs: A server must keep rendering new pages in the background, which adds server maintenance overhead compared with fully static generation</li>
+</ul>
+
+## Conclusion
+
+The main differences between rendering mechanisms come down to two questions: **“Does rendering happen on the server or the client?” and “Are pages rendered in advance or generated dynamically?”** The answers to these questions form the core of web rendering patterns. Prerendered pages are generally more SEO-friendly because search engine crawlers can easily interpret ready-made page documents. They also offer better client-side performance, but at the cost of more work on the server.
+
+<Sidenote type="warning">
+  Some of the conclusions were tricky to pin down while writing this article—after all, these comparisons are relative, not absolute. If you have a different perspective, feel free to reply and discuss!
+</Sidenote>
+
+## References
+
+- [Rendering Patterns - patterns.dev](https://www.patterns.dev/posts/rendering-patterns)
+- [Rendering Patterns - JavaScript Patterns](https://javascriptpatterns.vercel.app/patterns/rendering-patterns/introduction)
+- [10 Rendering Patterns for Web Apps - Beyond Fireship](https://www.youtube.com/watch?v=Dkx5ydvtpCA)
+- [Rendering on the Web](https://web.dev/rendering-on-the-web/)

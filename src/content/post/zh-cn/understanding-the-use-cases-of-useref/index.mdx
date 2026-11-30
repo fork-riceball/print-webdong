@@ -1,0 +1,140 @@
+---
+isDraft: false
+icon: 
+  name: material-symbols:line-end-arrow-outline-rounded
+  title: 箭头符号
+subHeadline: Understanding useRef Use Cases Through Examples
+headline: 从实例了解 useRef 的使用场景
+excerpt: React useRef 与普通变量有什么区别？我决定在这篇文章中详细比较它们。简单来说，useRef 是一个 React Hook，可以让你引用一个不受 React 重新渲染影响的值。本文通过实际代码示例，帮助你理解它与类似的 useState 以及普通变量之间的差异。
+category: React
+publishDate: 2023-02-21
+---
+
+import UseRefCounterDemo from '@/components/posts/UseRefCounterDemo.astro';
+
+## useRef 说明
+
+> `useRef` 是一个 Hook，可以让你引用一个不受 React 重新渲染影响的值
+
+以上是根据 [React 官方文档](https://beta.reactjs.org/reference/react/useRef) 对 `useRef` 的说明，但这句话究竟是什么意思？简单来说，我会**把 `useRef` 当作不会触发重新渲染的 `useState`** ，React 会帮你保存这份数据，即使组件重新渲染了，它也依然存在。
+
+## 示例一：记录组件的数据状态，不受渲染影响
+
+这么说还是有些抽象，让我们来模拟一个简单的需求并尝试实现它：**「计算一个组件究竟被重新渲染了几次」**。首先在页面上定义一个输入框，当用户输入名字时，页面上会显示「我的名字是 x 」以及「我重新渲染了 x 次」。
+
+```jsx
+// 先定义模板的结构
+<div>
+  <input value={name} onChange={(e) => setName(e.target.value)} />
+  <div>我的名字是 {name}</div>
+  <div>我重新渲染了 {renderCount} 次</div>
+</div>
+```
+
+接下来定义数据，这里使用 `useState` 来定义 `name` 和 `renderCount` 这两个变量，并且在每次组件重新渲染时让 `renderCount` + 1。
+
+```jsx
+// 处理数据的部分
+const [name, setName] = useState('');
+const [renderCount, setRenderCount] = useState(0);
+
+useEffect(() => {
+  setRenderCount((prevCount) => prevCount + 1);
+});
+```
+
+看起来很简单，应该不会有什么问题吧？但实际上，前面的代码存在很大的逻辑漏洞，它无法正常运行，还会不断报出以下错误！
+
+`Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.`
+
+这是因为输入会触发组件重新渲染，此时执行 `renderCount + 1` 又会导致组件重新渲染，从而陷入无限的更新 State > 触发渲染 > 更新 State > 触发渲染 …… 😭，这就是使用 `useRef` 的典型场景。
+
+只需要把 `renderCount` 改为使用 `useRef` 定义，代码就可以按预期运行了，这是因为 `useRef` 不会导致组件重新渲染：
+
+```jsx
+const [name, setName] = useState('');
+const renderCount = useRef(1);
+
+useEffect(() => {
+  renderCount.current += 1;
+});
+```
+
+<UseRefCounterDemo />
+
+上面的例子说明，如果需要在组件重新渲染时保留某些状态，就可以使用 `useRef` 这个 Hook 来记录。
+
+## 示例二：选取元素
+
+由于 React 通过构建虚拟 DOM 来处理组件的渲染，所以我们无法直接使用 `querySelector`，这个方法只能获取真实 DOM，而不是 React 的虚拟 DOM。在 React 中，我们可以使用 `ref` 来选取虚拟 DOM 元素，并使用 `useRef` 保存下来。
+
+```jsx
+const [name, setName] = useState('');
+const inputRef = useRef(null);
+
+useEffect(() => {
+  inputRef.current.focus();
+}, []);
+```
+
+在这个例子中，你可以把它想象成虚拟 DOM 版的 `querySelector`，只是这个方法可以在 React 组件中使用。
+
+## 总结
+
+既然说到 `useRef`，就不能不谈 `useState` 与其他定义变量的方式，它们有不同的用途和特点，让我们来看看它们的差异：
+
+### 方法一：在组件外定义变量
+
+```jsx
+let outside = 0;
+const App = () => {
+  return <div>{outside}</div>;
+};
+```
+
+这么做就相当于定义了一个全局变量，它会**在加载整个应用程序时创建，并且可以在整个应用程序中使用**，这种方式在某些情况下很方便，比如多个组件需要共享同一个变量时，但也存在一些潜在问题，例如：
+
+1. **命名冲突**：如果多个组件都使用了同一个变量名，就会造成命名冲突。
+2. **难以追踪**：当变量被多个组件共享时，很难追踪变量是如何被修改的。这可能会导致难以调试的问题。
+3. **难以测试**：导致程序的复杂性和不稳定性上升，且难以预测与测试。
+
+综合来看，这并不是一个很好的方法。如果希望在组件之间共享状态，可以通过传递 [Props](https://beta.reactjs.org/learn/passing-props-to-a-component) 或使用 [useContext](https://beta.reactjs.org/reference/react/useContext) 来实现，而不是使用全局变量。
+
+### 方法二：在组件内定义变量
+
+```jsx
+const App = () => {
+  let inside = 0;
+  return <div>{inside}</div>;
+};
+```
+
+这么做与方法一类似，只是变量定义在组件内部，这样就不会有命名冲突的问题。但一个很大的区别是，**这个变量会在每次组件重新渲染时重置**。
+
+### 方法三：使用 useState
+
+相信大家学习 React 时接触的第一个 Hook 就是 `useState`，因此这里不再赘述，就是**调用 setState 时，组件会重新渲染**。
+
+```jsx
+const App = () => {
+  const [state, setState] = useState(0);
+  return <div>{state}</div>;
+};
+```
+
+### 方法四：使用 useRef
+
+与 `useState` 类似，但**不会触发重新渲染**。
+
+```jsx
+const App = () => {
+  const ref = useRef(0);
+  return <div>{ref.current}</div>;
+};
+```
+
+## 参考资料
+
+- [11 分钟学会 useRef - Web Dev Simplified](https://www.youtube.com/watch?v=t2ypzz6gJm0)
+- [useRef - React 文档](https://beta.reactjs.org/reference/react/useRef)
+- [为什么需要 useRef，而不是可变变量？- Stack Overflow](https://stackoverflow.com/questions/57444154/why-need-useref-and-not-mutable-variable)

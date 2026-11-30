@@ -1,0 +1,11 @@
+<button class="event-demo-button" type="button">Click to trigger an event</button>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>(".event-demo-button").forEach((button) => {
+    button.addEventListener("click", () => alert("You clicked the button."));
+  });
+</script>
+
+<style>
+  .event-demo-button { width: 100%; padding: 0.75rem; color: inherit; background: transparent; border: 1px solid currentColor; cursor: pointer; }
+</style>

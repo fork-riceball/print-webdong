@@ -1,0 +1,94 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:location-on-outline-rounded
+  title: Indicator Icon
+subHeadline: Learn Go Pointer and Difference with Passing by Reference
+headline: Learn Go Pointer and Difference with Passing by Reference  
+excerpt: Go's design has all values passed by value; to achieve passing by reference effect, Pointer must be used explicitly. 
+category: Go
+publishDate: 2025-09-07
+---
+
+## Everything is Passing by Value
+
+In Go's design, all values are simply "Passing by value":
+
+```go
+func updateName(newName string){
+	newName = "bar"
+}
+
+func main() {
+	name := "foo"
+	updateName(name)
+	fmt.Println(name) // foo
+}
+```
+
+Go will create a copy of the variable's value into a new local variable `newName`. Modifications to `newName` will not affect the external `name`, because they are already different variables.
+
+## Values Wrapped by Pointer
+
+```go
+func updateName(data map[string]string) {
+	data["name"] = "bar"
+}
+
+func main() {
+	data := map[string]string{
+		"name": "foo",
+	}
+	updateName(data)
+	fmt.Println(data["name"]) // bar
+}
+```
+
+However, when dealing with some types of values like `Slices`, `Maps`, and `Functions`, you may encounter behaviors like "Passing by reference". In reality, this is because although values are being passed, they are actually "Pointers" pointing to another memory location.
+
+You can obtain the memory address of a variable using `&`, and get the value at that memory address using `*`:
+
+```go
+name := "foo"
+namePointer := &name
+
+fmt.Println(&name) // 0x14000122020
+fmt.Println(*namePointer) // foo
+```
+
+Returning to the previous example, by passing a Pointer instead of a value, you can accomplish creating and modifying `name` under the "Passing by value" pattern:
+
+```go
+func updateName(newName *string){
+	*newName = "bar"
+}
+
+func main() {
+	name := "foo"
+	updateName(&name)
+	fmt.Println(name) // bar
+}
+```
+
+## Summary
+
+| Value Types (Pure Value Types) | Reference Types (Value Types with Pointers) |
+|--------------------|------------------------|
+| Strings            | Slices                 |
+| Ints               | Maps                   |
+| Floats             | Functions              |
+| Booleans           |                        |
+| Arrays             |                        |
+| Structs            |                        |
+
+- Everything in Go is Passing by Value
+- Reference Types have pointers and copy pointers during copying
+- To get Value Types to behave like Passing by Reference, you must explicitly use Pointers
+
+Passing by Reference is a feature in other languages like C++ or C#, equivalent to the compiler directly binding "the variable itself" to the function parameters without the need to manipulate Pointers.
+
+## Further Reading
+
+-  [Go (Golang) Tutorial #13 - Pass By Value - Net Ninja](https://www.youtube.com/watch?v=LBLN4Wu5U4w&list=PL4cUxeGkcC9gC88BEo9czgyS72A3doDeM&index=13)
+- [Go (Golang) Tutorial #14 - Pointers - Net Ninja](https://www.youtube.com/watch?v=4B2rwYvuiBo&list=PL4cUxeGkcC9gC88BEo9czgyS72A3doDeM&index=14)
+- [JavaScript Passing Value vs Passing Reference - WebDong](/zh-tw/post/value-vs-reference-which-one/)

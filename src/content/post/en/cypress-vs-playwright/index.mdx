@@ -1,0 +1,47 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:browse-activity-outline-rounded
+  title: Browser Symbol
+subHeadline: Cypress vs Playwright
+headline: How to Choose Between Cypress and Playwright?
+excerpt: "E2E testing often mentions two options: Cypress and Playwright, both of which I've tried. While I prefer Playwright overall, there are more factors to consider." 
+category: Software Testing
+publishDate: 2025-07-25
+---
+
+## Introduction
+
+Web E2E testing often mentions two options: Cypress and Playwright, both of which I've tried. While I prefer Playwright overall, there are more factors to consider when choosing the right testing tool, so I will document the details I care about and the reasons for my choices.
+
+- [Cypress](https://www.cypress.io/): Released in 2017. Not only limited to testing framework, but has also expanded into a platform that provides a complete overview of testing performance and offers an integrated monitoring dashboard ([Cypress Cloud SasS](https://www.cypress.io/cloud)).
+- [Playwright](https://playwright.dev/): Released in 2020. Playwright is supported by Microsoft and goes beyond the JavaScript ecosystem, supporting more programming languages.
+
+
+## Differences between Cypress and Playwright that I care about
+
+- The parallelization functionality in Cypress is built into their [Cypress Cloud SaaS](https://docs.cypress.io/cloud/features/smart-orchestration/parallelization) service. While there are some alternatives, they are not perfect. In contrast, Playwright tests are handled by external Node.js and are naturally easier to execute tests in parallel due to isolation from the browser.
+- [Cypress is still in the testing phase for Safari](https://docs.cypress.io/app/references/launching-browsers#WebKit-Experimental), whereas Playwright natively supports any browser.
+- Cypress is generally [slower](https://www.checklyhq.com/blog/cypress-vs-selenium-vs-playwright-vs-puppeteer-speed-comparison/).
+- Cypress has a mature ecosystem and community, while Playwright is newer, smaller, but rapidly growing.
+
+
+## Underlying Details
+
+- Cypress is fully positioned in automated browser testing, while Playwright can generally be used for both E2E testing and web scraping purposes.
+- Cypress is based on [Electron App](https://www.electronjs.org/) and injects into the browser execution loop, while Playwright is based on [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
+  - Cypress is limited to the JavaScript ecosystem, while Playwright supports multiple languages.
+
+## Conclusion
+
+- I dont't like of Cypress putting some advanced features behind a paywall, but it is clear that they focus on solving web testing problems and are launching additional paid features for web testing.
+
+- Although the [Playwright](https://2024.stateofjs.com/en-US/libraries/testing/) community is relatively small, according to the [JavaScript Survey 2024](https://2024.stateofjs.com/en-US/libraries/testing/) statistics, it has great potential, and most articles generally conclude in favor of recommending Playwright. Aside from the slightly verbose syntax and smaller community, there isn't much to criticize.
+
+I have more experience using Cypress, so I compare from that standpoint. Unless I want to particularly integrate certain packages from specific ecosystems, I will likely choose Playwright for its fast and good development experience, openness, and community growth trends.
+
+## Further Reading
+
+-  [Cypress vs Playwright - reddit r/QualityAssurance](https://www.reddit.com/r/QualityAssurance/comments/srhafv/cypress_vs_playwright/)
+- [Cypress vs Playwright: Which is best for E2E testing? - Everyday Frontend](https://cathalmacdonnacha.com/cypress-vs-playwright-which-is-best-for-e2e-testing)
+- [What a Google Search Can't Tell You About These JS Testing Frameworks - tweak](https://tweak-extension.com/blog/comparison-e2e-javascript-testing-frameworks)

@@ -1,0 +1,13 @@
+---
+headline: 预防 NPM 供应链攻击 
+publishDate: 2026-04-16
+category: Technical Discussion
+---
+
+最近 JavaScript 生态的供应链攻击真是越来越夸张了，就连 [Axios](https://github.com/axios/axios) 这样巨型每周上千万下载的专案都会被攻下，只要开发者安装执行就会不知觉被装上木马：[Axios NPM Package Compromised: Supply Chain Attack Hits JavaScript HTTP Client with 100M+ Weekly Downloads](https://www.trendmicro.com/zh_hk/research/26/c/axios-npm-package-compromised.html)。
+
+身为开发者可以考虑一下：
+
+- 设置套件最少发布间隔期限：[pnpm minimumReleaseAge](https://pnpm.io/settings#minimumreleaseage)
+- 隔离开发环境：[Devcontainer](https://code.visualstudio.com/docs/devcontainers/containers)
+- 检测已知漏洞：[is-my-node-vulnerable](https://github.com/nodejs/is-my-node-vulnerable)

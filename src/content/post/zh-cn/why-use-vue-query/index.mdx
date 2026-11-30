@@ -1,0 +1,160 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:refresh-rounded
+  title: 刷新符號
+subHeadline: Better Server State Management through TanStack Query!
+headline: 如何通过 TanStack Query 构建更好的前端数据获取体验
+excerpt: 先前文章提到：如何优雅的于 Vue 正确的处理资料载入点出了一些获取外部资料延伸带来的问题与实际解方，这次我想透过 TanStack Query 的视角挖掘怎么建构更好的前端资料获取体验。本篇教学继续延续使用 Vue 框架，不过概念对主流框架基本相通。
+category: Vue
+publishDate: 2025-08-06
+---
+
+## 前言
+
+先前文章提到：[如何优雅的于 Vue 正确的处理资料载入](/zh-tw/post/organize-fetch-state-in-vue/)点出了一些获取外部资料延伸带来的问题与实际解方，这次我想通过 [TanStack Query](https://tanstack.com/query/latest/docs/framework/vue/overview) 的视角挖掘怎么构建更好的前端资料获取体验。
+
+<Sidenote type="info">
+  如果你还没看[上一篇文章](/zh-cn/post/organize-fetch-state-in-vue/)强烈推荐去看，我还由浅入深制作了影片截图和范例！本篇教学继续延续使用 Vue 框架，不过概念对主流框架基本相通。
+  ![5 种前端索取的范例](https://bucket-webdong.webdong.dev/post/why-use-vue-query/overview.webp)
+</Sidenote>
+
+## 前端面对「服务器状态」
+
+- 远端持久化到无法控制或拥有的位置
+- 需要异步 API 来获取和更新数据
+- 共享所有权，可能会在不知情的情况下改动，不小心会「过期」
+
+前端需要频繁的与「[服务器状态 Server State](https://tanstack.com/query/latest/docs/framework/vue/overview#motivation)」打交道，过程中的状态获取、管理、同步与缓存都是让人头痛的问题。实际工作规模通常会遇到「满天飞的状态」与「重复逻辑」，八成都与服务器状态脱不了关系。
+
+必须说**我的前端生涯花费太多时间处理与理解琐碎的服务器状态了**，期望使用恰当的 TanStack Query 抽象，可以极大改善异步状态开发体验，甚至用户体验！
+
+## TanStack Query 解决什么问题？
+
+- [自动缓存](https://tanstack.com/query/latest/docs/framework/vue/guides/query-keys) + 自动重新获取（[Stale While Revalidate](https://tanstack.com/query/latest/docs/framework/vue/guides/queries#why-two-different-states)、[窗口重新聚焦](https://tanstack.com/query/latest/docs/framework/vue/guides/important-defaults)、[轮询](https://tanstack.com/query/latest/docs/framework/react/examples/auto-refetching)）
+- [并行](https://tanstack.com/query/latest/docs/framework/vue/guides/parallel-queries) + [依赖请求](https://tanstack.com/query/latest/docs/framework/vue/guides/dependent-queries)
+- [Mutations](https://tanstack.com/query/latest/docs/framework/vue/guides/mutations)（服务器副作用）
+- 多层缓存 + [自动垃圾回收](https://tanstack.com/query/latest/docs/framework/vue/guides/caching#basic-example)
+- [分页 + Cursor-based 查询](https://tanstack.com/query/latest/docs/framework/vue/guides/paginated-queries)
+- [无限加载 Query](https://tanstack.com/query/latest/docs/framework/vue/guides/infinite-queries)
+- [请求取消](https://tanstack.com/query/latest/docs/framework/vue/guides/query-cancellation)
+- [专用开发者工具](https://tanstack.com/query/latest/docs/framework/vue/devtools)
+
+像是进阶一点的元框架如：[Next](https://nextjs.org/docs/pages/building-your-application/data-fetching) 或 [Nuxt](https://nuxt.com/docs/4.x/getting-started/data-fetching) 会有既定的方式与整合好的数据获取方案希望你采用。而 [TanStack Query](https://tanstack.com/query/latest) 是一款轻巧支持所有热门前端框架的异步状态管理方案，从以下简单的范例与三个概念开始：`useQuery`、`queryKey`、`queryFn`。
+
+```vue
+<script setup>
+import { useQuery } from '@tanstack/vue-query'
+
+const { isPending, isFetching, isError, data, error } = useQuery({
+  queryKey: ['todos'],
+  queryFn: getTodos,
+})
+</script>
+```
+
+- [`useQuery`](https://tanstack.com/query/latest/docs/framework/vue/guides/queries) 为（Composable / Hook）管理并返回状态
+- [`queryKey`](https://tanstack.com/query/latest/docs/framework/vue/guides/query-keys) 为独一无二的辨别用字符串数组用于判断缓存与重载入
+- [`queryFn`](https://tanstack.com/query/latest/docs/framework/vue/guides/query-functions) 为返回 Promise 的函数 
+
+```ts
+const fetchTodos = (): Promise<Todo[]> =>
+  axios.get('/todos').then((response) => response.data)
+```
+
+### 自动缓存与数据同步
+
+每一次的 API 请求都会被自动缓存，并根据 `queryKey` 自动识别与合并。当在不同组件中使用相同的 `queryKey` 查询只会执行一次网络请求并共享结果。这也意味着切换页面时无需重新请求，节省资源与提升用户体验。
+
+### 背景更新
+
+> Stale-While-Revalidate（SWR）:「先用旧的资料马上回应使用者，同时在背景中更新新的资料，下一次再用新的资料。」
+
+资料可能随时在服务器端被其他用户或行为更新，TanStack Query 支持自动或手动触发「背景更新」，让 UI 保持最新资讯但不打断用户操作流程。例如滑动列表时不会闪烁，但背景已经默默更新完毕。
+
+### 过期逻辑
+
+```ts
+const { isPending, isFetching, isError, data, error } = useQuery({
+  queryKey: ['todos'],
+  queryFn: getTodos,
+  staleTime: 60 * 1000, // 1 minute
+})
+```
+
+可以精细控制数据何时被视为「过期」，通过 staleTime 参数告诉系统在多久之内数据算是有效的，避免每次渲染都触发 API。帮助在「数据即时性」与「性能」之间找到平衡。
+
+### 并行 Fetching
+
+原生 JS 除非使用 [`Promise.all`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all) 否则 `async` `await` 使用上实际是串行执行，而 TanStack Query 默认最大化并行执行，且提供更方便优雅的方式管理请求状态：
+
+```ts
+// Demo-1
+await fetchUser();
+await fetchPosts();
+
+// Demo-2
+await Promise.all([
+  fetchUser(),
+  fetchPosts(),
+  fetchComments(),
+]);
+
+// TanStack Query
+const usersQuery = useQuery({ queryKey: ['users'], queryFn: fetchUsers })
+const teamsQuery = useQuery({ queryKey: ['teams'], queryFn: fetchTeams })
+const projectsQuery = useQuery({
+  queryKey: ['projects'],
+  queryFn: fetchProjects,
+})
+```
+
+### 依赖 Fetching
+
+一个 Query 依赖另外一个 Query 执行也是常有的事，举例来说需要取得某用户再取得该用户的资源：
+
+```ts
+// Get the user
+const { data: user } = useQuery({
+  queryKey: ['user', email],
+  queryFn: () => getUserByEmail(email.value),
+})
+
+const userId = computed(() => user.value?.id)
+const enabled = computed(() => !!user.value?.id)
+
+// Then get the user's projects
+const { isIdle, data: projects } = useQuery({
+  queryKey: ['projects', userId],
+  queryFn: () => getProjectsByUser(userId.value),
+  enabled, // The query will not execute until `enabled == true`
+})
+```
+
+### 执行具副作用行为使用 useMutation
+
+```ts
+const { mutate, isPending } = useMutation({
+  mutationFn: async (newTodo) => {
+    const { data } = await axios.post("/todos", newTodo)
+    return data
+  },
+  onSucess: () => {
+    queryClient.invalidateQueries({ queryKey: ["todos"]})
+  }
+})
+```
+
+相较 `useQuery` 声明式的读取数据，`useMutation` 命令式的处理副作用（创建、更新、删除）且可以手动调用 `invalidateQueries` 来让相关缓存失效并自动重新拉数据。这样不需要手动维护数据同步的逻辑。
+
+## 总结
+
+基本上 `useQuery`、`useMutation` 和 `invalidateQueries` 足以应付管理大多数 CRUD 应用，一些进阶的功能如[乐观更新](https://www.webdong.dev/zh-tw/post/optimistic-ui/)、[分页](https://tanstack.com/query/latest/docs/framework/vue/guides/paginated-queries)都可以到[官方文件](https://tanstack.com/query/latest/docs/framework/vue/overview)了解更多。
+
+## 延伸阅读
+
+- [React Query in 100 Seconds - Fireship](https://www.youtube.com/watch?v=novnyCaa7To)
+- [深入浅出 TanStack Query（一）：在调用 useQuery 后发生了什么事](https://mini-ghost.dev/posts/tanstack-query-source-code-1)
+- [深入浅出 TanStack Query（二）：在调用 useMutation 后发生了什么事](https://mini-ghost.dev/posts/tanstack-query-source-code-2/)
+- [深入浅出 TanStack Query（三）：在调用 invalidateQueries 后发生了什么事](https://mini-ghost.dev/posts/tanstack-query-source-code-3)
+- [Vue3 教学 - Vue Query Part.1 使用 useQuery 与 useMutation](https://www.youtube.com/watch?v=pxHSArLEvgs)

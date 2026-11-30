@@ -1,0 +1,125 @@
+---
+isDraft: false
+icon:
+  name: material-symbols:shapes-outline-rounded
+  title: Shape Transformation Symbol
+subHeadline: A Simple Explanation of Monad
+headline: A Simple Explanation of Monad
+excerpt: 'The benefit of Functor is: it allows us to operate on different "container types" in the same way, preserving the structure while we compute values inside.'
+series: Functor
+category: Functional Programming
+publishDate: 2025-10-07
+---
+
+## Introduction
+
+Based on the previous concepts of [Functor](/en/post/functor/) and [Applicative Functor](/en/post/applicative/):
+
+1. Functor transforms values inside the container via `.map`, with results still in the container.
+  ```js
+  [2].map(x => x + 3) // [5]
+  ```
+2. Applicative allows applying "wrapped functions" to "wrapped values", where computations happen within the wrapping.
+  ```js
+  Maybe.of(x => x + 3).ap(Maybe.of(2)) // Maybe(5)
+  ```
+
+But what if the content returned by the wrapping is itself wrapped?
+
+```js
+Maybe.of(2).map(x => Maybe.of(x + 3))
+// The result is Maybe(Maybe(5))
+```
+
+## What is Monad?
+
+```js
+function Maybe(value) {
+  return value == null ? Nothing() : Just(value);
+}
+
+function Just(value) {
+  return {
+    map: (fn) => Maybe(fn(value)),
+    flatMap: (fn) => fn(value),
+    getOrElse: () => value,
+  };
+}
+
+function Nothing() {
+  return {
+    map: () => Nothing(),
+    flatMap: () => Nothing(),
+    getOrElse: (defaultValue) => defaultValue,
+  };
+}
+```
+
+Using `flatMap` (also called `chain`) will automatically flatten the wrapping after computation, allowing the computation to continue smoothly:
+
+```js
+getUser(id)
+  .flatMap(user => getProfile(user))
+  .flatMap(profile => getPosts(profile))
+```
+
+Example with arrays:
+
+```js
+const arr = [1, 2, 1];
+const result = arr.flatMap((num) => (num === 2 ? [2, 2] : 1));
+
+console.log(result);
+// Expected output: Array [1, 2, 2, 1]
+```
+
+## Monad Definition
+
+- Left Identity
+  ```js
+  // Inserting a value into the container and immediately flatMapping a function
+  // is equivalent to directly passing that value to the function
+  Monad.of(a).flatMap(f) ≡ f(a)
+
+  // Example
+  const f = x => Maybe.of(x + 1)
+  Maybe.of(2).flatMap(f) // => Maybe(3)
+  f(2)                   // => Maybe(3)
+  ```
+- Right Identity
+  ```js
+  // FlatMapping a Monad with of
+  // is equivalent to doing nothing, indicating that flatMap does not break the original structure.
+  m.flatMap(Monad.of) ≡ m
+
+  // Example
+  Maybe.of(2).flatMap(Maybe.of) // => Maybe(2)
+  Maybe.of(2)                   // => Maybe(2)
+  ```
+
+- Associativity
+
+  ```js
+  // Consecutively flatMapping two functions
+  // is equivalent to flatMapping a composed function
+  // This guarantees that regardless of how you place parentheses in nested links, the result remains consistent.
+  m.flatMap(f).flatMap(g)
+    ≡
+  m.flatMap(x => f(x).flatMap(g))
+
+  // Example
+  const f = x => Maybe.of(x + 1)
+  const g = x => Maybe.of(x * 2)
+
+  Maybe.of(2).flatMap(f).flatMap(g)           // => Maybe(6)
+  Maybe.of(2).flatMap(x => f(x).flatMap(g))   // => Maybe(6)
+  ```
+
+## Conclusion
+
+> Monad ⊇ Applicative ⊇ Functor
+
+- Monad is a type of Applicative and Functor
+- Applicative is a type of Functor
+
+In development, `flatMap` is more powerful than `ap` (it can do everything Applicative can do and more), so it is not necessary to implement `ap`.

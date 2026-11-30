@@ -1,0 +1,44 @@
+---
+headline: Common _id ObjectId Issues You Will Encounter When Using MongoDB
+publishDate: 2026-01-24
+category: Database
+---
+
+In [MongoDB](https://www.mongodb.com/), every document has an `_id` field that serves as the [primary key](https://www.mongodb.com/docs/manual/reference/glossary/#std-term-primary-key). If it is not explicitly assigned, MongoDB will automatically generate one. In practice, I’ve run into several questions related to this design:
+
+* Does `_id` expose sensitive information?
+* Can we create our own custom IDs?
+* Why is the `_id` data type an [ObjectId](https://www.mongodb.com/docs/manual/reference/bson-types/#std-label-objectid) instead of a string or a number? What’s the reason for this special design?
+
+According to the official [ObjectId](https://www.mongodb.com/docs/manual/reference/bson-types/#std-label-objectid) documentation, an ObjectId is a 12-byte value composed of the following parts:
+
+* A 4-byte timestamp, representing the ObjectId’s creation time, measured in seconds since the Unix epoch.
+* A 5-byte random value, generated once per client process. This value is unique to the machine and process. It is regenerated if the process restarts or if the primary node changes.
+* A 3-byte incrementing counter, initialized to a random value for each client process. The counter resets when the process restarts.
+
+The design goals of ObjectId are:
+
+* **Guaranteed uniqueness**: Ensures uniqueness across different services and machines.
+* **Embedded timestamp**: Records the document’s creation time.
+* **Efficiency**: Designed for distributed systems, allowing IDs to be generated without coordinating with other services.
+
+Back to the original questions:
+
+* **Does it contain sensitive information?**
+  ObjectId does include the document’s creation time. In certain business scenarios, this may be considered sensitive, and it can also be sampled to roughly estimate data volume.
+
+* **Can `_id` be customized?**
+  Yes. However, a common practice is to let `_id` handle technical uniqueness, while introducing a separate field for semantic meaning.
+
+  ```js
+  {
+    _id: ObjectId("..."),
+    userId: "u_123456"
+  }
+  ```
+
+* **What are the advantages of ObjectId?**
+
+  * Globally unique and can be generated on the client side without requesting from the database, making it ideal for distributed environments.
+  * Enforced by MongoDB as the document’s primary key, with a unique index created automatically.
+  * Compact in size and sortable (due to the embedded timestamp), making it more friendly for indexing and storage efficiency.

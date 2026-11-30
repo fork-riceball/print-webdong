@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const codeBlocks = (page: Page) => page.locator(".expressive-code");
 
 test("the demo post renders frames and every text marker", async ({ page }) => {
-  await page.goto("/en/posts/expressive-code-demo/");
+  await page.goto("/en/posts/e2e-expressive-code-demo/");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Expressive Code: code blocks that explain themselves",
@@ -25,7 +25,7 @@ test("the demo post renders frames and every text marker", async ({ page }) => {
 });
 
 test("fenced code blocks in posts are rendered by Expressive Code", async ({ page }) => {
-  await page.goto("/en/posts/build-kanban-with-drag-drop/");
+  await page.goto("/en/posts/e2e-expressive-code-demo/");
 
   const block = page.locator(".prose .expressive-code");
   await expect(block).not.toHaveCount(0);
@@ -34,7 +34,7 @@ test("fenced code blocks in posts are rendered by Expressive Code", async ({ pag
 });
 
 test("code blocks follow the site theme toggle", async ({ page }) => {
-  await page.goto("/en/posts/expressive-code-demo/");
+  await page.goto("/en/posts/e2e-expressive-code-demo/");
 
   const pre = page.locator(".expressive-code pre").first();
   const background = () => pre.evaluate((element) => getComputedStyle(element).backgroundColor);
