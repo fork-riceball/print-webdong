@@ -1,0 +1,170 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1200, initial-scale=1.0" />
+    <title>{{.headline}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f7f6f2;
+        --ink: #0b0b0b;
+        --muted: #6f6b63;
+        --accent: #ff3b00;
+        --line: rgba(11, 11, 11, 0.14);
+        --font-sans:
+          "Inter", "Helvetica Neue", Helvetica, Arial, "Noto Sans TC", "Noto Sans SC",
+          system-ui, sans-serif;
+        --font-mono:
+          "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 1200px;
+        height: 630px;
+        background-color: var(--paper);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 56px 64px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Subtle editorial frame */
+      body::before {
+        content: "";
+        position: absolute;
+        inset: 20px;
+        border: 1px solid var(--line);
+        pointer-events: none;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--line);
+        position: relative;
+        z-index: 1;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .brand-mark {
+        width: 12px;
+        height: 12px;
+        background-color: var(--accent);
+        display: inline-block;
+      }
+
+      .meta {
+        font-family: var(--font-mono);
+        font-size: 18px;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .meta-category {
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+        padding: 24px 0;
+        position: relative;
+        z-index: 1;
+      }
+
+      h1 {
+        font-size: 56px;
+        font-weight: 700;
+        line-height: 1.14;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .subheadline {
+        font-size: 26px;
+        line-height: 1.45;
+        color: var(--muted);
+        max-width: 980px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .bottombar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        position: relative;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>{{.site}}</span>
+      </div>
+      <div class="meta">
+        <span class="meta-category">{{.category}}</span>
+        <span> · </span>
+        <span>{{.date}}</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <h1>{{.headline}}</h1>
+      {{if .subHeadline}}
+      <p class="subheadline">{{.subHeadline}}</p>
+      {{end}}
+    </main>
+
+    <footer class="bottombar">
+      <span>{{.slug}}</span>
+    </footer>
+  </body>
+</html>

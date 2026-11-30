@@ -74,11 +74,28 @@ jobs:
       - name: Build
         run: pnpm build
         env:
+          # Tell post and note pages to reference `/og/<kind>--<lang>--<slug>.png`,
+          # which goog generates into `dist/og/` right after the build.
+          GENERATE_OG: "true"
           # A repository variable named PUBLIC_BASE_URL holds an optional
           # deployment sub-path. Cloudflare Pages serves the site from the
           # domain root, so leave it empty (or use a full URL for a custom
           # domain). See src/utils/base.ts.
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+
+      - name: Prepare OG output directory
+        run: mkdir -p dist/og
+
+      - name: Generate OG images
+        uses: riceball-tw/goog@v3.1.1
+        with:
+          config: dist/og-images.json
+          template: templates/og.html
+          workers: "4"
+          post_preview: "false"
+
+      - name: Remove build-only OG manifest
+        run: rm -f dist/og-images.json
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

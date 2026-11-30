@@ -2,17 +2,17 @@
 import CategoryNav from "@/components/CategoryNav.astro";
 import Sidenote from "@/components/Sidenote.astro";
 import Mermaid from "@/components/Mermaid.astro";
+import PostHeader from "@/components/PostHeader.astro";
 import Video from "@/components/Video.astro";
 import { languages, type LanguageKey } from "@/i18n/ui";
 import {
   getLangFromUrl,
   getSlugFromId,
-  useTranslatedPath,
   useTranslations,
 } from "@/i18n/utils";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { resolveOgImage } from "@/utils/og";
 import { categoriesByLang, postsByLang } from "@/utils/posts.ts";
-import { slugify } from "@/utils/slug";
 import { render } from "astro:content";
 
 export function getStaticPaths() {
@@ -31,12 +31,14 @@ const { Content } = await render(post);
 const { headline, subHeadline, excerpt, category, publishDate } = post.data;
 
 const lang = getLangFromUrl(Astro.url);
+const slug = getSlugFromId(post.id);
 const categories = categoriesByLang(lang);
 const t = useTranslations(lang);
-const translatePath = useTranslatedPath(lang);
+
+const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
 ---
 
-<BaseLayout title={headline} description={excerpt} type="article">
+<BaseLayout title={headline} description={excerpt} image={ogImage} type="article">
   <main class="px-4 pt-6 pb-12">
     <div class="md:flex md:gap-8">
       <div class="hidden md:block">
@@ -44,13 +46,13 @@ const translatePath = useTranslatedPath(lang);
       </div>
       <div class="md:min-w-0 md:flex-1">
         <article>
-          <header>
-            <p class="label">
-              {publishDate.toISOString().slice(0, 10)} · <a href={`${translatePath(`/posts/categories/${slugify(category)}`)}/`}>{category}</a>
-            </p>
-            <h1 class="mt-2 text-3xl tracking-tight md:text-4xl">{headline}</h1>
-            <p class="mt-3 text-lg text-muted">{subHeadline}</p>
-          </header>
+          <PostHeader
+            headline={headline}
+            subHeadline={subHeadline}
+            category={category}
+            publishDate={publishDate}
+            lang={lang}
+          />
           <div class="prose mt-8">
             <Content components={{ Mermaid, Sidenote, Video }} />
           </div>
