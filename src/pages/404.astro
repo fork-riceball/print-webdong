@@ -1,5 +1,4 @@
 ---
-import { getEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
 	languageTags,
@@ -9,11 +8,9 @@ import {
 } from '@/i18n/ui';
 import { useTranslations } from '@/i18n/utils';
 import { withBase } from '@/utils/base';
+import { getSiteConfig } from '@/utils/siteConfig';
 
-const config = await getEntry('config', 'site');
-if (!config) throw new Error('Missing "site" entry in the config collection.');
-
-const { brand } = config.data;
+const { brand } = await getSiteConfig(defaultLang);
 const t = useTranslations(defaultLang);
 const homeUrl = withBase(`/${defaultLang}/`);
 const postsUrl = withBase(`/${defaultLang}/posts/`);

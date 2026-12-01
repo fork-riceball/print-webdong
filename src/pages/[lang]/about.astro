@@ -2,18 +2,15 @@
 import { languages, type LanguageKey } from '@/i18n/ui';
 import { getLangFromUrl, useTranslatedPath } from '@/i18n/utils';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { getEntry } from 'astro:content';
+import { getSiteConfig } from '@/utils/siteConfig';
 
 export function getStaticPaths() {
 	return Object.keys(languages).map((lang) => ({ params: { lang } }));
 }
 
-const config = await getEntry('config', 'site');
-if (!config) throw new Error('Missing "site" entry in the config collection.');
-
 const lang = getLangFromUrl(Astro.url);
 const translatePath = useTranslatedPath(lang);
-const { brand } = config.data;
+const { brand } = await getSiteConfig(lang);
 
 const copy: Record<LanguageKey, {
 	kicker: string;

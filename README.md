@@ -37,15 +37,15 @@ pnpm run dev        # http://localhost:4321
 
 ### Customization
 
-| What                                   | Where                                  |
-| :------------------------------------- | :------------------------------------- |
-| Site config (brand, nav, social links) | `src/data/config.json`                 |
-| Posts & notes                          | `src/content/post`, `src/content/note` |
-| Translations                           | `src/i18n/ui.ts`                       |
-| Styles & tokens                        | `src/styles/global.css`                |
-| Expressive Code themes                 | `ec.config.mjs`                        |
-| OG image template                      | `templates/og.html`                    |
-| Deployment base path                   | `astro.config.mjs`                     |
+| What                                     | Where                                    |
+| :--------------------------------------- | :--------------------------------------- |
+| Site config (brand, nav, socials)        | `src/content/website/{lang}/config.json` |
+| Posts & notes                            | `src/content/post`, `src/content/note`   |
+| Translations                             | `src/i18n/ui.ts`                         |
+| Styles & tokens                          | `src/styles/global.css`                  |
+| Expressive Code themes                   | `ec.config.mjs`                          |
+| OG image template                        | `templates/og.html`                      |
+| Deployment base path                     | `astro.config.mjs`                       |
 
 ### Writing Content
 
@@ -95,14 +95,14 @@ Every published `post` and `note` gets its own `1200×630` Open Graph image in C
 
 Edit `templates/og.html` (Go `text/template` syntax). Available variables:
 
-| Variable           | Source                                            |
-| :----------------- | :------------------------------------------------ |
-| `{{.headline}}`    | Post or note `headline`                           |
-| `{{.subHeadline}}` | Post `subHeadline` or `excerpt` (empty for notes) |
-| `{{.category}}`    | Post or note `category`                           |
-| `{{.date}}`        | `publishDate` (`YYYY-MM-DD`)                      |
-| `{{.slug}}`        | Entry slug                                        |
-| `{{.site}}`        | `brand.name` from `src/data/config.json`          |
+| Variable           | Source                                                     |
+| :----------------- | :--------------------------------------------------------- |
+| `{{.headline}}`    | Post or note `headline`                                    |
+| `{{.subHeadline}}` | Post `subHeadline` or `excerpt` (empty for notes)          |
+| `{{.category}}`    | Post or note `category`                                    |
+| `{{.date}}`        | `publishDate` (`YYYY-MM-DD`)                               |
+| `{{.slug}}`        | Entry slug                                                 |
+| `{{.site}}`        | `brand.name` from `src/content/website/{lang}/config.json` |
 
 #### Previewing OG Images Locally
 
@@ -132,8 +132,7 @@ pnpm preview
 ├── templates/           # OG image HTML template (goog)
 ├── src/
 │   ├── components/      # Astro components
-│   ├── content/         # posts and notes
-│   ├── data/            # site config (config.json)
+│   ├── content/         # posts, notes, and per-language site config (website/)
 │   ├── i18n/            # translations
 │   ├── layouts/         # page shell
 │   ├── pages/           # routes

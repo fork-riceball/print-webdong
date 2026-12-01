@@ -1,8 +1,8 @@
 ---
-import { getEntry } from "astro:content";
 import { defaultLang, languages, languageTags, type LanguageKey } from "@/i18n/ui";
 import { getLangFromUrl, getPathFromUrl, useTranslatedPath } from "@/i18n/utils";
 import { withBase } from "@/utils/base";
+import { getSiteConfig } from "@/utils/siteConfig";
 import { hasTranslation } from "@/utils/translations";
 
 export type Props = {
@@ -30,14 +30,12 @@ const {
   noindex = false,
 } = Astro.props;
 
-const config = await getEntry("config", "site");
-const defaultSiteName = config?.data.brand.name ?? "Print";
-const defaultSiteDescription = config?.data.brand.description ?? "A minimal Astro site.";
-
-const resolvedSiteName = siteName || defaultSiteName;
-const resolvedSiteDescription = description || siteDescription || defaultSiteDescription;
-
 const lang = getLangFromUrl(Astro.url);
+const { brand } = await getSiteConfig(lang);
+
+const resolvedSiteName = siteName || brand.name;
+const resolvedSiteDescription = description || siteDescription || brand.description;
+
 const path = getPathFromUrl(Astro.url);
 const translatePath = useTranslatedPath(lang);
 

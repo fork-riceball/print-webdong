@@ -1,5 +1,4 @@
 ---
-import { getEntry } from 'astro:content';
 import AutoGrid from '@/components/AutoGrid.astro';
 import PostItem from '@/components/PostItem.astro';
 import { languages } from '@/i18n/ui';
@@ -7,18 +6,15 @@ import { getLangFromUrl, useTranslatedPath, useTranslations } from '@/i18n/utils
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { hiddenPostCount, previewPosts } from '@/utils/postPreview';
 import { postsByCategoryForLang } from '@/utils/posts.ts';
+import { getSiteConfig } from '@/utils/siteConfig';
 import { slugify } from '@/utils/slug';
 
 export function getStaticPaths() {
 	return Object.keys(languages).map((lang) => ({ params: { lang } }));
 }
 
-const config = await getEntry('config', 'site');
-if (!config) throw new Error('Missing "site" entry in the config collection.');
-
-const { brand } = config.data;
-
 const lang = getLangFromUrl(Astro.url);
+const { brand } = await getSiteConfig(lang);
 const postsByCategory = postsByCategoryForLang(lang);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);

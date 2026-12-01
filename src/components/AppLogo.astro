@@ -5,16 +5,18 @@ interface Props {
 }
 
 const { name, href } = Astro.props;
+const chars = Array.from(name);
+const head = chars.slice(0, -1).join('');
+const tail = chars.at(-1) ?? '';
 ---
 
 <a
-	class="hidden items-baseline gap-1.5 text-2xl leading-none font-bold tracking-tight sm:inline-flex"
+	class="hidden max-w-full wrap-anywhere text-2xl leading-[1.1] font-bold tracking-tight sm:inline-block"
 	href={href}
 >
-	{name}
-	<span
+	{head}<span class="whitespace-nowrap">{tail}<span
 		data-test="logo-cursor"
-		class="inline-block h-[0.72em] w-[0.5em] shrink-0 animate-blink bg-accent"
+		class="ml-1.5 inline-block h-[0.72em] w-[0.5em] animate-blink bg-accent"
 		aria-hidden="true"
-	></span>
+	></span></span>
 </a>
