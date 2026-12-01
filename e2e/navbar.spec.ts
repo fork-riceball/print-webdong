@@ -56,3 +56,74 @@ test("hides navigation items flagged for mobile viewports", async ({ page }) => 
     else await expect(link).toBeVisible();
   }
 });
+
+test("navbar adapts to long brand names across viewports without overflowing or overlapping", async ({
+  page,
+}) => {
+  const longNames = [
+    "Antigravity",
+    "Antigravity Print Technical Journal for Distributed Systems and Web Engineering",
+    "SupercalifragilisticexpialidociousJournal",
+  ];
+
+  for (const viewport of [
+    { width: 640, height: 720, orientation: "horizontal" as const },
+    { width: 1280, height: 720, orientation: "vertical" as const },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/en/");
+
+    const sidebar = page.getByTestId("sidebar");
+    const navbar = page.getByTestId("navbar");
+    const nav = navbar.getByRole("navigation");
+    const themeToggle = page.getByTestId("theme-toggle");
+    const main = page.getByRole("main");
+
+    let currentName = brand.name;
+    for (const longName of longNames) {
+      const logo = navbar.getByRole("link", { name: currentName });
+      await logo.evaluate((el, text) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const textNodes: Text[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent?.trim()) textNodes.push(node as Text);
+        }
+        if (textNodes.length >= 2) {
+          textNodes[0].textContent = text.slice(0, -1);
+          for (let i = 1; i < textNodes.length - 1; i++) textNodes[i].textContent = "";
+          textNodes[textNodes.length - 1].textContent = text.slice(-1);
+        } else if (textNodes.length === 1) {
+          textNodes[0].textContent = text;
+        }
+      }, longName);
+      currentName = longName;
+
+      const updatedLogo = navbar.getByRole("link", { name: longName });
+      await expect(updatedLogo).toBeVisible();
+      const sidebarBox = (await sidebar.boundingBox())!;
+      const navbarBox = (await navbar.boundingBox())!;
+      const logoBox = (await updatedLogo.boundingBox())!;
+      const navBox = (await nav.boundingBox())!;
+      const toggleBox = (await themeToggle.boundingBox())!;
+      const mainBox = (await main.boundingBox())!;
+
+      expect(logoBox.x + logoBox.width).toBeLessThanOrEqual(sidebarBox.x + sidebarBox.width + 1);
+      expect(navbarBox.y + navbarBox.height).toBeLessThanOrEqual(
+        sidebarBox.y + sidebarBox.height + 1,
+      );
+
+      if (viewport.orientation === "vertical") {
+        expect(navBox.y).toBeGreaterThanOrEqual(logoBox.y + logoBox.height - 1);
+        expect(mainBox.x).toBeGreaterThanOrEqual(sidebarBox.x + sidebarBox.width - 1);
+      } else {
+        expect(navbarBox.x + navbarBox.width).toBeLessThanOrEqual(toggleBox.x + 1);
+        expect(mainBox.y).toBeGreaterThanOrEqual(sidebarBox.y + sidebarBox.height - 1);
+      }
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  }
+});
