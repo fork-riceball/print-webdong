@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import AppFooter from "@/components/AppFooter.astro";
 
 type Props = {
-  copyright: string;
+  copyright: string | { text: string; url?: string };
   socials: { name: string; url: string }[];
   linksLabel: string;
 };
@@ -64,6 +64,28 @@ describe("AppFooter", () => {
       linksLabel: "connect:",
     });
 
+    expect(html).not.toContain("<a ");
+  });
+
+  it("renders copyright as a link when url is provided", async () => {
+    const html = await renderFooter({
+      copyright: { text: "© 2026 Print", url: "https://example.com" },
+      socials: [],
+      linksLabel: "connect:",
+    });
+
+    expect(html).toContain('href="https://example.com"');
+    expect(html).toContain(">© 2026 Print</a>");
+  });
+
+  it("renders copyright as plain text when object has no url", async () => {
+    const html = await renderFooter({
+      copyright: { text: "© 2026 Print" },
+      socials: [],
+      linksLabel: "connect:",
+    });
+
+    expect(html).toContain("<span>© 2026 Print</span>");
     expect(html).not.toContain("<a ");
   });
 });

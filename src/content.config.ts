@@ -54,7 +54,13 @@ const website = defineCollection({
     brand: z.object({
       name: z.string(),
       description: z.string(),
-      copyright: z.string(),
+      copyright: z.union([
+        z.string(),
+        z.object({
+          text: z.string(),
+          url: z.string().optional(),
+        }),
+      ]),
       socials: z.array(socialSchema),
     }),
     navigation: z.array(navigationItemSchema),
