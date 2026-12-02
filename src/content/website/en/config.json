@@ -2,7 +2,10 @@
   "brand": {
     "name": "Print",
     "description": "A minimal, TUI-inspired blog theme powered by Astro v7",
-    "copyright": "© 2026 Print",
+    "copyright": {
+      "text": "MIT License",
+      "url": "https://github.com/riceball-tw/print/blob/main/LICENSE"
+    },
     "socials": [
       {
         "name": "GitHub",

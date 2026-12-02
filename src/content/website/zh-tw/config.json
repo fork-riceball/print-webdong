@@ -2,7 +2,10 @@
   "brand": {
     "name": "Print",
     "description": "一個極簡、受 TUI 啟發、基於 Astro v7 的部落格主題",
-    "copyright": "© 2026 Print",
+    "copyright": {
+      "text": "MIT License",
+      "url": "https://github.com/riceball-tw/print/blob/main/LICENSE"
+    },
     "socials": [
       {
         "name": "GitHub",
