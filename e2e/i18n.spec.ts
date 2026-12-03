@@ -1,11 +1,22 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { languageShortNames, languages } from "../src/i18n/ui";
+import { defaultLang, languageShortNames, languages } from "../src/i18n/ui";
+
+// Derive the expected brand name from the same site config the page renders
+// from, so rebranding never breaks these assertions.
+const zhCnConfig = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../src/content/website/zh-cn/config.json", import.meta.url)),
+    "utf8",
+  ),
+) as { brand: { name: string } };
 
 test("the root path redirects to the default language", async ({ page }) => {
   await page.goto("/");
 
-  await page.waitForURL(/\/en\/$/);
-  await expect(page).toHaveURL(/\/en\/$/);
+  await page.waitForURL(new RegExp(`/${defaultLang}/$`));
+  await expect(page).toHaveURL(new RegExp(`/${defaultLang}/$`));
 });
 
 test("each language renders with its own lang attribute", async ({ page }) => {
@@ -34,7 +45,7 @@ test("navigation and page copy are translated per language", async ({ page }) =>
     "href",
     "/zh-cn/posts",
   );
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Print");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(zhCnConfig.brand.name);
   await expect(page.getByText("按分类浏览文章")).toBeAttached();
 });
 

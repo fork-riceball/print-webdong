@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { defaultLang } from "@/i18n/ui";
 import {
   getLangFromId,
   getLangFromUrl,
@@ -47,8 +48,8 @@ describe("getLangFromUrl", () => {
   });
 
   it("falls back to the default language for missing or unsupported segments", () => {
-    expect(getLangFromUrl(url("/fr/posts/"))).toBe("en");
-    expect(getLangFromUrl(url("/"))).toBe("en");
+    expect(getLangFromUrl(url("/fr/posts/"))).toBe(defaultLang);
+    expect(getLangFromUrl(url("/"))).toBe(defaultLang);
   });
 });
 

@@ -1,14 +1,25 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { defaultLang } from "../src/i18n/ui";
 
 // The sub-path the site is deployed to, mirroring a GitHub Pages project site.
 const BASE = "/print";
+
+// Derive the expected brand name from the site config the page renders from.
+const enConfig = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../src/content/website/en/config.json", import.meta.url)),
+    "utf8",
+  ),
+) as { brand: { name: string } };
 
 test("the site renders from its deployment sub-path", async ({ page }) => {
   const response = await page.goto(`${BASE}/en/`);
 
   expect(response?.status()).toBe(200);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Print");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(enConfig.brand.name);
 });
 
 test("every internal link and the language detection account for the sub-path", async ({
@@ -41,8 +52,8 @@ test("assets are served from the deployment sub-path", async ({ page }) => {
 test("the bare sub-path redirects to the default language under it", async ({ page }) => {
   await page.goto(`${BASE}/`);
 
-  await page.waitForURL(new RegExp(`${BASE}/en/$`));
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Print");
+  await page.waitForURL(new RegExp(`${BASE}/${defaultLang}/$`));
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("following an internal link keeps the visitor inside the sub-path", async ({ page }) => {
