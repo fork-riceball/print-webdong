@@ -39,9 +39,10 @@ test("home page renders through the base layout", async ({ page }) => {
 });
 
 test("category lists expand into several columns on a wide screen", async ({ page }) => {
-  // Two 600px columns plus the 32px gap and page padding need ~1256px, so use a
-  // viewport comfortably wider than that.
-  await page.setViewportSize({ width: 1400, height: 900 });
+  // Two 600px columns, the 32px gap and page padding need ~1256px of content,
+  // and the sidebar can take another 240px, so use a viewport comfortably
+  // wider than ~1504px.
+  await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/en/");
 
   const positions = await headingPositions(page);
