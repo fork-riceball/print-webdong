@@ -1,4 +1,16 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+
+// Derive expectations from the same site config the page renders from, so
+// rebranding the site never breaks this test.
+const config = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../src/content/website/en/config.json", import.meta.url)),
+    "utf8",
+  ),
+) as { brand: { name: string; description: string } };
+const { brand } = config;
 
 const categoryHeadings = (page: Page) => page.getByRole("main").getByRole("heading", { level: 3 });
 
@@ -13,7 +25,7 @@ const headingPositions = (page: Page) =>
 test("home page renders through the base layout", async ({ page }) => {
   await page.goto("/en/");
 
-  await expect(page).toHaveTitle("Print");
+  await expect(page).toHaveTitle(brand.name);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     "content",
@@ -21,9 +33,9 @@ test("home page renders through the base layout", async ({ page }) => {
   );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    "A minimal, TUI-inspired blog theme powered by Astro v7",
+    brand.description,
   );
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Print");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(brand.name);
 });
 
 test("category lists expand into several columns on a wide screen", async ({ page }) => {

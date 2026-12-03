@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, it } from "vitest";
 import HeadSeo, { type Props } from "@/components/HeadSeo.astro";
+import enSiteConfig from "@/content/website/en/config.json";
 
 const renderHeadSeo = async (props: Props, url = "http://localhost:4321/en/posts/") => {
   const container = await AstroContainer.create();
@@ -38,10 +39,10 @@ describe("HeadSeo", () => {
     const html = await renderHeadSeo({
       title: "About",
     });
-    expect(html).toContain("<title>About · Print</title>");
-    expect(html).toContain('<meta property="og:site_name" content="Print"');
+    expect(html).toContain(`<title>About · ${enSiteConfig.brand.name}</title>`);
+    expect(html).toContain(`<meta property="og:site_name" content="${enSiteConfig.brand.name}"`);
     // Description should fall back to the site config value, not be empty
-    expect(html).toMatch(/<meta name="description" content=".+"/);
+    expect(html).toContain(`<meta name="description" content="${enSiteConfig.brand.description}"`);
   });
 
   it("renders mobile-optimized viewport and theme colors", async () => {
