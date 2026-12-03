@@ -1,12 +1,16 @@
 {
   "brand": {
-    "name": "Print",
-    "description": "A minimal, TUI-inspired blog theme powered by Astro v7",
+    "name": "Webdong",
+    "description": "Webdong is a web development blog that has been running since 2022, sharing knowledge on full-stack web development, JavaScript, TypeScript, Go, software architecture, security and AI. Through hands-on experience, technical research and plain-language explanations, it documents the learning journey and explores the many possibilities of software development.",
     "copyright": {
-      "text": "MIT License",
+      "text": "Content: CC BY-NC 4.0 · Theme: Letter (MIT)",
       "url": "https://github.com/riceball-tw/print/blob/main/LICENSE"
     },
     "socials": [
+      {
+        "name": "Threads",
+        "url": "https://www.threads.net/@webdong.dev"
+      },
       {
         "name": "GitHub",
         "url": "https://github.com/riceball-tw/print"
