@@ -12,9 +12,13 @@ const config = JSON.parse(
     "utf8",
   ),
 ) as {
-  brand: { copyright: string; socials: { name: string; url: string }[] };
+  brand: {
+    copyright: string | { text: string; url?: string };
+    socials: { name: string; url: string }[];
+  };
 };
 const { copyright, socials } = config.brand;
+const copyrightText = typeof copyright === "string" ? copyright : copyright.text;
 
 const t = useTranslations("en");
 
@@ -23,7 +27,7 @@ test("the footer shows the copyright and social links", async ({ page }) => {
 
   const footer = page.getByTestId("footer");
   await expect(footer).toBeVisible();
-  await expect(footer).toContainText(copyright);
+  await expect(footer).toContainText(copyrightText);
   await expect(footer).toContainText(t("footer.links"));
 
   const links = footer.getByRole("link");
@@ -38,6 +42,6 @@ test("every page shows the footer", async ({ page }) => {
 
     const footer = page.getByTestId("footer");
     await expect(footer).toBeVisible();
-    await expect(footer).toContainText(copyright);
+    await expect(footer).toContainText(copyrightText);
   }
 });
