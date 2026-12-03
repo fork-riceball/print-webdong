@@ -80,6 +80,12 @@ const copy = Object.fromEntries(
 	const prefix = base === '/' ? '' : base.replace(/\/+$/, '');
 	const segments = location.pathname.slice(prefix.length).split('/').filter(Boolean);
 	const lang = typeof segments[0] === 'string' && segments[0] in copy ? segments[0] : null;
+
+	// The missing URL is language-independent, so stamp it even when the path
+	// carries no language prefix and the rest of the copy stays at its default.
+	const pathEl = document.querySelector('[data-404="path"]');
+	if (pathEl) pathEl.textContent = location.pathname;
+
 	if (lang && Object.hasOwn(languageTags, lang)) {
 		const strings = copy[lang];
 		for (const el of document.querySelectorAll('[data-404]')) {
