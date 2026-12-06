@@ -12,6 +12,7 @@ import {
 } from '@/i18n/utils';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { noteCategoriesByLang, notesByLang } from '@/utils/notes';
+import { buildExcerpt } from '@/utils/excerpt';
 import { resolveOgImage } from '@/utils/og';
 import { render } from 'astro:content';
 
@@ -26,7 +27,7 @@ export function getStaticPaths() {
 
 const { note } = Astro.props;
 const { Content } = await render(note);
-const { headline, category } = note.data;
+const { headline, category, publishDate } = note.data;
 
 const lang = getLangFromUrl(Astro.url);
 const slug = getSlugFromId(note.id);
@@ -35,9 +36,16 @@ const categories = noteCategoriesByLang(lang);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 const ogImage = resolveOgImage({ kind: 'notes', lang, slug, alt: headline });
+const description = buildExcerpt(note.body, headline);
 ---
 
-<BaseLayout title={headline} description={headline} image={ogImage} type="article">
+<BaseLayout
+	title={headline}
+	description={description}
+	image={ogImage}
+	type="article"
+	publishedTime={publishDate}
+>
 	<main class="px-4 pt-6 pb-12">
 		<div class="md:flex md:gap-8">
 			<CategoryNav categories={categories} lang={lang} active={category} basePath="/notes/categories" />

@@ -27,7 +27,10 @@ const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 ---
 
-<BaseLayout title={`${category} · ${t('notes.title')}`} description={t('notes.description')}>
+<BaseLayout
+	title={`${category} · ${t('notes.title')}`}
+	description={t('notes.categoryDescription', { category, count: notes.length })}
+>
 	<main class="px-4 pt-6 pb-12">
 		<div class="md:flex md:gap-8">
 			<CategoryNav categories={categories} lang={lang} active={category} basePath="/notes/categories" />

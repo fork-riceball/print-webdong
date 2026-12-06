@@ -28,7 +28,7 @@ export function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
-const { headline, subHeadline, excerpt, category, publishDate } = post.data;
+const { headline, subHeadline, excerpt, category, publishDate, lastModifiedDate } = post.data;
 
 const lang = getLangFromUrl(Astro.url);
 const slug = getSlugFromId(post.id);
@@ -38,7 +38,14 @@ const t = useTranslations(lang);
 const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
 ---
 
-<BaseLayout title={headline} description={excerpt} image={ogImage} type="article">
+<BaseLayout
+  title={headline}
+  description={excerpt}
+  image={ogImage}
+  type="article"
+  publishedTime={publishDate}
+  modifiedTime={lastModifiedDate}
+>
   <main class="px-4 pt-6 pb-12">
     <div class="md:flex md:gap-8">
       <div class="hidden md:block">
