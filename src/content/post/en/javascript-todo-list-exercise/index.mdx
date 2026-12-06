@@ -116,7 +116,7 @@ renderTask(tasks);
 
 <Sidenote type="warning">
   Be aware that using `innerHTML` to directly render user input can lead to
-  [XSS](https://www.webdong.dev/post/xss-for-web-developer/) issues. It's best to use methods like `appendChild` to
+  [XSS](/en/posts/xss-for-web-developer/) issues. It's best to use methods like `appendChild` to
   [create elements before injecting them into the DOM
   ](https://github.com/riceball-tw/in-memory-todo/blob/7028998945c77e57ea36145a0c9f73c7c25a8c0f/frontend/script.js#L112).
   Directly rendering user-provided strings as HTML poses a security risk.

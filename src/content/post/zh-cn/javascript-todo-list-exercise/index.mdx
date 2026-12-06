@@ -112,7 +112,7 @@ renderTask(tasks);
 </Sidenote>
 
 <Sidenote type="warning">
-  留意以上使用到 `innerHTML` 直接渲染用户输入内容将可能造成 [XSS](https://www.webdong.dev/post/xss-for-web-developer/)
+  留意以上使用到 `innerHTML` 直接渲染用户输入内容将可能造成 [XSS](/zh-cn/posts/xss-for-web-developer/)
   问题，最好使用 `appendChild` 等方式[创建好元素再注入 DOM
   中](https://github.com/riceball-tw/in-memory-todo/blob/7028998945c77e57ea36145a0c9f73c7c25a8c0f/frontend/script.js#L112)，直接无条件渲染用户提供的字符串为
   HTML 是个风险隐患

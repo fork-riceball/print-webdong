@@ -13,7 +13,7 @@ export const languages = {
   "zh-tw": "繁體中文",
 } as const;
 
-export const defaultLang = "en" satisfies keyof typeof languages;
+export const defaultLang = "zh-tw" satisfies keyof typeof languages;
 
 // IETF BCP 47 language tags, used for the <html lang> attribute.
 // https://www.w3.org/International/questions/qa-choosing-language-tags

@@ -21,8 +21,8 @@ I recently watched [The Only Accessibility Video You Will Ever Need](https://www
 
 Web accessibility follows the same principle as accessibility in physical spaces: an accessible website accommodates people with different physical abilities and usage environments. For example, people with visual impairments or those using a keyboard may need appropriate visual treatments or additional accessibility information to ensure they can understand and interact with the site. I have explored some related topics before:
 
-- [Why Does Pressing Tab in the Browser Show a Blue Outline? - Focus Indicators](https://www.webdong.dev/en/shortpost/focus-indicator/#focus-indicator)
-- [Curious What Websites Look Like to People with Different Types of Color Blindness?](https://www.webdong.dev/en/shortpost/color-blind-website-preview/#color-blind-website-preview)
+- [Why Does Pressing Tab in the Browser Show a Blue Outline? - Focus Indicators](/en/notes/focus-indicator/#focus-indicator)
+- [Curious What Websites Look Like to People with Different Types of Color Blindness?](/en/notes/color-blind-website-preview/#color-blind-website-preview)
 
 Does that make web accessibility a set of special accommodations for a small minority of users? Not entirely.
 
@@ -60,13 +60,13 @@ For example, we often do not need to display all the available information at on
 
 The problem is that “more” is vague. Crawlers—bots that visit websites—do not know what “more” means. People using screen readers do not know what “more” means. Poor UI can leave other users equally confused. Relying on context to explain an action can easily cause confusion and misunderstanding. So instead of simply asking users to “Read more” or whether they are “Sure,” **clearly explain what an action will do. This is a fundamental way to improve both usability and accessibility**.
 
-Another potential issue is neglecting to provide or write [alternative text with the `alt` attribute](https://www.webdong.dev/post/all-you-need-to-know-about-optimal-images/#%E6%92%B0%E5%AF%AB%E6%9B%BF%E4%BB%A3%E6%8F%8F%E8%BF%B0-alt-%E5%B1%AC%E6%80%A7) for images, or captions for videos. Setting videos aside for now, since they are less common, the “[Google Search Central recommendations](https://developers.google.com/search/docs/appearance/google-images?hl=zh-tw#descriptive-alt-text)” for image `alt` text are practical and clear!
+Another potential issue is neglecting to provide or write [alternative text with the `alt` attribute](/en/posts/all-you-need-to-know-about-optimal-images/#%E6%92%B0%E5%AF%AB%E6%9B%BF%E4%BB%A3%E6%8F%8F%E8%BF%B0-alt-%E5%B1%AC%E6%80%A7) for images, or captions for videos. Setting videos aside for now, since they are less common, the “[Google Search Central recommendations](https://developers.google.com/search/docs/appearance/google-images?hl=zh-tw#descriptive-alt-text)” for image `alt` text are practical and clear!
 
 ### Color Contrast
 
 > Strict pass/fail judgments based on color contrast are not useful as guidance and do not necessarily address the needs of individual users. In fact, when it comes to contrast, different users have conflicting needs—what benefits some may harm others. This even applies to font size. - [APCA in a Nutshell](https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell#failing-passfail)
 
-I previously explored [what websites look like to people with different types of color blindness](https://www.webdong.dev/shortpost/color-blind-website-preview/#color-blind-website-preview). Third-party websites such as [Colorblind Web Page Filter](https://www.toptal.com/designers/colorfilter) can simulate how a page appears to people with visual impairments.
+I previously explored [what websites look like to people with different types of color blindness](/en/notes/color-blind-website-preview/#color-blind-website-preview). Third-party websites such as [Colorblind Web Page Filter](https://www.toptal.com/designers/colorfilter) can simulate how a page appears to people with visual impairments.
 
 Chrome's [built-in color picker](https://developer.chrome.com/docs/devtools/accessibility/contrast?hl=zh-tw) also includes color accessibility checks, assigning AA or AAA ratings based on an element's size and color contrast. These are different levels of accessibility requirements defined by the <abbr title="Web Content Accessibility Guidelines">WCAG</abbr>, allowing website developers to choose an appropriate level for their needs and improve usability.
 
@@ -79,7 +79,7 @@ APCA may eventually become the official color contrast standard in WCAG3. In the
 
 ### Focus Indicators
 
-See my earlier article: [Why Does Pressing Tab in the Browser Show a Blue Outline?](https://www.webdong.dev/shortpost/focus-indicator/#focus-indicator)
+See my earlier article: [Why Does Pressing Tab in the Browser Show a Blue Outline?](/en/notes/focus-indicator/#focus-indicator)
 
 ### aria-label
 
@@ -149,7 +149,7 @@ When the content of this `<div>` is updated after form submission, assistive tec
 
 ### tabindex
 
-Keyboard users typically press `Tab` to move focus between elements on a page. Many elements, such as `<a>`, `<button>`, and `<input>`, are focusable by default without any additional attributes. Browsers also typically apply a default focus indicator to the focused element, which explains [why pressing Tab in the browser shows a blue outline](https://www.webdong.dev/en/shortpost/focus-indicator/#focus-indicator).
+Keyboard users typically press `Tab` to move focus between elements on a page. Many elements, such as `<a>`, `<button>`, and `<input>`, are focusable by default without any additional attributes. Browsers also typically apply a default focus indicator to the focused element, which explains [why pressing Tab in the browser shows a blue outline](/en/notes/focus-indicator/#focus-indicator).
 
 `tabindex` lets you control **whether an element can receive focus** and **its position in the focus order**.
 
@@ -174,11 +174,11 @@ Keyboard users typically press `Tab` to move focus between elements on a page. M
 
 Frontend development involves many considerations around SEO, usability, and best practices. To understand how users or crawlers interpret your pages, try Google's auditing tool: [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview?hl=zh-tw).
 
-In addition to the version built into Chrome, you can run audits through [PageSpeed Insights](https://pagespeed.web.dev/). If you want to integrate audits into your project's CI pipeline, see my earlier article: [Automating Website Performance Audits with Lighthouse CI](https://www.webdong.dev/post/check-website-performance-with-lighthouse-ci/)
+In addition to the version built into Chrome, you can run audits through [PageSpeed Insights](https://pagespeed.web.dev/). If you want to integrate audits into your project's CI pipeline, see my earlier article: [Automating Website Performance Audits with Lighthouse CI](/en/posts/check-website-performance-with-lighthouse-ci/)
 
 ## Further Reading
 
-- [Do Not Tell Users to “Read More” - WebDong](https://www.webdong.dev/en/shortpost/readmore-is-bad/#readmore-is-bad).
+- [Do Not Tell Users to “Read More” - WebDong](/en/notes/readmore-is-bad/#readmore-is-bad).
 - [Building Products for Everyone: What Is Accessibility? - A11y Village](https://medium.com/a11yvillage/%E7%82%BA%E6%89%80%E6%9C%89%E4%BA%BA%E6%89%93%E9%80%A0%E7%94%A2%E5%93%81-%E7%84%A1%E9%9A%9C%E7%A4%99accessibility%E6%98%AF%E4%BB%80%E9%BA%BC-fb852ac32d42)
 - [Customizing the Accessibility Tree Starts with Understanding ARIA (Part 1) - A11y Village](https://medium.com/a11yvillage/%E5%AE%A2%E8%A3%BD-accessibility-tree-%E5%BE%9E%E8%AA%8D%E8%AD%98-aria-%E9%96%8B%E5%A7%8B-8d92fded7a8)
 - [Learn Accessibility - web.dev](https://web.dev/learn/accessibility)

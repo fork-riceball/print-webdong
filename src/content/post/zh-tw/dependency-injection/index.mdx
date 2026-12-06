@@ -12,7 +12,7 @@ publishDate: 2026-02-04
 
 ## 前言
 
-通常有些規模的專案會透過架構分層的方式來管理，而近期在研究如何更好的透過「依賴注入」替換模塊並實現更乾淨的測試。架構分層的概念可以參考之前寫過的：[Express.js 入門建構 MVC 範例](/zh-tw/post/express-mvc/)。
+通常有些規模的專案會透過架構分層的方式來管理，而近期在研究如何更好的透過「依賴注入」替換模塊並實現更乾淨的測試。架構分層的概念可以參考之前寫過的：[Express.js 入門建構 MVC 範例](/zh-tw/posts/express-mvc/)。
 
 ## 問題：高階模組依賴低階模組
 
@@ -116,7 +116,7 @@ flowchart LR
 定義介面讓高階模組（Controller）依賴抽象，使 Controller 不在乎 Service 如何實作，也能根據抽象更靈活的替換測試用的 Mock Service：
 
 <Sidenote type="info">
-在 Go 當中透過 interface 創造多型特性抽象，可以參考：[學習 Go interface 實作多型](/zh-tw/post/go-interface/)
+在 Go 當中透過 interface 創造多型特性抽象，可以參考：[學習 Go interface 實作多型](/zh-tw/posts/go-interface/)
 </Sidenote>
 
 ```go

@@ -174,7 +174,7 @@ app.delete("/api/todos/:id", (req, res) => {
 
 ### 三、檢查
 
-熱門的 API 檢測工具有：[Postman](https://www.postman.com/)、[Hoppscotch](https://hoppscotch.io/)、[Insomnia](https://insomnia.rest/)，可以選一套順手的進行檢測，我偏好 Hoppscotch 並且之前也有寫過相關推薦文章：[從圖片學習使用 Hoppscotch 來打出 API](https://www.webdong.dev/post/learn-hoppscotch/)。可以創建一個群組將這次專案相關的 API 都儲存起來方便管理。
+熱門的 API 檢測工具有：[Postman](https://www.postman.com/)、[Hoppscotch](https://hoppscotch.io/)、[Insomnia](https://insomnia.rest/)，可以選一套順手的進行檢測，我偏好 Hoppscotch 並且之前也有寫過相關推薦文章：[從圖片學習使用 Hoppscotch 來打出 API](/zh-tw/posts/learn-hoppscotch/)。可以創建一個群組將這次專案相關的 API 都儲存起來方便管理。
 
 ![Hoppscotch API 群組](https://bucket-webdong.webdong.dev/post/expressjs-basic-crud-todolist/hoppscotch-apis.webp)
 
@@ -184,7 +184,7 @@ app.delete("/api/todos/:id", (req, res) => {
 Access to fetch at 'http://localhost:3000/api/todos' from origin 'http://127.0.0.1:5500' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.
 ```
 
-如在前端專案遇到以上 CORS 錯誤訊息可以參考我寫過的另一篇文章：[寫給網頁開發者的 CORS 理解](https://www.webdong.dev/post/cors-for-web-developer/)。
+如在前端專案遇到以上 CORS 錯誤訊息可以參考我寫過的另一篇文章：[寫給網頁開發者的 CORS 理解](/zh-tw/posts/cors-for-web-developer/)。
 
 如字面意思來說可以透過替伺服器回應設置允許的 `Access-Control-Allow-Origin` 來准許不同通訊埠的網站也能使用該 API，這裡我依靠設置 Express.js 一款 Middleware：[cors](https://www.npmjs.com/package/cors)來解決。
 
@@ -212,7 +212,7 @@ Nodemon 用來在開發 Node.js 應用程式時自動監測檔案變更並重新
 
 ## 總結
 
-這次實作專案：[in-memory-todo](https://github.com/riceball-tw/in-memory-todo) 的檔案有放上 GitHub，後續額外實作了前端的部分。如果對前端感興趣可以參考我的另一篇文章：[JavaScript 五個步驟製作代辦事項](https://www.webdong.dev/post/javascript-todo-list-exercise/) 基本就是在此基礎上接上後端的資料，並更動迴避了一些 [XSS](https://www.webdong.dev/post/xss-for-web-developer/) 的隱患。
+這次實作專案：[in-memory-todo](https://github.com/riceball-tw/in-memory-todo) 的檔案有放上 GitHub，後續額外實作了前端的部分。如果對前端感興趣可以參考我的另一篇文章：[JavaScript 五個步驟製作代辦事項](/zh-tw/posts/javascript-todo-list-exercise/) 基本就是在此基礎上接上後端的資料，並更動迴避了一些 [XSS](/zh-tw/posts/xss-for-web-developer/) 的隱患。
 
 ## 延伸閱讀
 

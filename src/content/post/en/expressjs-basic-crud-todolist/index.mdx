@@ -174,7 +174,7 @@ app.delete("/api/todos/:id", (req, res) => {
 
 ### 3. Check
 
-Popular API testing tools include: [Postman](https://www.postman.com/), [Hoppscotch](https://hoppscotch.io/), and [Insomnia](https://insomnia.rest/). You can choose one that you find convenient for testing. I prefer Hoppscotch and have previously written a related recommendation article: [Learn Hoppscotch](https://www.webdong.dev/post/learn-hoppscotch/). You can create a group to save all the APIs related to this project for easier management.
+Popular API testing tools include: [Postman](https://www.postman.com/), [Hoppscotch](https://hoppscotch.io/), and [Insomnia](https://insomnia.rest/). You can choose one that you find convenient for testing. I prefer Hoppscotch and have previously written a related recommendation article: [Learn Hoppscotch](/en/posts/learn-hoppscotch/). You can create a group to save all the APIs related to this project for easier management.
 
 ![Hoppscotch API Group](https://bucket-webdong.webdong.dev/post/expressjs-basic-crud-todolist/hoppscotch-apis.webp)
 
@@ -184,7 +184,7 @@ Popular API testing tools include: [Postman](https://www.postman.com/), [Hoppsco
 Access to fetch at `http://localhost:3000/api/todos' from origin 'http://127.0.0.1:5500' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.
 ```
 
-If you encounter the above CORS error message in your frontend project, you can refer to another article I wrote: [CORS for Web Developer](https://www.webdong.dev/post/cors-for-web-developer/).
+If you encounter the above CORS error message in your frontend project, you can refer to another article I wrote: [CORS for Web Developer](/en/posts/cors-for-web-developer/).
 
 Literally, you can allow websites from different ports to use the API by setting the server response to include the allowed `Access-Control-Allow-Origin`. Here, I rely on setting up Express.js middleware: [cors](https://www.npmjs.com/package/cors) to solve this.
 
@@ -212,7 +212,7 @@ Nodemon is used to automatically monitor file changes and restart the server whi
 
 ## Summary
 
-The project implemented this time: [in-memory-todo](https://github.com/riceball-tw/in-memory-todo) files are available on GitHub, and I have additionally implemented the frontend part. If you are interested in the frontend, you can refer to another article of mine: [Creating a Todo List in Five Steps with JavaScript](https://www.webdong.dev/post/javascript-todo-list-exercise/), which is basically built on this foundation by connecting to the backend data and avoiding some [XSS](https://www.webdong.dev/post/xss-for-web-developer/) vulnerabilities.
+The project implemented this time: [in-memory-todo](https://github.com/riceball-tw/in-memory-todo) files are available on GitHub, and I have additionally implemented the frontend part. If you are interested in the frontend, you can refer to another article of mine: [Creating a Todo List in Five Steps with JavaScript](/en/posts/javascript-todo-list-exercise/), which is basically built on this foundation by connecting to the backend data and avoiding some [XSS](/en/posts/xss-for-web-developer/) vulnerabilities.
 
 ## Further Reading
 

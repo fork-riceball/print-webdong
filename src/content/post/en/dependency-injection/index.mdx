@@ -12,7 +12,7 @@ publishDate: 2026-02-04
 
 ## Introduction
 
-Typically, projects of certain scale manage through architectural layering, and recently I studied how to better replace modules via "dependency injection" for cleaner testing. The concept of architectural layering can refer to a previous article: [Building Express.js project by Utilizing MVC Pattern](/en/post/express-mvc/) 
+Typically, projects of certain scale manage through architectural layering, and recently I studied how to better replace modules via "dependency injection" for cleaner testing. The concept of architectural layering can refer to a previous article: [Building Express.js project by Utilizing MVC Pattern](/en/posts/express-mvc/) 
 
 ## Problem: High-level Modules Depend on Low-level Modules
 
@@ -116,7 +116,7 @@ flowchart LR
 By defining interfaces, high-level modules (Controller) depend on abstractions, making the Controller indifferent to how the Service is implemented and allowing for more flexible replacement with mock services based on abstractions:
 
 <Sidenote type="info">
-In Go, polymorphism through interfaces can be created; refer to: [Learning Go Interface for Polymorphism](/en/post/go-interface/).
+In Go, polymorphism through interfaces can be created; refer to: [Learning Go Interface for Polymorphism](/en/posts/go-interface/).
 </Sidenote>
 
 ```go

@@ -1,12 +1,16 @@
 {
   "brand": {
-    "name": "Print",
-    "description": "一个极简、受 TUI 启发、基于 Astro v7 的博客主题",
+    "name": "网页东东",
+    "description": "网页东东是自 2022 年持续经营至今的网页开发技术博客，专注分享网页全栈开发、JavaScript、TypeScript、Go、软件架构、网络安全及 AI 等技术知识，通过实际开发经验、技术研究与通俗解说，记录学习历程并探索软件开发的各种可能。",
     "copyright": {
-      "text": "MIT License",
+      "text": "内容：CC BY-NC 4.0 · 主题：Letter (MIT)",
       "url": "https://github.com/riceball-tw/print/blob/main/LICENSE"
     },
     "socials": [
+      {
+        "name": "Threads",
+        "url": "https://www.threads.net/@webdong.dev"
+      },
       {
         "name": "GitHub",
         "url": "https://github.com/riceball-tw/print"

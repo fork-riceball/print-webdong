@@ -176,7 +176,7 @@ app.delete("/api/todos/:id", (req, res) => {
 
 ### 三、检查
 
-热门的 API 检测工具有：[Postman](https://www.postman.com/)、[Hoppscotch](https://hoppscotch.io/)、[Insomnia](https://insomnia.rest/)，可以选一套顺手的进行检测，我偏好 Hoppscotch 并且之前也有写过相关推荐文章：[从图片学习使用 Hoppscotch 来打出 API](https://www.webdong.dev/post/learn-hoppscotch/)。可以创建一个群组将这次项目相关的 API 都储存起来方便管理。
+热门的 API 检测工具有：[Postman](https://www.postman.com/)、[Hoppscotch](https://hoppscotch.io/)、[Insomnia](https://insomnia.rest/)，可以选一套顺手的进行检测，我偏好 Hoppscotch 并且之前也有写过相关推荐文章：[从图片学习使用 Hoppscotch 来打出 API](/zh-cn/posts/learn-hoppscotch/)。可以创建一个群组将这次项目相关的 API 都储存起来方便管理。
 
 ![Hoppscotch API 群組](https://bucket-webdong.webdong.dev/post/expressjs-basic-crud-todolist/hoppscotch-apis.webp)
 
@@ -186,7 +186,7 @@ app.delete("/api/todos/:id", (req, res) => {
 Access to fetch at 'http://localhost:3000/api/todos' from origin 'http://127.0.0.1:5500' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.
 ```
 
-如在前端项目遇到以上 CORS 错误信息可以参考我写过的另一篇文章：[写给网页开发者的 CORS 理解](https://www.webdong.dev/post/cors-for-web-developer/)。
+如在前端项目遇到以上 CORS 错误信息可以参考我写过的另一篇文章：[写给网页开发者的 CORS 理解](/zh-cn/posts/cors-for-web-developer/)。
 
 如字面意思来说可以通过替服务器回应设置允许的 `Access-Control-Allow-Origin` 来允许不同通讯埠的网站也能使用该 API，这里我依靠设置 Express.js 一款 Middleware：[cors](https://www.npmjs.com/package/cors) 来解决。
 
@@ -214,7 +214,7 @@ Nodemon 用来在开发 Node.js 应用程序时自动监测文件变更并重新
 
 ## 总结
 
-这次实现项目：[in-memory-todo](https://github.com/riceball-tw/in-memory-todo) 的文件有放上 GitHub，后续额外实现了前端的部分。如果对前端感兴趣可以参考我的另一篇文章：[JavaScript 五个步骤制作代办事项](https://www.webdong.dev/post/javascript-todo-list-exercise/) 基本就是在此基础上接上后端的数据，并更动规避了一些 [XSS](https://www.webdong.dev/post/xss-for-web-developer/) 的隐患。
+这次实现项目：[in-memory-todo](https://github.com/riceball-tw/in-memory-todo) 的文件有放上 GitHub，后续额外实现了前端的部分。如果对前端感兴趣可以参考我的另一篇文章：[JavaScript 五个步骤制作代办事项](/zh-cn/posts/javascript-todo-list-exercise/) 基本就是在此基础上接上后端的数据，并更动规避了一些 [XSS](/zh-cn/posts/xss-for-web-developer/) 的隐患。
 
 ## 延伸阅读
 

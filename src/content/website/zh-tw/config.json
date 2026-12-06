@@ -1,12 +1,16 @@
 {
   "brand": {
-    "name": "Print",
-    "description": "一個極簡、受 TUI 啟發、基於 Astro v7 的部落格主題",
+    "name": "網頁東東",
+    "description": "網頁東東是從 2022 年持續經營至今的網頁開發技術部落格，專注分享網頁全端開發、JavaScript、TypeScript、Go、軟體架構、網路安全及 AI 等技術知識，透過實際開發經驗、技術研究與白話解說，記錄學習歷程並探索軟體開發的各種可能。",
     "copyright": {
-      "text": "MIT License",
+      "text": "內容：CC BY-NC 4.0 · 佈景：Letter (MIT)",
       "url": "https://github.com/riceball-tw/print/blob/main/LICENSE"
     },
     "socials": [
+      {
+        "name": "Threads",
+        "url": "https://www.threads.net/@webdong.dev"
+      },
       {
         "name": "GitHub",
         "url": "https://github.com/riceball-tw/print"
