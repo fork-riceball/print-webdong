@@ -11,6 +11,7 @@ import {
 } from '@/i18n/utils';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { noteCategoriesByLang, notesByLang } from '@/utils/notes';
+import { buildExcerpt } from '@/utils/excerpt';
 import { resolveOgImage } from '@/utils/og';
 import { render } from 'astro:content';
 
@@ -34,9 +35,10 @@ const categories = noteCategoriesByLang(lang);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 const ogImage = resolveOgImage({ kind: 'notes', lang, slug, alt: headline });
+const description = buildExcerpt(note.body, headline);
 ---
 
-<BaseLayout title={headline} description={headline} image={ogImage} type="article">
+<BaseLayout title={headline} description={description} image={ogImage} type="article">
 	<main class="px-4 pt-6 pb-12">
 		<div class="md:flex md:gap-8">
 			<CategoryNav categories={categories} lang={lang} active={category} basePath="/notes/categories" />
