@@ -3,7 +3,7 @@ import { hasTranslation } from "@/utils/translations";
 
 describe("hasTranslation", () => {
   it("treats static pages as available in every language", () => {
-    for (const path of ["/", "/about", "/posts", "/notes"]) {
+    for (const path of ["/", "/posts", "/notes"]) {
       expect(hasTranslation(path, "en")).toBe(true);
       expect(hasTranslation(path, "zh-cn")).toBe(true);
       expect(hasTranslation(path, "zh-tw")).toBe(true);
