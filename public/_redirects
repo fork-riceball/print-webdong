@@ -1,10 +1,19 @@
 # Cloudflare Pages 301 redirects for legacy webdong.dev URLs.
-# Rules are evaluated top-to-bottom; specific routes precede wildcards.
+#
+# IMPORTANT: Cloudflare Pages treats every rule that comes *after* the first
+# splat/placeholder rule as a dynamic rule, and a `_redirects` file may contain
+# at most 100 dynamic rules. If static rules are interleaved after a splat,
+# Cloudflare silently stops parsing the file once that cap is hit (the rest of
+# the file is ignored). Keep ALL static rules first, then all dynamic rules.
 
 # Root -> default language (matches legacy 301 behavior)
 / /zh-tw/ 301
 
-# --- en ---
+# ============================================================================
+# Static rules (must all come before any splat rule)
+# ============================================================================
+
+# --- en (static) ---
 /en/post/all/ /en/posts/ 301
 /en/post/all /en/posts/ 301
 /en/post/categories/ /en/posts/ 301
@@ -74,16 +83,12 @@
 /en/post/categories/n8n/ /en/posts/categories/n8n/ 301
 /en/post/tags/ /en/posts/ 301
 /en/post/tags /en/posts/ 301
-/en/post/tags/* /en/posts/ 301
-/en/post/api/* /en/posts/ 301
 /en/post/ /en/posts/ 301
 /en/post /en/posts/ 301
-/en/post/* /en/posts/:splat 301
 /en/shortpost/ /en/notes/ 301
 /en/shortpost /en/notes/ 301
-/en/shortpost/* /en/notes/:splat 301
 
-# --- zh-cn ---
+# --- zh-cn (static) ---
 /zh-cn/post/all/ /zh-cn/posts/ 301
 /zh-cn/post/all /zh-cn/posts/ 301
 /zh-cn/post/categories/ /zh-cn/posts/ 301
@@ -153,16 +158,12 @@
 /zh-cn/post/categories/n8n/ /zh-cn/posts/categories/n8n/ 301
 /zh-cn/post/tags/ /zh-cn/posts/ 301
 /zh-cn/post/tags /zh-cn/posts/ 301
-/zh-cn/post/tags/* /zh-cn/posts/ 301
-/zh-cn/post/api/* /zh-cn/posts/ 301
 /zh-cn/post/ /zh-cn/posts/ 301
 /zh-cn/post /zh-cn/posts/ 301
-/zh-cn/post/* /zh-cn/posts/:splat 301
 /zh-cn/shortpost/ /zh-cn/notes/ 301
 /zh-cn/shortpost /zh-cn/notes/ 301
-/zh-cn/shortpost/* /zh-cn/notes/:splat 301
 
-# --- zh-tw ---
+# --- zh-tw (static) ---
 /zh-tw/post/all/ /zh-tw/posts/ 301
 /zh-tw/post/all /zh-tw/posts/ 301
 /zh-tw/post/categories/ /zh-tw/posts/ 301
@@ -232,11 +233,29 @@
 /zh-tw/post/categories/n8n/ /zh-tw/posts/categories/n8n/ 301
 /zh-tw/post/tags/ /zh-tw/posts/ 301
 /zh-tw/post/tags /zh-tw/posts/ 301
-/zh-tw/post/tags/* /zh-tw/posts/ 301
-/zh-tw/post/api/* /zh-tw/posts/ 301
 /zh-tw/post/ /zh-tw/posts/ 301
 /zh-tw/post /zh-tw/posts/ 301
-/zh-tw/post/* /zh-tw/posts/:splat 301
 /zh-tw/shortpost/ /zh-tw/notes/ 301
 /zh-tw/shortpost /zh-tw/notes/ 301
+
+# ============================================================================
+# Dynamic rules (splats) - keep these last
+# ============================================================================
+
+# --- en (dynamic) ---
+/en/post/tags/* /en/posts/ 301
+/en/post/api/* /en/posts/ 301
+/en/post/* /en/posts/:splat 301
+/en/shortpost/* /en/notes/:splat 301
+
+# --- zh-cn (dynamic) ---
+/zh-cn/post/tags/* /zh-cn/posts/ 301
+/zh-cn/post/api/* /zh-cn/posts/ 301
+/zh-cn/post/* /zh-cn/posts/:splat 301
+/zh-cn/shortpost/* /zh-cn/notes/:splat 301
+
+# --- zh-tw (dynamic) ---
+/zh-tw/post/tags/* /zh-tw/posts/ 301
+/zh-tw/post/api/* /zh-tw/posts/ 301
+/zh-tw/post/* /zh-tw/posts/:splat 301
 /zh-tw/shortpost/* /zh-tw/notes/:splat 301
