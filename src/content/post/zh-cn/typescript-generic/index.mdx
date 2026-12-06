@@ -68,7 +68,7 @@ print(false) // Argument of type 'boolean' is not assignable to parameter of typ
 
 ### Conditional types - 条件类型
 
-使用类似[JavaScript 条件运算子](/zh-cn/post/javascript-conditional-operator/)的语法基于 `extends` 的判断可以转换出不同的类型：
+使用类似[JavaScript 条件运算子](/zh-cn/posts/javascript-conditional-operator/)的语法基于 `extends` 的判断可以转换出不同的类型：
 
 ```ts
 type IsString<T> = T extends string ? true : false;

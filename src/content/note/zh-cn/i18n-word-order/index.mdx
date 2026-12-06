@@ -43,6 +43,6 @@ portfolioLink: `<a class="highlight" href="${getRelativeLocaleUrl(Astro.currentL
 "Hero-PortfolioLink": "作品集",
 ```
 
-当时这么做应该是想要保持翻译文件单纯，不要又掺杂样式或 Markup 结构，还可能会有 [XSS](https://www.webdong.dev/zh-tw/post/xss-for-web-developer/) 的麻烦问题，不过事后权衡下来大多时候直接写进翻译内是更省事⋯⋯更何况我可以直接用参数的方式在外面组合进去。
+当时这么做应该是想要保持翻译文件单纯，不要又掺杂样式或 Markup 结构，还可能会有 [XSS](/zh-tw/posts/xss-for-web-developer/) 的麻烦问题，不过事后权衡下来大多时候直接写进翻译内是更省事⋯⋯更何况我可以直接用参数的方式在外面组合进去。
 
 `t` 是自制的 i18n 翻译工具，应该大多 i18n 套件都有类似 placeholder 的方式去处理翻译。

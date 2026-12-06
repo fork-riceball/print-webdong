@@ -12,10 +12,10 @@ publishDate: 2025-08-06
 
 ## 前言
 
-先前文章提到：[如何优雅的于 Vue 正确的处理资料载入](/zh-tw/post/organize-fetch-state-in-vue/)点出了一些获取外部资料延伸带来的问题与实际解方，这次我想通过 [TanStack Query](https://tanstack.com/query/latest/docs/framework/vue/overview) 的视角挖掘怎么构建更好的前端资料获取体验。
+先前文章提到：[如何优雅的于 Vue 正确的处理资料载入](/zh-tw/posts/organize-fetch-state-in-vue/)点出了一些获取外部资料延伸带来的问题与实际解方，这次我想通过 [TanStack Query](https://tanstack.com/query/latest/docs/framework/vue/overview) 的视角挖掘怎么构建更好的前端资料获取体验。
 
 <Sidenote type="info">
-  如果你还没看[上一篇文章](/zh-cn/post/organize-fetch-state-in-vue/)强烈推荐去看，我还由浅入深制作了影片截图和范例！本篇教学继续延续使用 Vue 框架，不过概念对主流框架基本相通。
+  如果你还没看[上一篇文章](/zh-cn/posts/organize-fetch-state-in-vue/)强烈推荐去看，我还由浅入深制作了影片截图和范例！本篇教学继续延续使用 Vue 框架，不过概念对主流框架基本相通。
   ![5 种前端索取的范例](https://bucket-webdong.webdong.dev/post/why-use-vue-query/overview.webp)
 </Sidenote>
 
@@ -149,7 +149,7 @@ const { mutate, isPending } = useMutation({
 
 ## 总结
 
-基本上 `useQuery`、`useMutation` 和 `invalidateQueries` 足以应付管理大多数 CRUD 应用，一些进阶的功能如[乐观更新](https://www.webdong.dev/zh-tw/post/optimistic-ui/)、[分页](https://tanstack.com/query/latest/docs/framework/vue/guides/paginated-queries)都可以到[官方文件](https://tanstack.com/query/latest/docs/framework/vue/overview)了解更多。
+基本上 `useQuery`、`useMutation` 和 `invalidateQueries` 足以应付管理大多数 CRUD 应用，一些进阶的功能如[乐观更新](/zh-tw/posts/optimistic-ui/)、[分页](https://tanstack.com/query/latest/docs/framework/vue/guides/paginated-queries)都可以到[官方文件](https://tanstack.com/query/latest/docs/framework/vue/overview)了解更多。
 
 ## 延伸阅读
 

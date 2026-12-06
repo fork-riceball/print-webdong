@@ -152,7 +152,7 @@ As shown in the example below, you can create two custom layout styles for the c
 
 Currently, the data for each seat needs to store three states: available, selected, and sold. My strategy is to default all seats to available status (the most common state) and record the seat coordinates and status when needed, which can reduce unnecessary data transmission during updates.
 
-Currently, I am using [Map](/post/javascript-maps/) to store seat data, simply because it has a clean API and allows for quick and intuitive data status lookup. Using an object would also be a good choice, as shown in the example below:
+Currently, I am using [Map](/en/posts/javascript-maps/) to store seat data, simply because it has a clean API and allows for quick and intuitive data status lookup. Using an object would also be a good choice, as shown in the example below:
 
 ```js
 const seats = new Map([

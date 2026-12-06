@@ -31,7 +31,7 @@ publishDate: 2023-03-19
 }
 ```
 
-明确的选择元素会让人感觉比较安心，较不容易发生命名上的冲突，但在实际开发中，读一长串且具体的选择器，不会比想一个良好的 `class` 名称来得更快，如果对于命名上的冲突有担忧，推荐可以参考 [BEM 命名法](/zh-cn/post/write-cleaner-css-with-bem/)。总结把握以下原则最好：
+明确的选择元素会让人感觉比较安心，较不容易发生命名上的冲突，但在实际开发中，读一长串且具体的选择器，不会比想一个良好的 `class` 名称来得更快，如果对于命名上的冲突有担忧，推荐可以参考 [BEM 命名法](/zh-cn/posts/write-cleaner-css-with-bem/)。总结把握以下原则最好：
 
 1. 尽可能压低选择器的权重比例
 2. 测试除错时可以使用 [`!important`](https://developer.mozilla.org/en-US/docs/Web/CSS/important)，但用于正式环境是绝对不能被接受的
@@ -59,7 +59,7 @@ A：对的，但人家有完整的文件、规划及设计系统，如果擅自�
 
 </Sidenote>
 
-特别是对初学者，我还是提倡 [良好的命名网页](/post/ways-to-help-you-write-better-code/#%E6%96%B9%E6%B3%95%E4%B8%80%E8%89%AF%E5%A5%BD%E7%9A%84%E5%91%BD%E5%90%8D) 的重要性，如果你对 Utility 真的有兴趣，可以参考看看我的另一个文章：[不需要学 Tailwind 也可以用 Tailwind](/zh-cn/post/use-tailwind-without-learning-it/)。
+特别是对初学者，我还是提倡 [良好的命名网页](/zh-cn/posts/ways-to-help-you-write-better-code/#%E6%96%B9%E6%B3%95%E4%B8%80%E8%89%AF%E5%A5%BD%E7%9A%84%E5%91%BD%E5%90%8D) 的重要性，如果你对 Utility 真的有兴趣，可以参考看看我的另一个文章：[不需要学 Tailwind 也可以用 Tailwind](/zh-cn/posts/use-tailwind-without-learning-it/)。
 
 ```css
 /* ❌ 混用 */
@@ -95,7 +95,7 @@ A：对的，但人家有完整的文件、规划及设计系统，如果擅自�
 
 ## 方法四：不要再写神奇数字了
 
-[神奇数字](/post/ways-to-help-you-write-better-code/#%E9%81%BF%E5%85%8D%E7%A5%9E%E5%A5%87%E6%95%B8%E5%AD%97) 是指在程序中让人无法理解其用途的数字，在早期 CSS 还没有支援变量语法的情况下会改写 [Sass](https://sass-lang.com/) 来使用变量，但现今 [CSS 变量](https://developer.mozilla.org/zh-CN/docs/Web/CSS/Using_CSS_custom_properties) 已经在各大浏览器中得到广泛的支持，抽离出一些常用的样式变量，并且在需要的时候引用，可以让 CSS 的维护变得更加容易，随着项目的规模愈庞大越应该避免散乱的变量出现在程序中。
+[神奇数字](/zh-cn/posts/ways-to-help-you-write-better-code/#%E9%81%BF%E5%85%8D%E7%A5%9E%E5%A5%87%E6%95%B8%E5%AD%97) 是指在程序中让人无法理解其用途的数字，在早期 CSS 还没有支援变量语法的情况下会改写 [Sass](https://sass-lang.com/) 来使用变量，但现今 [CSS 变量](https://developer.mozilla.org/zh-CN/docs/Web/CSS/Using_CSS_custom_properties) 已经在各大浏览器中得到广泛的支持，抽离出一些常用的样式变量，并且在需要的时候引用，可以让 CSS 的维护变得更加容易，随着项目的规模愈庞大越应该避免散乱的变量出现在程序中。
 
 可以参考看看以下我写的时间轴范例，就使用了原生 CSS 与 Sass 的变量语法来管理各方面的变量，让 CSS 变得更加容易维护：
 

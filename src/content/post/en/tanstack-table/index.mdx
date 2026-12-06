@@ -159,7 +159,7 @@ const table = useVueTable({
 </script>
 ```
 
-The more complicated server-side form issue is that the state comes from outside the form. At this point, if you integrate TanStack Query through the previously mentioned article "[Better Server State Management through TanStack Query!](/en/post/why-use-vue-query/)," you can encapsulate the state along with the table's pagination, sorting, and search logic into a `useServerSideDataTable` Composable as follows:
+The more complicated server-side form issue is that the state comes from outside the form. At this point, if you integrate TanStack Query through the previously mentioned article "[Better Server State Management through TanStack Query!](/en/posts/why-use-vue-query/)," you can encapsulate the state along with the table's pagination, sorting, and search logic into a `useServerSideDataTable` Composable as follows:
 
 ```ts
 interface UseServerSideDataTableOptions<TResult> {

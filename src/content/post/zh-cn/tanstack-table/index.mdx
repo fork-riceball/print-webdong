@@ -158,7 +158,7 @@ const table = useVueTable({
 </script>
 ```
 
-更麻烦的服务器表单问题在于状态都来自表单外部，这时候如果通过先前提到的「[如何通过 TanStack Query 构建更好的前端数据获取体验](/zh-cn/post/why-use-vue-query/)」整合 TanStack Query 把拿到的状态与表单分页、排序与搜索……等计算逻辑封装出一个 `useServerSideDataTable` Composable 如下：
+更麻烦的服务器表单问题在于状态都来自表单外部，这时候如果通过先前提到的「[如何通过 TanStack Query 构建更好的前端数据获取体验](/zh-cn/posts/why-use-vue-query/)」整合 TanStack Query 把拿到的状态与表单分页、排序与搜索……等计算逻辑封装出一个 `useServerSideDataTable` Composable 如下：
 
 ```ts
 interface UseServerSideDataTableOptions<TResult> {

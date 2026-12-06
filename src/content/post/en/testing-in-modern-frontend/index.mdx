@@ -26,7 +26,7 @@ After experiencing numerous ups and downs, this article records how to build eff
 
 Creating custom UI seems simple, but handling edge cases (such as browser differences, accessibility a11y, keyboard operations) is extremely complex.
 
-**Most of the time, there’s no need to create an overly common UI**; many interfaces may appear simple but can be hell to maintain. Browser differences, version issues, and complex environments come with too many variables in the web environment. For example: [Radix, a seemingly simple Dropdown Menu, spent months with thousands of commits refining it](/en/shortpost/headless-ui/#headless-ui).
+**Most of the time, there’s no need to create an overly common UI**; many interfaces may appear simple but can be hell to maintain. Browser differences, version issues, and complex environments come with too many variables in the web environment. For example: [Radix, a seemingly simple Dropdown Menu, spent months with thousands of commits refining it](/en/notes/headless-ui/#headless-ui).
 
 Establishing tests comes at a cost, and automated tests should focus on generating value-driven code: "Is the business logic behaving correctly and verifiable automatically?"
 
@@ -45,7 +45,7 @@ This is why [Cypress Component Testing](https://docs.cypress.io/app/component-te
 Many projects write tests, but because they are too slow or too unstable (Flaky), it leads to:
 
 - **False Tests**: An unstable test can erode team confidence more severely than having no tests at all.
-- **Tests only hold value when executed**: The summary of my testing experience from my previous job [explains why software should be tested](/en/post/why-write-software-test/#1-tests-only-have-value-when-executed).
+- **Tests only hold value when executed**: The summary of my testing experience from my previous job [explains why software should be tested](/en/posts/why-write-software-test/#1-tests-only-have-value-when-executed).
 - **Feedback Speed**: Allowing tests to run quickly encourages developers to execute them frequently during development.
 
 ## Further Reading

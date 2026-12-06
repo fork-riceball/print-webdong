@@ -12,7 +12,7 @@ publishDate: 2026-02-04
 
 ## 前言
 
-通常有些规模的项目会通过架构分层的方式来管理，而近期在研究如何更好地通过「依赖注入」替换模块并实现更干净的测试。架构分层的概念可以参考之前写过的：[Express.js 入门构建 MVC 示例](/zh-cn/post/express-mvc/)。
+通常有些规模的项目会通过架构分层的方式来管理，而近期在研究如何更好地通过「依赖注入」替换模块并实现更干净的测试。架构分层的概念可以参考之前写过的：[Express.js 入门构建 MVC 示例](/zh-cn/posts/express-mvc/)。
 
 ## 问题：高阶模块依赖低阶模块
 
@@ -116,7 +116,7 @@ flowchart LR
 定义接口让高阶模块（Controller）依赖抽象，使 Controller 不在乎 Service 如何实现，也能根据抽象更灵活的替换测试用的 Mock Service：
 
 <Sidenote type="info">
-在 Go 当中通过 interface 创造多型特性抽象，可以参考：[学习 Go interface 实现多型](/zh-cn/post/go-interface/)
+在 Go 当中通过 interface 创造多型特性抽象，可以参考：[学习 Go interface 实现多型](/zh-cn/posts/go-interface/)
 </Sidenote>
 
 ```go
