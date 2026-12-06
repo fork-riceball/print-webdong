@@ -76,9 +76,13 @@ describe("HeadSeo", () => {
     const html = await renderHeadSeo({
       ...defaultProps,
       type: "article",
+      publishedTime: new Date("2025-04-07T00:00:00Z"),
+      modifiedTime: new Date("2025-05-01T00:00:00Z"),
     });
     expect(html).toContain('<meta property="og:site_name" content="Print"');
     expect(html).toContain('<meta property="og:type" content="article"');
+    expect(html).toContain('<meta property="article:published_time" content="2025-04-07T00:00:00.000Z"');
+    expect(html).toContain('<meta property="article:modified_time" content="2025-05-01T00:00:00.000Z"');
     expect(html).toContain('<meta property="og:locale" content="en"');
     expect(html).toContain('<meta property="og:locale:alternate" content="zh-Hans"');
     expect(html).toContain('<meta property="og:locale:alternate" content="zh-Hant-TW"');
