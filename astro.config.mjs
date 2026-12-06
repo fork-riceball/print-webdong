@@ -45,8 +45,11 @@ export default defineConfig({
     astroExpressiveCode(),
     mdx(),
     // Generates `sitemap-index.xml` and `sitemap-0.xml` at build time from the
-    // statically-generated routes. Requires `site` above.
-    sitemap(),
+    // statically-generated routes. Requires `site` above. Exclude the bare
+    // root redirect (`/` or `{base}`) so crawlers only index `/{lang}/`.
+    sitemap({
+      filter: (page) => new URL(page).pathname !== base,
+    }),
   ],
   vite: {
     plugins: [tailwindcss()],
