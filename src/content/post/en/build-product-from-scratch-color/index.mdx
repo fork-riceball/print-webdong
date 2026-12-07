@@ -6,7 +6,7 @@ icon:
 subHeadline: How to Build Digital Products from Scratch - Color
 headline: How to Build Digital Products from Scratch - Color
 excerpt: Recently, the company purchased design-related courses to improve collaboration efficiency through design research. I plan to document my notes and thoughts.
-category: Design
+category: UI
 publishDate: 2024-01-23
 ---
 
@@ -16,7 +16,7 @@ Recently, the company purchased design-related courses to improve collaboration 
 
 ## Choosing Color Space
 
-![HSL vs RGB in Figma](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/hsl-vs-rgb.webp 'HSL vs RGB in Figma')
+![HSL vs RGB in Figma](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/hsl-vs-rgb.webp "HSL vs RGB in Figma")
 
 Current mainstream color screens rely on [RGB color model](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E5%8E%9F%E8%89%B2%E5%85%89%E6%A8%A1%E5%BC%8F) to display various colors through mixed light. However, using color spaces that are closer to human intuition helps in color selection, such as [HSL](https://zh.wikipedia.org/zh-tw/HSL%E5%92%8CHSV%E8%89%B2%E5%BD%A9%E7%A9%BA%E9%97%B4) (Hue, Saturation, Lightness).
 
@@ -58,7 +58,7 @@ Choosing colors involves various theories. Here, I researched the design systems
 - Secondary Color: Supports the primary color
 - Accent Color: Highlights the most important content in the scene
 
-![Realtime Colors website example 60/30/10 color principle](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/realtime-colors-website.webp 'Realtime Colors website example 60/30/10 color principle')
+![Realtime Colors website example 60/30/10 color principle](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/realtime-colors-website.webp "Realtime Colors website example 60/30/10 color principle")
 
 Especially for UI products, I particularly like [Juxtoposed](https://www.youtube.com/@juxtopposed) created [Realtime Colors](https://www.realtimecolors.com), which produced [two videos](https://www.youtube.com/watch?v=HAlIWRcldoc) describing the process of a UI designer going crazy dealing with colors, and how to create a mockup website product based on the 60/30/10 color ratio rule.
 
@@ -69,7 +69,7 @@ There are also some tools that can help us quickly generate color scales based o
 
 ### Saturation Affects Brightness - Helmholtz-Kohlrausch Effect
 
-![Helmholtz-Kohlrausch effect example image](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/helmholtz-kohlrausch-effect-visualized.png 'Helmholtz-Kohlrausch effect example image, both top and bottom have the same brightness but different saturation')
+![Helmholtz-Kohlrausch effect example image](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/helmholtz-kohlrausch-effect-visualized.png "Helmholtz-Kohlrausch effect example image, both top and bottom have the same brightness but different saturation")
 
 According to [Adobe Spectrum](https://spectrum.adobe.com/page/color-fundamentals/#Chromatic-luminance), as saturation increases, people's perception of color brightness also changes. Therefore, it is crucial to pay attention to the impact of saturation on brightness. However, individuals who are color insensitive (color blind, color weak) may be affected to varying degrees. Thus, for accessibility considerations in design, it is essential to be aware of whether saturation affects the designer's judgment of brightness.
 
@@ -77,13 +77,13 @@ Compared to determining the accessibility of colors with the naked eye, relying 
 
 ### Stevens' Power Law
 
-![Adobe Spectrum color scale system creates perceptually consistent color scales based on power law](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-stevens-power-law.webp 'Adobe Spectrum color scale system creates perceptually consistent color scales based on power law')
+![Adobe Spectrum color scale system creates perceptually consistent color scales based on power law](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-stevens-power-law.webp "Adobe Spectrum color scale system creates perceptually consistent color scales based on power law")
 
 The non-linearity of human brightness perception leads to uneven brightness steps. Therefore, the [Adobe Spectrum](https://spectrum.adobe.com/page/color-fundamentals/#Stevens-power-law) color scale system adjusts for this law, following an average of perceptual color scales.
 
 ### Chromatic Adaptation
 
-![Adobe Spectrum color scale system creates perceptually consistent color scales based on power law](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-chromatic-adaptation.webp 'Adobe Spectrum color scale system creates perceptually consistent color scales based on power law')
+![Adobe Spectrum color scale system creates perceptually consistent color scales based on power law](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-chromatic-adaptation.webp "Adobe Spectrum color scale system creates perceptually consistent color scales based on power law")
 
 Humans compensate for colors based on their environment. For example, the brain will tone down the pink and orange hues present in evening light to recognize the true colors of objects in the visual field. This is known as color adaptation (also referred to as color constancy).
 
@@ -93,7 +93,7 @@ In the example image, the arrangement of fruits appears under a blue light sourc
 
 ## Choosing Color Scales
 
-![Tailwind Color Step](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-step-tailwind.webp 'Tailwind Color Step')
+![Tailwind Color Step](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-step-tailwind.webp "Tailwind Color Step")
 
 Using only one hue not only feels monotonous but also leaves users unaware of the importance of information layers. However, randomly adding colors to the interface can lead to maintenance difficulties and inconsistencies. Therefore, color scales are predefined options that give colors different layers and meanings. Here are some tools that can help us quickly generate color scales:
 
@@ -120,7 +120,7 @@ If all colors are named according to `color-name-scale`, such as `yellow-300` or
   - The concept is similar to semantic colors, but the scope is limited to components.
   - If a component has many "color states," consider creating component colors for unified management. For example, if a component uses many of the same global colors, changing them in the future will require selecting and adjusting each one individually, so component colors can be packaged.
 
-![Component Color Example](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/component-color.webp 'Component Color Example')
+![Component Color Example](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/component-color.webp "Component Color Example")
 
 - Another usage scenario is when you find that the colors within a component do not need to exist in the system but are still required in the component, possibly because the color is dynamically generated or determined. In this case, you can also define component color definitions (e.g., background color generated based on an image). The final suggestion is not to overthink it; start with global colors.
 
@@ -162,7 +162,7 @@ Any color should be standardized before use to ensure consistency across differe
 
 ### Do Not Use Color as the Sole Means of Communication
 
-![Incorrect Example of Using Color as Communication](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/communicating-with-color.jpg 'Adobe Spectrum (Source: Communicating with color)')
+![Incorrect Example of Using Color as Communication](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/communicating-with-color.jpg "Adobe Spectrum (Source: Communicating with color)")
 
 Color is a visual means of communication, but **it should not be the only method relied upon**. Please add additional text or icons to ensure understanding across different groups.
 

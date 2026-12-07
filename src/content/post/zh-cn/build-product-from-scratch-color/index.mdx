@@ -6,7 +6,7 @@ icon:
 subHeadline: How to Build Digital Products from Scratch - Color
 headline: 记录如何从头打造数字产品 - 颜色篇
 excerpt: 近期公司购买了设计相关的课程，期望透过研究改良目前的设计来提升与开发合作的效率，恰好我之前的工作领域也与设计相关，而且我很早就想跨领域多写与网页相关的文章！因此打算特地开一系列文章记录课程笔记以及我自己补充的想法与资源。
-category: Design
+category: UI
 publishDate: 2024-01-23
 ---
 
@@ -16,7 +16,7 @@ publishDate: 2024-01-23
 
 ## 选择色域
 
-![HSL vs RGB in Figma](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/hsl-vs-rgb.webp 'HSL vs RGB in Figma')
+![HSL vs RGB in Figma](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/hsl-vs-rgb.webp "HSL vs RGB in Figma")
 
 当前彩色屏幕主流都是依靠 [三原色光](https://zh.wikipedia.org/zh-tw/%E4%B8%89%E5%8E%9F%E8%89%B2%E5%85%89%E6%A8%A1%E5%BC%8F) 通过混合色光来显示出各种颜色，但使用一些更贴近人类直觉的色域有助于选择颜色，像是 [HSL](https://zh.wikipedia.org/zh-tw/HSL%E5%92%8CHSV%E8%89%B2%E5%BD%A9%E7%A9%BA%E9%97%B4) (色相, 彩度, 明度)。
 
@@ -58,7 +58,7 @@ publishDate: 2024-01-23
 - 次要色：辅助主要色
 - 强调色：强调场景中最重要的内容
 
-![Realtime Colors 网站范例 60/30/10 配色原则](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/realtime-colors-website.webp 'Realtime Colors 网站范例 60/30/10 配色原则')
+![Realtime Colors 网站范例 60/30/10 配色原则](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/realtime-colors-website.webp "Realtime Colors 网站范例 60/30/10 配色原则")
 
 特别对 UI 产品来说我特别喜欢 [Juxtoposed](https://www.youtube.com/@juxtopposed) 制作的 [Realtime Colors](https://www.realtimecolors.com)，她制作了[两支影片](https://www.youtube.com/watch?v=HAlIWRcldoc)描述身为 UI 设计师处理颜色到抓狂的过程，以及根据 60/30/10 色彩比例规则打造一个 Mockup 用的网站产品。
 
@@ -69,7 +69,7 @@ publishDate: 2024-01-23
 
 ### 彩度影响明度 - Helmholtz-Kohlrausch 效应
 
-![Helmholtz-Kohlrausch 效应范例图](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/helmholtz-kohlrausch-effect-visualized.png 'Helmholtz-Kohlrausch 效应范例图，上下皆为相同的明度但不同彩度')
+![Helmholtz-Kohlrausch 效应范例图](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/helmholtz-kohlrausch-effect-visualized.png "Helmholtz-Kohlrausch 效应范例图，上下皆为相同的明度但不同彩度")
 
 根据 [Adobe Spectrum](https://spectrum.adobe.com/page/color-fundamentals/#Chromatic-luminance) 随着彩度的提升人们对于颜色明亮的感知也会不同，因此留意彩度对明度所带来的影响十分重要，然而对颜色不敏感人士（色盲、色弱）来会受到不同程度的影响，因此设计时为了无障碍的考量也需多留意是否彩度影响了设计者对明度的判断。
 
@@ -77,13 +77,13 @@ publishDate: 2024-01-23
 
 ### 史蒂文斯幂律 - Stevens' power law
 
-![Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-stevens-power-law.webp 'Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶')
+![Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-stevens-power-law.webp "Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶")
 
 人眼亮度感知的非线性会导致亮度阶梯的不平均，因此在 [Adobe Spectrum](https://spectrum.adobe.com/page/color-fundamentals/#Stevens-power-law) 色阶系统中有针对此定律调整，遵循感知上的色阶平均。
 
 ### 色适应 - Chromatic Adaptation
 
-![Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-chromatic-adaptation.webp 'Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶')
+![Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-foundation-perception-chromatic-adaptation.webp "Adobe Spectrum 色阶系统根据幂定律来制作感知上一致的色阶")
 
 人类根据环境设置补偿颜色。 例如，大脑会淡化傍晚光线中出现的粉红色和橙色，以便识别视野中物体的真实颜色。这称为色彩适应（也称为颜色恒常性）。
 
@@ -93,7 +93,7 @@ publishDate: 2024-01-23
 
 ## 选择色阶
 
-![Tailwind Color Step](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-step-tailwind.webp 'Tailwind Color Step')
+![Tailwind Color Step](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/color-step-tailwind.webp "Tailwind Color Step")
 
 单只有一种色调除了给人感觉单调之外，用户也无从得知资讯的重要层度，但随意新增颜色到界面当中也会造成难以维护与不一致的问题，因此色阶就是事先定义好的选项，赋予颜色不同的层度与意涵。以下是一些工具可以帮助我们快速产生色阶：
 
@@ -120,7 +120,7 @@ publishDate: 2024-01-23
   - 与语义颜色的概念相同，只是范围局限在组件上。
   - 如果组件有许多种「颜色状态」可以考虑建立组件颜色并且统一管理。举例一个组件使用到许多相同的全局颜色，未来要更改将会需要一一选择并调整，因此可以将组件颜色做包装
 
-![组件颜色范例](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/component-color.webp '组件颜色范例')
+![组件颜色范例](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/component-color.webp "组件颜色范例")
 
 - 还有一种使用情境是你发现组件内的颜色没有必要存在于系统当中，但又需要在组件中使用，可能是因为这个颜色是动态生成或决定的，这时候也能定义组件颜色定义。(举例：根据图片生成的背景颜色)
   最后建议是不用想得太复杂，先从全局颜色出发即可。
@@ -163,7 +163,7 @@ src: 'https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/v
 
 ### 不要只使用颜色作为沟通手段
 
-![只使用颜色作为沟通手段错误范例](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/communicating-with-color.jpg 'Adobe Spectrum (图源：Communicating with color)')
+![只使用颜色作为沟通手段错误范例](https://bucket-webdong.webdong.dev/post/build-product-from-scratch-color/communicating-with-color.jpg "Adobe Spectrum (图源：Communicating with color)")
 
 颜色是一种视觉上的沟通手段，但**不是唯一应该仰赖的手段**，请适当的添加额外的文字或图示确保不同族群都能理解。
 
