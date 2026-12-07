@@ -1,14 +1,14 @@
 ---
 isDraft: false
-icon: 
-    name: material-symbols:accessible-forward-rounded
-    title: 无障碍符号
+icon:
+  name: material-symbols:accessible-forward-rounded
+  title: 无障碍符号
 subHeadline: Must to Know About Web Accessibility
 headline: 前端需要知道的无障碍网页
-excerpt: '近期看到 Web Dev Simplified 推出的教学促使我赶紧打开这篇文章记录其中提到的网页无障碍需要留意的地方，并且补充上一些我自己实验有帮助的资讯。无障碍一直是我想重视但实际开发时优先顺序总是排在最后的要求，差劲的无障碍对某些使用者来说会严重影响到网页互动的体验，身为前端让网页保持良好的无障碍是基本责任。'
+excerpt: "近期看到 Web Dev Simplified 推出的教学促使我赶紧打开这篇文章记录其中提到的网页无障碍需要留意的地方，并且补充上一些我自己实验有帮助的资讯。无障碍一直是我想重视但实际开发时优先顺序总是排在最后的要求，差劲的无障碍对某些使用者来说会严重影响到网页互动的体验，身为前端让网页保持良好的无障碍是基本责任。"
 
-category: 'Accessibility'
-tags: ['ARIA']
+category: "Browser"
+tags: ["ARIA"]
 publishDate: 2024-11-12
 ---
 
@@ -43,13 +43,13 @@ ARIA 是一系列 HTML 属性，用于**在网页元素中额外标注信息**�
 2. `Ctrl + Shift + P` 或 `⌘ + Shift + P` 输入并执行命令 Show Accessibility
 3. `Accessibility Tree` > 勾选 Enable full-page accessibility tree
 
-![在 DevTools 中搜索 Show Accessibility 命令](https://bucket-webdong.webdong.dev/post/accessibility-and-webpage/command-in-devtool.webp '在 DevTools 中搜索并打开无障碍面板')
+![在 DevTools 中搜索 Show Accessibility 命令](https://bucket-webdong.webdong.dev/post/accessibility-and-webpage/command-in-devtool.webp "在 DevTools 中搜索并打开无障碍面板")
 
-![DevTools Accessibility 面板](https://bucket-webdong.webdong.dev/post/accessibility-and-webpage/devtool-accessibility-panel.webp 'DevTools Accessibility 面板')
+![DevTools Accessibility 面板](https://bucket-webdong.webdong.dev/post/accessibility-and-webpage/devtool-accessibility-panel.webp "DevTools Accessibility 面板")
 
 无障碍面板的使用方式与常用的网页元素检查面板差不多，选中并点击想要关注的元素，就会在侧栏显示该元素的详细信息。下图展示了一个元素具备的无障碍相关属性和信息，对于理解网页额外传递的无障碍信息非常有帮助：
 
-![元素无障碍详细信息预览](https://bucket-webdong.webdong.dev/post/accessibility-and-webpage/aria-attr-and-computed-properties.webp '查看特定元素的无障碍详细信息，优先级最高的辅助信息会被采用')
+![元素无障碍详细信息预览](https://bucket-webdong.webdong.dev/post/accessibility-and-webpage/aria-attr-and-computed-properties.webp "查看特定元素的无障碍详细信息，优先级最高的辅助信息会被采用")
 
 ## 视觉相关无障碍
 

@@ -6,7 +6,7 @@ icon:
 subHeadline: Improve 104 HR Service Website Menu Loading Experience
 headline: Improve 104 HR Service Website Menu Loading Experience
 excerpt: "Recently, I frequently use Taiwan's most famous job platform: 104 Job Bank, where the personal data menu experience has potential issues worth exploring. "
-category: Challenge
+category: Implementation
 publishDate: 2025-05-21
 ---
 
@@ -37,11 +37,13 @@ Interestingly, if resources are being saved for lazy loading, it seems odd that 
 3. Not specifying the image dimensions could lead to [CLS](https://web.dev/articles/cls)
 
 <Sidenote type="info">
-Upon further investigation, it was found that on smaller devices, the avatar is displayed directly in the menu, which may explain why the image is requested directly instead of lazy loading.
+  Upon further investigation, it was found that on smaller devices, the avatar is displayed directly
+  in the menu, which may explain why the image is requested directly instead of lazy loading.
 </Sidenote>
 
 <Sidenote type="info">
-  Best practices may conflict with other perspectives, such as handling image sizes, which can be a troublesome task requiring many trade-offs.
+  Best practices may conflict with other perspectives, such as handling image sizes, which can be a
+  troublesome task requiring many trade-offs.
 </Sidenote>
 
 ## Improvement

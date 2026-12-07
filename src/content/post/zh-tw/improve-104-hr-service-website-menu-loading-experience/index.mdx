@@ -6,7 +6,7 @@ icon:
 subHeadline: Improve 104 HR Service Website Menu Loading Experience
 headline: 挑戰改善 104 人力銀行網站清單載入體驗
 excerpt: 近期很頻繁使用到臺灣最知名的求職平台：104 人力銀行，其中個人資料選單的體驗有潛在的問題值得挖掘。就目前 104 的體驗對我來說沒什麼好抱怨的，就是最少這個 `0` 如果能改成 `-` 或 `載入中` 代表無資料都清楚得多阿！就和 `0` 與 `null` 一樣，它們相近的意義是不同的。
-category: Challenge
+category: Implementation
 publishDate: 2025-05-21
 ---
 
@@ -37,7 +37,7 @@ publishDate: 2025-05-21
 3. 沒有註明圖片寬高恐導致 [CLS](https://web.dev/articles/cls)
 
 <Sidenote type="info">
-事後研究發現小裝置尺寸下會直接顯示頭像於選單，這可能是為什麼會直接獲取圖片而不懶加載的原因
+  事後研究發現小裝置尺寸下會直接顯示頭像於選單，這可能是為什麼會直接獲取圖片而不懶加載的原因
 </Sidenote>
 
 <Sidenote type="info">
