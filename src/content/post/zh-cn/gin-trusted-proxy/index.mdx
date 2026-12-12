@@ -65,7 +65,7 @@ sequenceDiagram
     Proxy->>Gin: 转发请求 (TCP 连接来源: 10.0.0.1)
     Note over Gin: 判断：不信任任何 Header！<br/>直接取 RemoteAddr (TCP 来源)
     Gin-->>Proxy: 返回响应 (Gin 判定此请求来自 10.0.0.1)
-    rect rgb(240, 240, 240)
+    rect rgba(128, 128, 128, 0.12)
         Client2->>Proxy: 发送请求 (IP: 2.2.2.2)
         Proxy->>Gin: 转发请求 (TCP 连接来源: 10.0.0.1)
         Note over Gin: 判断：不信任任何 Header！<br/>直接取 RemoteAddr (TCP 来源)
