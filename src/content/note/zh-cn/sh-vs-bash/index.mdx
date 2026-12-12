@@ -1,0 +1,59 @@
+---
+headline: sh 与 bash 的差别？
+publishDate: 2026-12-07
+category: Technical Discussion
+---
+
+忘了在哪里执行一个 Shell Script 文件 `.sh` 时出了错，原因是用 sh 而不是 bash。当时没想太多，后来检讨才发现自己把 `sh` 和 `bash` 当成了同一种东西。
+
+## `sh` 是标准，`bash` 是实现
+
+`sh` 不是某个特定的程序，而是 POSIX 定义的一组 shell 接口规范。系统上的 `/bin/sh` 只是「某个遵循 POSIX 的 shell」的链接：
+
+- Debian / Ubuntu：`dash`
+- macOS：`bash` 以 POSIX 模式启动
+- Alpine：`busybox` 的 `ash`
+- 也有些系统直接链接到 `bash`，但这样反而更容易让人误会
+
+`bash`（Bourne Again SHell）则是具体的实现，本质上是 `sh` 的超集，在 POSIX 之上加了一堆方便的功能。
+
+```mermaid sh 与 bash 的关系
+flowchart TB
+  SH["sh<br/>POSIX 定义的接口"]
+  SH --> DASH["dash<br/>Debian / Ubuntu"]
+  SH --> ASH["busybox ash<br/>Alpine"]
+  SH --> BMODE["bash（POSIX 模式）<br/>macOS"]
+  SH --> BASH["bash<br/>sh 的超集实现"]
+  BASH --> EXT["[[ ]] · 数组<br/>pipefail · {a,b}"]
+```
+
+## 常见的 bash-only 语法
+
+下面这些写在 `#!/bin/sh` 的脚本里，在 dash 或 ash 上都会失败：
+
+```bash
+# 1. [[ ]] 条件判断（sh 只有单中括号 [ ]）
+if [[ "$a" == "b" ]]; then ...
+
+# 2. 数组
+list=(one two three)
+echo "${list[1]}"
+
+# 3. local 变量（POSIX 没有定义，只是多数 sh 实现刚好支持）
+foo() { local x=1; }
+
+# 4. pipefail
+set -o pipefail
+
+# 5. 字符串替换、大小写转换
+echo "${path//foo/bar}"
+echo "${name^^}"
+
+# 6. 花括号展开
+cp file.{txt,bak} /tmp/
+```
+
+有两种策略，选一个并贯彻：
+
+- **写 POSIX sh**：[shebang](https://zh.wikipedia.org/zh-cn/Shebang) 用 `#!/bin/sh`，只使用 POSIX 语法。好处是兼容性最大，容器（尤其 Alpine）与精简环境都能跑。
+- **写 bash**：[shebang](https://zh.wikipedia.org/zh-cn/Shebang) 用 `#!/usr/bin/env bash`，需要什么 bash 功能就用。但记得在文档里注明需求，或先检查 `bash` 是否存在。

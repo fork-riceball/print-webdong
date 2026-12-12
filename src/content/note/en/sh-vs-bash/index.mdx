@@ -1,0 +1,59 @@
+---
+headline: What's the Difference Between sh and bash?
+publishDate: 2026-12-07
+category: Technical Discussion
+---
+
+I once ran a `.sh` shell script somewhere and it failed because I used sh instead of bash. I didn't think much of it at the time, but on reflection I realized I had been treating `sh` and `bash` as the same thing.
+
+## `sh` is the standard, `bash` is an implementation
+
+`sh` isn't a specific program. It's a set of shell interface rules defined by POSIX. `/bin/sh` on your system is just a link to "some POSIX-compliant shell":
+
+- Debian / Ubuntu: `dash`
+- macOS: `bash` started in POSIX mode
+- Alpine: `busybox`'s `ash`
+- Some systems link it straight to `bash`, which only makes the confusion worse
+
+`bash` (Bourne Again SHell) is a concrete implementation. It's essentially a superset of `sh`, adding a pile of conveniences on top of POSIX.
+
+```mermaid The relationship between sh and bash
+flowchart TB
+  SH["sh<br/>The interface defined by POSIX"]
+  SH --> DASH["dash<br/>Debian / Ubuntu"]
+  SH --> ASH["busybox ash<br/>Alpine"]
+  SH --> BMODE["bash (POSIX mode)<br/>macOS"]
+  SH --> BASH["bash<br/>A superset implementation"]
+  BASH --> EXT["[[ ]] · arrays<br/>pipefail · {a,b}"]
+```
+
+## Common bash-only syntax
+
+The following all fail on dash or ash when written in a `#!/bin/sh` script:
+
+```bash
+# 1. [[ ]] conditionals (sh only has single brackets [ ])
+if [[ "$a" == "b" ]]; then ...
+
+# 2. arrays
+list=(one two three)
+echo "${list[1]}"
+
+# 3. local variables (not defined by POSIX; most sh implementations just happen to support it)
+foo() { local x=1; }
+
+# 4. pipefail
+set -o pipefail
+
+# 5. string replacement, case conversion
+echo "${path//foo/bar}"
+echo "${name^^}"
+
+# 6. brace expansion
+cp file.{txt,bak} /tmp/
+```
+
+There are two strategies. Pick one and stick to it:
+
+- **Write POSIX sh**: use `#!/bin/sh` as the [shebang](<https://en.wikipedia.org/wiki/Shebang_(Unix)>) and only use POSIX syntax. The upside is maximum compatibility: containers (especially Alpine) and minimal environments can run it.
+- **Write bash**: use `#!/usr/bin/env bash` as the [shebang](<https://en.wikipedia.org/wiki/Shebang_(Unix)>) and use whatever bash features you need. Just document the requirement, or check that `bash` exists first.
