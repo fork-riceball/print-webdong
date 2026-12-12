@@ -106,9 +106,9 @@ flowchart LR
     Controller -->|直接依赖| Service
     Service -->|直接依赖| Mongo
     
-    style Controller fill:#ffcccc
-    style Service fill:#ffcccc
-    style Mongo fill:#ffcccc
+    style Controller fill:#ffcccc,color:black
+    style Service fill:#ffcccc,color:black
+    style Mongo fill:#ffcccc,color:black
 ```
 
 ### 二、通过接口实现依赖反转
@@ -150,9 +150,9 @@ flowchart LR
     Controller -->|依赖| Interface
     Service -->|实现| Interface
     
-    style Controller fill:#ccffcc
-    style Interface fill:#ffffcc
-    style Service fill:#ccffff
+    style Controller fill:#ccffcc,color:black
+    style Interface fill:#ffffcc,color:black
+    style Service fill:#ccffff,color:black
 ```
 
 ### 三、构造子注入（Constructor Injection）启动
@@ -203,10 +203,10 @@ flowchart TB
         Controller -->|注册| Router
     end
     
-    style Composition_Root fill:#f0f0f0
-    style Infra fill:#ffe6cc
-    style App fill:#ccffcc
-    style Interface fill:#ccccff
+    style Composition_Root fill:#f0f0f0,color:black
+    style Infra fill:#ffe6cc,color:black
+    style App fill:#ccffcc,color:black
+    style Interface fill:#ccccff,color:black
 ```
 
 ### 四、DI 带来的测试优势
@@ -268,10 +268,10 @@ flowchart LR
         MockController --> MockService
     end
     
-    style Production fill:#ccffcc
-    style Test fill:#ffffcc
-    style RealController fill:#e6f3ff
-    style MockController fill:#e6f3ff
+    style Production fill:#ccffcc,color:black
+    style Test fill:#ffffcc,color:black
+    style RealController fill:#e6f3ff,color:black
+    style MockController fill:#e6f3ff,color:black
 ```
 
 ## 总结
@@ -304,9 +304,9 @@ flowchart TB
     end
 
     
-    style Traditional fill:#ffe6e6
-    style DI_Arch fill:#e6ffe6
-    style I2 fill:#ffffcc
+    style Traditional fill:#ffe6e6,color:black
+    style DI_Arch fill:#e6ffe6,color:black
+    style I2 fill:#ffffcc,color:black
 ```
 
 ## 延伸阅读
