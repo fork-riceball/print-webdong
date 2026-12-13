@@ -118,6 +118,38 @@ describe("HeadSeo", () => {
     );
   });
 
+  it("renders WebSite JSON-LD on non-article pages", async () => {
+    const html = await renderHeadSeo(defaultProps);
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    const data = JSON.parse(json ?? "{}");
+
+    expect(data["@type"]).toBe("WebSite");
+    expect(data.name).toBe("Print");
+    expect(data.mainEntity["@type"]).toBe("Blog");
+    expect(data.author["@type"]).toBe("Organization");
+  });
+
+  it("renders BlogPosting JSON-LD with section and author on articles", async () => {
+    const html = await renderHeadSeo({
+      ...defaultProps,
+      title: "Hello",
+      type: "article",
+      publishedTime: new Date("2026-01-02T00:00:00Z"),
+      section: "Engineering",
+      author: { name: "Ada", url: "https://example.com/about" },
+    });
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    const data = JSON.parse(json ?? "{}");
+
+    expect(data["@type"]).toBe("BlogPosting");
+    expect(data.headline).toBe("Hello");
+    expect(data.articleSection).toBe("Engineering");
+    expect(data.author).toMatchObject({ "@type": "Person", name: "Ada" });
+    expect(html).toContain('<meta property="article:section" content="Engineering"');
+    expect(html).toContain('<meta property="article:author" content="https://example.com/about"');
+    expect(html).toContain('<meta name="author" content="Ada"');
+  });
+
   it("renders robots noindex when noindex is true", async () => {
     const html = await renderHeadSeo({
       ...defaultProps,

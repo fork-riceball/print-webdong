@@ -13,6 +13,7 @@
 - **Two content types** — long-form `post`s and feed-style `note`s, each with its own index, detail page, and category pages
 - **Per-post & note OG images** — social cards (`1200×630`) generated in CI via [goog](https://github.com/riceball-tw/goog) from a customizable HTML template (`templates/og.html`), falling back to `public/og.jpg` locally
 - **RSS feeds** — `/rss.xml` (default language) plus per-language `/{lang}/rss.xml`, autodiscovered in `<head>` and linked in the footer; generated from the post/note collections with drafts excluded
+- **Structured data** — Schema.org JSON-LD on every page (`WebSite`/`Blog` on listings, `BlogPosting` on articles) with optional config-driven author identity
 - **Deploy anywhere** — [GitHub Pages](https://pages.github.com/) or [Cloudflare Pages](https://pages.cloudflare.com/), configured in one workflow
 
 ## Getting Started
@@ -47,6 +48,18 @@ pnpm run dev        # http://localhost:4321
 | Expressive Code themes                   | `ec.config.mjs`                          |
 | OG image template                        | `templates/og.html`                      |
 | Deployment base path                     | `astro.config.mjs`                       |
+
+### Author Identity & Structured Data
+
+Set the optional `brand.author` in `src/content/website/{lang}/config.json` to attribute posts to a person — it drives the visible byline, `article:author`, and the JSON-LD `Person` (with `sameAs` merged from `author.sameAs` and `brand.socials`). Leave it unset and the brand itself is the author (an `Organization` in JSON-LD).
+
+```json
+"author": {
+  "name": "Your Name",
+  "url": "https://example.com/about",
+  "sameAs": ["https://github.com/your-name"]
+}
+```
 
 ### Writing Content
 

@@ -1,7 +1,12 @@
 ---
 import { defaultLang, languages, languageTags, type LanguageKey } from "@/i18n/ui";
 import { getLangFromUrl, getPathFromUrl, useTranslatedPath } from "@/i18n/utils";
-import { withBase } from "@/utils/base";
+import { absoluteUrl, withBase } from "@/utils/base";
+import {
+  buildStructuredData,
+  serializeJsonLd,
+  type BrandAuthor,
+} from "@/utils/structuredData";
 import { getSiteConfig } from "@/utils/siteConfig";
 import { hasTranslation } from "@/utils/translations";
 
@@ -19,6 +24,10 @@ export type Props = {
   type?: "website" | "article";
   publishedTime?: Date;
   modifiedTime?: Date;
+  /** Article category, emitted as article:section / articleSection. */
+  section?: string;
+  /** Overrides the configured `brand.author` for this page. */
+  author?: BrandAuthor;
   noindex?: boolean;
 };
 
@@ -31,6 +40,8 @@ const {
   type = "website",
   publishedTime,
   modifiedTime,
+  section,
+  author,
   noindex = false,
 } = Astro.props;
 
@@ -72,6 +83,26 @@ const resolvedImage = {
 
 const imageUrl = new URL(withBase(resolvedImage.src), siteUrl).toString();
 const rssUrl = withBase(`/${lang}/rss.xml`);
+
+const resolvedAuthor = author ?? brand.author;
+const structuredData = serializeJsonLd(
+  buildStructuredData({
+    type,
+    siteName: resolvedSiteName,
+    siteDescription: brand.description,
+    siteUrl: absoluteUrl(`/${lang}/`, siteUrl),
+    pageUrl: canonicalUrl,
+    title,
+    description: pageDescription,
+    languageTag: languageTags[lang],
+    imageUrl,
+    publishedTime,
+    modifiedTime,
+    section,
+    author: resolvedAuthor,
+    socialUrls: brand.socials.map((social) => social.url),
+  }),
+);
 ---
 
 <meta charset="utf-8" />
@@ -79,6 +110,7 @@ const rssUrl = withBase(`/${lang}/rss.xml`);
 <meta name="generator" content={Astro.generator} />
 <title>{pageTitle}</title>
 <meta name="description" content={pageDescription} />
+{resolvedAuthor && <meta name="author" content={resolvedAuthor.name} />}
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 
 <link rel="canonical" href={canonicalUrl} />
@@ -122,6 +154,10 @@ const rssUrl = withBase(`/${lang}/rss.xml`);
 {type === "article" && modifiedTime && (
   <meta property="article:modified_time" content={modifiedTime.toISOString()} />
 )}
+{type === "article" && section && <meta property="article:section" content={section} />}
+{type === "article" && resolvedAuthor && (
+  <meta property="article:author" content={resolvedAuthor.url ?? resolvedAuthor.name} />
+)}
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:locale" content={languageTags[lang]} />
 {availableLocales
@@ -140,3 +176,6 @@ const rssUrl = withBase(`/${lang}/rss.xml`);
 <meta name="twitter:description" content={pageDescription} />
 <meta name="twitter:image" content={imageUrl} />
 <meta name="twitter:image:alt" content={resolvedImage.alt} />
+
+<!-- Structured Data -->
+<script type="application/ld+json" set:html={structuredData} />
