@@ -35,6 +35,8 @@ describe("PostItem", () => {
     const html = await renderPostItem(post);
 
     expect(html).toMatch(/<a[^>]*href="\/en\/posts\/alpha\/"[^>]*>Alpha<\/a>/);
+    expect(html).toContain("<time");
+    expect(html).toContain('datetime="2024-01-02T00:00:00.000Z"');
     expect(html).toContain("2024-01-02");
     expect(html.indexOf("Alpha")).toBeLessThan(html.indexOf("2024-01-02"));
   });

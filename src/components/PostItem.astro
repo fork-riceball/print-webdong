@@ -23,5 +23,5 @@ const { post, lang = 'en' } = Astro.props;
 		{post.data.headline}
 	</a>
 	<span class="flex-1 border-b border-dotted border-ink/25" aria-hidden="true" />
-	<span class="shrink-0 font-mono text-xs text-muted">{formatDate(post.data.publishDate)}</span>
+	<time class="shrink-0 font-mono text-xs text-muted" datetime={post.data.publishDate.toISOString()}>{formatDate(post.data.publishDate)}</time>
 </li>

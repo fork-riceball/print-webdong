@@ -13,6 +13,7 @@ import {
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { resolveOgImage } from "@/utils/og";
 import { categoriesByLang, postsByLang } from "@/utils/posts.ts";
+import { getSiteConfig } from "@/utils/siteConfig";
 import { render } from "astro:content";
 
 export function getStaticPaths() {
@@ -36,6 +37,7 @@ const categories = categoriesByLang(lang);
 const t = useTranslations(lang);
 
 const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
+const { brand } = await getSiteConfig(lang);
 ---
 
 <BaseLayout
@@ -45,6 +47,8 @@ const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
   type="article"
   publishedTime={publishDate}
   modifiedTime={lastModifiedDate}
+  section={category}
+  author={brand.author}
 >
   <main class="px-4 pt-6 pb-12">
     <div class="md:flex md:gap-8">
@@ -58,6 +62,8 @@ const ogImage = resolveOgImage({ kind: "posts", lang, slug, alt: headline });
             subHeadline={subHeadline}
             category={category}
             publishDate={publishDate}
+            lastModifiedDate={lastModifiedDate}
+            author={brand.author}
             lang={lang}
           />
           <div class="prose mt-8">
