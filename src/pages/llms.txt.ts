@@ -5,12 +5,13 @@ import { absoluteUrl } from "@/utils/base";
 import { buildExcerpt } from "@/utils/excerpt";
 import { buildLlmsTxt, type LlmsLanguage } from "@/utils/llms";
 import { notesByLang } from "@/utils/notes";
-import { postsByLang } from "@/utils/posts";
+import { postsByCategoryForLang, postsByLang } from "@/utils/posts";
+import { slugify } from "@/utils/slug";
 import { getSiteConfig } from "@/utils/siteConfig";
 
 /** Recent-entry caps per language, so the index stays a summary, not an archive. */
-const MAX_POSTS = 30;
-const MAX_NOTES = 10;
+const MAX_POSTS = 3;
+const MAX_NOTES = 3;
 
 /**
  * `/llms.txt`: a Markdown index of the site's identity, key pages, and recent
@@ -36,6 +37,11 @@ export const GET: APIRoute = async ({ site, url }) => {
         notesUrl: absoluteUrl(`/${lang}/notes/`, origin),
         aboutUrl: absoluteUrl(`/${lang}/about/`, origin),
         rssUrl: absoluteUrl(`/${lang}/rss.xml`, origin),
+        categories: postsByCategoryForLang(lang).map(({ category, posts }) => ({
+          title: category,
+          url: absoluteUrl(`/${lang}/posts/categories/${slugify(category)}/`, origin),
+          excerpt: `${posts.filter((post) => !post.data.isDraft).length} posts`,
+        })),
         posts: postsByLang(lang)
           .filter((post) => !post.data.isDraft)
           .slice(0, MAX_POSTS)

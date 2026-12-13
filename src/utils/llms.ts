@@ -29,6 +29,8 @@ export interface LlmsLanguage {
   notesUrl: string;
   aboutUrl: string;
   rssUrl: string;
+  /** Category index entries; excerpt carries the post count when known. */
+  categories: LlmsEntry[];
   posts: LlmsEntry[];
   notes: LlmsEntry[];
 }
@@ -79,6 +81,9 @@ export function buildLlmsTxt(input: LlmsInput): string {
     }
     lines.push("");
 
+    if (language.categories.length > 0) {
+      lines.push("### Categories", "", ...language.categories.map(entryLine), "");
+    }
     if (language.posts.length > 0) {
       lines.push("### Recent posts", "", ...language.posts.map(entryLine), "");
     }
