@@ -31,6 +31,7 @@ test("the footer shows the copyright and social links", async ({ page }) => {
   await expect(footer).toContainText(t("footer.links"));
 
   const links = footer.getByRole("link");
+  await expect(links.filter({ hasText: "RSS" })).toHaveAttribute("href", "/en/rss.xml");
   for (const social of socials) {
     await expect(links.filter({ hasText: social.name })).toHaveAttribute("href", social.url);
   }

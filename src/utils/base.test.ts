@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveBase, stripBase, withBase } from "@/utils/base";
+import { absoluteUrl, resolveBase, stripBase, withBase } from "@/utils/base";
 
 describe("resolveBase", () => {
   it("falls back to the domain root when no base is configured", () => {
@@ -57,5 +57,19 @@ describe("stripBase", () => {
 
   it("leaves paths outside the base alone", () => {
     expect(stripBase("/en/posts/", "/print/")).toBe("/en/posts/");
+  });
+});
+
+describe("absoluteUrl", () => {
+  it("joins the path onto the site origin", () => {
+    expect(absoluteUrl("/en/posts/", "https://example.com/", "/")).toBe(
+      "https://example.com/en/posts/",
+    );
+  });
+
+  it("keeps the deployment base and ignores any path on the origin", () => {
+    expect(absoluteUrl("/en/rss.xml", new URL("https://example.com/print/"), "/print/")).toBe(
+      "https://example.com/print/en/rss.xml",
+    );
   });
 });

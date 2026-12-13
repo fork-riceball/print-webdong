@@ -62,6 +62,9 @@ describe("HeadSeo", () => {
     const html = await renderHeadSeo(defaultProps);
     expect(html).toContain('<link rel="canonical" href="http://localhost:4321/en/posts/"');
     expect(html).toContain('<link rel="sitemap" href="/sitemap-index.xml"');
+    expect(html).toContain(
+      '<link rel="alternate" type="application/rss+xml" title="Print" href="/en/rss.xml"',
+    );
   });
 
   it("renders i18n alternate links for all supported languages and x-default", async () => {

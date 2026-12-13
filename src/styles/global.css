@@ -366,6 +366,24 @@ html[data-theme="dark"] {
     --pele-series-8: color-mix(in srgb, var(--color-accent) 85%, var(--color-paper));
   }
 
+  /*
+   * gitGraph and timeline paint their labels in --pele-bg on top of the
+   * series colours, so every series colour has to contrast with the paper.
+   * Mixing the accent with ink instead of paper flips with the theme, which
+   * keeps those labels readable: dark on light, light on dark.
+   */
+  .prose .pele-gitGraph,
+  .prose .pele-timeline {
+    --pele-series-1: color-mix(in srgb, var(--color-accent) 78%, var(--color-ink));
+    --pele-series-2: var(--color-ink);
+    --pele-series-3: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
+    --pele-series-4: color-mix(in srgb, var(--color-accent) 62%, var(--color-ink));
+    --pele-series-5: color-mix(in srgb, var(--color-ink) 62%, var(--color-paper));
+    --pele-series-6: color-mix(in srgb, var(--color-accent) 45%, var(--color-ink));
+    --pele-series-7: color-mix(in srgb, var(--color-ink) 88%, var(--color-paper));
+    --pele-series-8: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+  }
+
   @media print {
     .prose .mermaid-figure {
       break-inside: avoid;
