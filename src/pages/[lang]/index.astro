@@ -21,9 +21,10 @@ const translatePath = useTranslatedPath(lang);
 ---
 
 <BaseLayout title={brand.slogan ?? brand.name} description={brand.description}>
-	<main class="px-4 pt-6 pb-12">
+	{/* md top padding optically aligns the intro's first line with the sidebar logo */}
+	<main class="px-4 pt-6 pb-12 md:pt-[1.125rem]">
 		<h1 class="sr-only">{brand.name}</h1>
-		<p class="mb-8 max-w-2xl text-lg text-muted">{brand.description}</p>
+		<p class="mb-8 max-w-2xl text-lg leading-snug text-muted">{brand.description}</p>
 		<section>
 			<h2 class="sr-only">{t('home.postsByCategory')}</h2>
 			<AutoGrid minCardWidth={600}>
