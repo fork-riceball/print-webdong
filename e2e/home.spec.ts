@@ -38,8 +38,11 @@ test("home page renders through the base layout", async ({ page }) => {
     brand.description,
   );
   await expect(page.getByRole("heading", { level: 1 })).toContainText(brand.name);
-  // The brand description is visible intro copy, not only a meta tag.
-  await expect(page.getByRole("main").getByText(brand.description)).toBeVisible();
+  // The slogan is the visible intro line when configured; the (potentially
+  // paragraph-length) description stays in the meta tag only.
+  if (brand.slogan) {
+    await expect(page.getByRole("main").getByText(brand.slogan)).toBeVisible();
+  }
   await expect(page.locator('link[type="application/rss+xml"]')).toHaveAttribute(
     "href",
     "/en/rss.xml",
