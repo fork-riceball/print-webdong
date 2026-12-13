@@ -6,6 +6,8 @@ import { satteri } from "@astrojs/markdown-satteri";
 import tailwindcss from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
 import { resolveBase } from "./src/utils/base.ts";
+import { defaultLang, languageTags } from "./src/i18n/ui.ts";
+import { buildSitemapAlternates, collectContentIndex } from "./src/utils/sitemap.ts";
 import mermaid from "./src/plugins/mermaid.ts";
 
 // The deployment sub-path, e.g. `/print/` for https://<owner>.github.io/print/.
@@ -25,6 +27,9 @@ function resolveSite(url) {
   return typeof url === "string" && /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : undefined;
 }
 const site = resolveSite(process.env.PUBLIC_SITE_URL) ?? resolveSite(process.env.PUBLIC_BASE_URL);
+
+// Content scan for sitemap lastmod/alternates; runs once at config load.
+const contentIndex = collectContentIndex();
 
 // https://astro.build/config
 export default defineConfig({
@@ -49,6 +54,27 @@ export default defineConfig({
     // root redirect (`/` or `{base}`) so crawlers only index `/{lang}/`.
     sitemap({
       filter: (page) => new URL(page).pathname !== base,
+      // Per-entry lastmod from content frontmatter, plus hreflang alternates
+      // for translations that actually exist (the integration's built-in
+      // i18n would blindly swap locale prefixes and advertise 404s for
+      // untranslated posts).
+      serialize: (item) => {
+        const url = new URL(item.url);
+        const path = base !== "/" && url.pathname.startsWith(base)
+          ? `/${url.pathname.slice(base.length)}`
+          : url.pathname;
+        const lastmod = contentIndex.lastmod.get(path);
+        if (lastmod) item.lastmod = lastmod;
+        const links = buildSitemapAlternates(
+          path,
+          `${url.origin}${base === "/" ? "" : base.replace(/\/$/, "")}`,
+          languageTags,
+          defaultLang,
+          contentIndex,
+        );
+        if (links.length > 0) item.links = links;
+        return item;
+      },
     }),
   ],
   vite: {
