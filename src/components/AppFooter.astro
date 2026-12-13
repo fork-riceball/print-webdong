@@ -9,11 +9,13 @@ interface Props {
 	}[];
 	/** Label introducing the social links. */
 	linksLabel: string;
+	/** Current language's RSS feed, linked after the socials when given. */
+	rssUrl?: string;
 	/** Extra classes for the footer element. */
 	class?: string;
 }
 
-const { copyright, socials, linksLabel, class: className } = Astro.props;
+const { copyright, socials, linksLabel, rssUrl, class: className } = Astro.props;
 const copyrightText = typeof copyright === 'string' ? copyright : copyright.text;
 const copyrightUrl = typeof copyright === 'string' ? undefined : copyright.url;
 ---
@@ -37,6 +39,13 @@ const copyrightUrl = typeof copyright === 'string' ? undefined : copyright.url;
 					{social.name}
 				</a>
 			))
+		}
+		{
+			rssUrl && (
+				<a class="text-ink transition-colors hover:text-accent" href={rssUrl}>
+					RSS
+				</a>
+			)
 		}
 	</p>
 </footer>

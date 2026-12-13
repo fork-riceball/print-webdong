@@ -9,6 +9,7 @@ import { languageTags } from '@/i18n/ui';
 import { getLangFromUrl, getPathFromUrl, useTranslatedPath, useTranslations } from '@/i18n/utils';
 import { buildNav } from '@/utils/nav';
 import { getSiteConfig } from '@/utils/siteConfig';
+import { withBase } from '@/utils/base';
 
 interface Props extends HeadSeoProps {}
 
@@ -74,6 +75,7 @@ const homeUrl = translatePath('/');
 					copyright={brand.copyright}
 					socials={brand.socials}
 					linksLabel={t('footer.links')}
+					rssUrl={withBase(`/${lang}/rss.xml`)}
 				/>
 			</div>
 		</div>
