@@ -7,6 +7,14 @@ const socialSchema = z.object({
   url: z.url(),
 });
 
+// Optional author identity for bylines and structured data. Leave unset to
+// attribute the site to the brand itself (an Organization in JSON-LD).
+const authorSchema = z.object({
+  name: z.string(),
+  url: z.url().optional(),
+  sameAs: z.array(z.url()).optional(),
+});
+
 // Trimmed-down version of web-dong-blog's post schema. MVP only:
 // no icon, no themeColor, no series.
 const postSchema = z.object({
@@ -62,6 +70,7 @@ const website = defineCollection({
         }),
       ]),
       socials: z.array(socialSchema),
+      author: authorSchema.optional(),
     }),
     navigation: z.array(navigationItemSchema),
   }),

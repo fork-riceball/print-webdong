@@ -1,24 +1,58 @@
 ---
-import { useTranslatedPath } from "@/i18n/utils";
+import { useTranslatedPath, useTranslations } from "@/i18n/utils";
 import type { LanguageKey } from "@/i18n/ui";
+import { formatDate } from "@/utils/date";
 import { slugify } from "@/utils/slug";
+import type { BrandAuthor } from "@/utils/structuredData";
 
 export interface Props {
   headline: string;
   subHeadline: string;
   category: string;
   publishDate: Date;
+  lastModifiedDate?: Date;
+  /** Visible byline, from the optional `brand.author` site config. */
+  author?: BrandAuthor;
   lang?: LanguageKey;
 }
 
-const { headline, subHeadline, category, publishDate, lang = "en" } = Astro.props;
+const {
+  headline,
+  subHeadline,
+  category,
+  publishDate,
+  lastModifiedDate,
+  author,
+  lang = "en",
+} = Astro.props;
 const translatePath = useTranslatedPath(lang);
+const t = useTranslations(lang);
 const showSubHeadline = Boolean(subHeadline && subHeadline.trim() !== headline.trim());
+const showUpdated =
+  lastModifiedDate !== undefined && formatDate(lastModifiedDate) !== formatDate(publishDate);
 ---
 
 <header>
   <p class="label">
-    {publishDate.toISOString().slice(0, 10)} · <a href={`${translatePath(`/posts/categories/${slugify(category)}`)}/`}>{category}</a>
+    <time datetime={publishDate.toISOString()}>{formatDate(publishDate)}</time> · <a href={`${translatePath(`/posts/categories/${slugify(category)}`)}/`}>{category}</a>
+    {author && (
+      <>
+        {" · "}
+        {author.url ? (
+          <a href={author.url}>{t("post.by", { author: author.name })}</a>
+        ) : (
+          <span>{t("post.by", { author: author.name })}</span>
+        )}
+      </>
+    )}
+    {showUpdated && lastModifiedDate && (
+      <>
+        {" · "}
+        <time datetime={lastModifiedDate.toISOString()}>
+          {t("post.updated", { date: formatDate(lastModifiedDate) })}
+        </time>
+      </>
+    )}
   </p>
   <h1 class="mt-2 text-3xl tracking-tight md:text-4xl">{headline}</h1>
   {showSubHeadline && <p class="mt-3 text-lg text-muted">{subHeadline}</p>}
