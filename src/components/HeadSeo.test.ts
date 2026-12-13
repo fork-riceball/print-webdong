@@ -126,7 +126,11 @@ describe("HeadSeo", () => {
     expect(data["@type"]).toBe("WebSite");
     expect(data.name).toBe("Print");
     expect(data.mainEntity["@type"]).toBe("Blog");
-    expect(data.author["@type"]).toBe("Organization");
+    // Author falls back to brand.author from site config when no author prop
+    // is passed, so the expected type depends on whether the site sets one.
+    expect(data.author["@type"]).toBe(
+      (enSiteConfig.brand as { author?: unknown }).author ? "Person" : "Organization",
+    );
   });
 
   it("renders BlogPosting JSON-LD with section and author on articles", async () => {
