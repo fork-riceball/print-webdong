@@ -18,13 +18,12 @@ const { brand } = await getSiteConfig(lang);
 const postsByCategory = postsByCategoryForLang(lang);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
-
-const revision = new Date().toISOString().slice(0, 10);
 ---
 
-<BaseLayout title={brand.name} description={brand.description}>
-	<main class="px-4 pt-6 pb-12">
+<BaseLayout title={brand.slogan ?? brand.name} description={brand.description}>
+	<main class="px-4 pt-6 pb-12 md:pt-6">
 		<h1 class="sr-only">{brand.name}</h1>
+		<p class="mb-8 max-w-2xl text-lg leading-tight text-muted">{brand.description}</p>
 		<section>
 			<h2 class="sr-only">{t('home.postsByCategory')}</h2>
 			<AutoGrid minCardWidth={600}>

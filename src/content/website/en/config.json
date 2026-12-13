@@ -1,6 +1,7 @@
 {
   "brand": {
     "name": "Print",
+    "slogan": "A minimal, TUI-inspired blog theme",
     "description": "A minimal, TUI-inspired blog theme powered by Astro v7",
     "copyright": {
       "text": "MIT License",

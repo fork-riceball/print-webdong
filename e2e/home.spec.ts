@@ -9,7 +9,7 @@ const config = JSON.parse(
     fileURLToPath(new URL("../src/content/website/en/config.json", import.meta.url)),
     "utf8",
   ),
-) as { brand: { name: string; description: string } };
+) as { brand: { name: string; slogan?: string; description: string } };
 const { brand } = config;
 
 const categoryHeadings = (page: Page) => page.getByRole("main").getByRole("heading", { level: 3 });
@@ -25,7 +25,9 @@ const headingPositions = (page: Page) =>
 test("home page renders through the base layout", async ({ page }) => {
   await page.goto("/en/");
 
-  await expect(page).toHaveTitle(brand.name);
+  // Homepage title is "slogan · name" when a slogan is configured, else the
+  // brand name alone — derive it from config so either choice passes.
+  await expect(page).toHaveTitle(brand.slogan ? `${brand.slogan} · ${brand.name}` : brand.name);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     "content",
@@ -36,6 +38,8 @@ test("home page renders through the base layout", async ({ page }) => {
     brand.description,
   );
   await expect(page.getByRole("heading", { level: 1 })).toContainText(brand.name);
+  // The brand description is visible intro copy, not only a meta tag.
+  await expect(page.getByRole("main").getByText(brand.description)).toBeVisible();
   await expect(page.locator('link[type="application/rss+xml"]')).toHaveAttribute(
     "href",
     "/en/rss.xml",

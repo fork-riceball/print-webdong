@@ -1,6 +1,7 @@
 {
   "brand": {
     "name": "Print",
+    "slogan": "一个极简、受 TUI 启发的博客主题",
     "description": "一个极简、受 TUI 启发、基于 Astro v7 的博客主题",
     "copyright": {
       "text": "MIT License",
