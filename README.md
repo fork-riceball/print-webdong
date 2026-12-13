@@ -12,6 +12,7 @@
 - **Built-in i18n** — English, 简体中文, 繁體中文 out of the box
 - **Two content types** — long-form `post`s and feed-style `note`s, each with its own index, detail page, and category pages
 - **Per-post & note OG images** — social cards (`1200×630`) generated in CI via [goog](https://github.com/riceball-tw/goog) from a customizable HTML template (`templates/og.html`), falling back to `public/og.jpg` locally
+- **Sitemap** — generated sitemap with per-entry `lastmod` from content frontmatter (`lastModifiedDate` or `publishDate`) and hreflang alternates for translations that actually exist
 - **llms.txt** — a generated `/llms.txt` Markdown index (site identity, key pages, recent posts/notes per language) for AI systems, following [llmstxt.org](https://llmstxt.org)
 - **RSS feeds** — `/rss.xml` (default language) plus per-language `/{lang}/rss.xml`, autodiscovered in `<head>` and linked in the footer; generated from the post/note collections with drafts excluded
 - **Structured data** — Schema.org JSON-LD on every page (`WebSite`/`Blog` on listings, `BlogPosting` on articles) with optional config-driven author identity
