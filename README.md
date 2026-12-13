@@ -61,6 +61,16 @@ Set the optional `brand.author` in `src/content/website/{lang}/config.json` to a
 }
 ```
 
+### Homepage Title & Intro
+
+The homepage shows `brand.description` as a visible intro paragraph under the (screen-reader-only) brand heading, so the page states what the site is about in copy, not only in a meta tag. Set the optional `brand.slogan` in `src/content/website/{lang}/config.json` to also title the homepage `slogan · brand.name` in search results and browser tabs:
+
+```json
+"slogan": "A short tagline for your site"
+```
+
+Keep the slogan brief — it has to survive title truncation, unlike `description`, which may be a full paragraph. Leave it unset and the homepage title is the brand name alone.
+
 ### Writing Content
 
 Content lives in `src/content/{post|note}/{lang}/{slug}/index.mdx`.

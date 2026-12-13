@@ -61,6 +61,11 @@ const website = defineCollection({
   schema: z.object({
     brand: z.object({
       name: z.string(),
+      // Short tagline used as the homepage <title> ("slogan · name"). Keep it
+      // brief — unlike `description`, which may be a full paragraph, a slogan
+      // has to survive title truncation in search results. Leave unset to
+      // title the homepage with the brand name alone.
+      slogan: z.string().optional(),
       description: z.string(),
       copyright: z.union([
         z.string(),
