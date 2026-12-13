@@ -61,6 +61,16 @@ Set the optional `brand.author` in `src/content/website/{lang}/config.json` to a
 }
 ```
 
+### Homepage Title & Intro
+
+Set the optional `brand.slogan` in `src/content/website/{lang}/config.json` to show it as the homepage's visible intro line under the (screen-reader-only) brand heading and to title the homepage `slogan · brand.name` in search results and browser tabs:
+
+```json
+"slogan": "A short tagline for your site"
+```
+
+Keep the slogan brief — it has to survive title truncation. `brand.description` may be a full paragraph, so it is used only for the meta description and structured data, never rendered as page copy. Leave the slogan unset and the homepage has no intro line and its title is the brand name alone.
+
 ### Writing Content
 
 Content lives in `src/content/{post|note}/{lang}/{slug}/index.mdx`.
@@ -79,23 +89,14 @@ Draft posts (`isDraft: true`, the default) are visible in development and exclud
 
 ### Deployment
 
-`.github/workflows/deploy.yml` deploys the production build to Cloudflare Pages after
-the `Test` workflow passes on `main`. It can also be run manually, or triggered by
-the content repository with a `content-updated` repository-dispatch event.
+`.github/workflows/deploy.yml` supports two targets that run in parallel after the build:
 
-Configure these repository secrets before the first deployment:
+| Target               | Setup                                                                                                 |
+| :------------------- | :---------------------------------------------------------------------------------------------------- |
+| **GitHub Pages**     | Set repo variable `PUBLIC_BASE_URL` to the repo name (e.g. `print`)                                   |
+| **Cloudflare Pages** | Uncomment the `deploy-cloudflare` job; add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets |
 
-| Secret | Purpose |
-| :--- | :--- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Cloudflare Pages edit permission for the target account |
-| `CLOUDFLARE_ACCOUNT_ID` | ID of the Cloudflare account that owns the Pages project |
-| `CHECKOUT_GITHUB_CONTENT_PAT` | Fine-grained token with read access to `riceball-tw/obsidian-sync`; needed only if that repository is private |
-
-The workflow creates/deploys the `print-webdong` Pages project and publishes previews
-for non-`main` branches. Set the optional `PUBLIC_SITE_URL` repository variable to a
-custom-domain URL for canonical URLs, `robots.txt`, and the sitemap. Leave
-`PUBLIC_BASE_URL` empty for Cloudflare Pages, unless the site is intentionally served
-under a sub-path.
+For a custom domain or Cloudflare, leave `PUBLIC_BASE_URL` empty or set it to the full URL.
 
 ### Open Graph Images
 
