@@ -36,6 +36,10 @@ test("home page renders through the base layout", async ({ page }) => {
     brand.description,
   );
   await expect(page.getByRole("heading", { level: 1 })).toContainText(brand.name);
+  await expect(page.locator('link[type="application/rss+xml"]')).toHaveAttribute(
+    "href",
+    "/en/rss.xml",
+  );
 });
 
 test("category lists expand into several columns on a wide screen", async ({ page }) => {

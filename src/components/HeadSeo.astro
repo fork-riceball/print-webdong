@@ -71,6 +71,7 @@ const resolvedImage = {
 };
 
 const imageUrl = new URL(withBase(resolvedImage.src), siteUrl).toString();
+const rssUrl = withBase(`/${lang}/rss.xml`);
 ---
 
 <meta charset="utf-8" />
@@ -91,6 +92,7 @@ const imageUrl = new URL(withBase(resolvedImage.src), siteUrl).toString();
 <link rel="icon" href={withBase("/favicon.ico")} />
 <link rel="apple-touch-icon" href={withBase("/favicon.svg")} />
 <link rel="sitemap" href={withBase("/sitemap-index.xml")} />
+<link rel="alternate" type="application/rss+xml" title={resolvedSiteName} href={rssUrl} />
 
 <!-- Language Alternates -->
 {hasAlternates && defaultLangAvailable && (

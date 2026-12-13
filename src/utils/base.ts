@@ -28,6 +28,16 @@ export function withBase(path: string, base: string = basePath): string {
   return prefix === "/" ? `/${relative}` : `${prefix}${relative}`;
 }
 
+/**
+ * Absolute URL for a root-relative path, for feeds, sitemaps, and other
+ * machine-readable output that cannot use relative links. `origin` is the
+ * configured site (or the request URL in development, when no site is set);
+ * only its origin is used, because `withBase` already carries any sub-path.
+ */
+export function absoluteUrl(path: string, origin: URL | string, base: string = basePath): string {
+  return new URL(withBase(path, base), origin).toString();
+}
+
 /** Remove the deployment base from a pathname so routes can be parsed. */
 export function stripBase(path: string, base: string = basePath): string {
   const prefix = resolveBase(base);

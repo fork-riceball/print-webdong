@@ -6,6 +6,7 @@ type Props = {
   copyright: string | { text: string; url?: string };
   socials: { name: string; url: string }[];
   linksLabel: string;
+  rssUrl?: string;
 };
 
 const renderFooter = async (props: Props) => {
@@ -65,6 +66,18 @@ describe("AppFooter", () => {
     });
 
     expect(html).not.toContain("<a ");
+  });
+
+  it("links to the RSS feed when given one", async () => {
+    const html = await renderFooter({
+      copyright: "© 2026 Print",
+      socials: [],
+      linksLabel: "connect:",
+      rssUrl: "/en/rss.xml",
+    });
+
+    expect(html).toContain('href="/en/rss.xml"');
+    expect(html).toContain(">RSS</a>");
   });
 
   it("renders copyright as a link when url is provided", async () => {
