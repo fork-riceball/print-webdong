@@ -1,0 +1,236 @@
+---
+isDraft: false
+subHeadline: Syncing Design Tokens Across Web, Desktop, and Mobile with Style Dictionary and DTCG
+headline: 用 Style Dictionary 與 DTCG 格式同步多端產品的設計令牌
+excerpt: 同一個產品可能同時有 web、desktop app、mobile 在建構 UI，每一端都維護自己的一份顏色與間距定義，久了必然走鐘。把令牌收斂成一份 DTCG 格式的單一真相來源，用 Style Dictionary 匯出成各端需要的變數格式，再用 CI/CD 把同步變成自動流程，改設計就不再是靠人逐一通知。
+category: UI
+publishDate: 2026-12-17
+---
+
+## 前言
+
+先前寫過[設計令牌是什麼](/zh-tw/posts/build-product-from-scratch-tokens/)，也記錄過[如何建立與管理產品的設計令牌或變數](/zh-tw/posts/how-to-organize-your-digital-product/)。但那時候談的是「令牌應該怎麼分類」，這次想記錄的是另一個更實際的問題：**當同一個產品有多端在建構 UI，令牌要怎麼同步？**
+
+這裡的「多端」不一定是多個網頁前端。一個產品可能同時有網頁、桌面應用、手機應用⋯⋯每一端都有自己的介面，也都有自己的一份顏色、間距、圓角、字體定義，而理想上設計改了一個顏色，理論上每一端都要跟著改，但實際上總是會有某一端漏掉，或是改了但數值不一樣。久了之後，同一個按鈕在不同端長得不完全一樣，也沒人說得清楚哪一份才是正確的。
+
+這篇文章記錄如何用 [Style Dictionary](https://styledictionary.com/) 搭配 DTCG 格式的設計令牌，把這件事收斂成一個專案：令牌只維護一份，自動匯出到各端，再用 CI/CD 把更新送到每一端。
+
+## 了解問題
+
+### 痛點一：同一份設計，多份定義
+
+每一端都有自己的變數檔，命名方式和數值格式還不一定一樣。設計稿更新時，要靠人逐一通知、逐一修改，漏改不會有人發現，也沒有一個統一的來源定義。
+
+### 痛點二：格式不同，無法直接共用
+
+就算大家願意共用同一份定義，各端吃的格式也完全不同：
+
+- Web 要 CSS 變數或 SCSS 變數
+- iOS 要 Swift 常數，顏色是 `UIColor`，尺寸是 `CGFloat`
+- Android 要 XML resources 或 Compose 的 Kotlin 物件，尺寸單位是 dp / sp
+- Desktop app 依技術棧而定，可能是 JS/TS 常數、JSON，或是該框架自己的資源格式
+
+### 痛點三：改了不知道影響誰
+
+令牌改名或改值時，沒有辦法知道其他地方有沒有正確同步到，通常是上線後才發現某一端沒跟上。
+
+上面三個痛點的共同根因是：**設計定義散落在各端的程式碼裡，沒有單一真相來源**。這跟我先前處理跨服務溝通時遇到的問題其實是同一種形狀，只是這次散落的是樣式而不是資料欄位。
+
+## 解方：Design Tokens Community Group 格式 + Style Dictionary
+
+做法分成兩半：
+
+- **DTCG 格式**負責「令牌怎麼寫」：一份與工具無關的 JSON 格式，由 Design Tokens Community Group（W3C 底下的社群小組）制定，工具之間可以互通，不被某一家廠商綁定。
+- **Style Dictionary** 負責「令牌怎麼匯出」：讀取令牌、解析參照、依各平台的規則轉換名稱與數值，再輸出成各端需要的檔案格式。
+
+可以把 Style Dictionary 想成設計令牌的編譯器：一份來源，多種產出。
+
+```mermaid
+flowchart LR
+    tokens["DTCG 令牌<br/>單一真相來源"]
+    sd["Style Dictionary<br/>解析參照 + 轉換 + 格式化"]
+    web["Web<br/>CSS / SCSS 變數"]
+    ios["iOS<br/>Swift 常數"]
+    android["Android<br/>XML / Compose"]
+    desktop["Desktop<br/>JS/TS / JSON / 自訂格式"]
+
+    tokens --> sd
+    sd --> web
+    sd --> ios
+    sd --> android
+    sd --> desktop
+```
+
+### 用 DTCG 格式寫令牌
+
+DTCG 格式的令牌長這樣。每個令牌都有 `$value`，`$type` 可以寫在群組上讓底下的令牌繼承，語意化令牌用 `{...}` 參照原始值令牌：
+
+```json
+{
+  "color": {
+    "$type": "color",
+    "blue": {
+      "600": { "$value": "#2563eb" }
+    },
+    "action": {
+      "primary": { "$value": "{color.blue.600}" }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "4": { "$value": "16px" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "md": { "$value": "8px" }
+  }
+}
+```
+
+分類方式延續先前文章的結論：原始值令牌交代有哪些值，語意化令牌交代用途，各端應該引用語意化令牌（`color.action.primary`），而不是直接拿原始值（`color.blue.600`）。這樣設計調整主色時，改的是參照關係，不是每一端的每一個按鈕。
+
+`$type` 不是裝飾，它是轉換的依據：工具知道這是顏色，才能把 hex 轉成各平台的顏色表示；知道這是尺寸，才能做單位換算。沒有型別的 JSON 只是一堆字串，沒辦法可靠地轉換。
+
+## 詳細來說，DTCG 怎麼變成各端的變數？
+
+Style Dictionary 的建置可以拆成四個階段，理解這四步之後，大部分「為什麼輸出長這樣」的問題都能自己回答。
+
+### 第一步：合併來源檔案
+
+`source` 可以指定多個令牌檔案，Style Dictionary 會把它們深層合併成一棵令牌樹。所以檔案可以依用途切分（顏色一份、間距一份、語意化一份），維護時好找，建置時還是一份完整的定義。
+
+### 第二步：解析參照
+
+語意化令牌的 `{color.blue.600}` 會被解析成它指向的值，參照可以串連（語意化指向語意化，再指向原始值），但不能循環參照。解析失敗或指向不存在的令牌，建置就應該直接失敗。
+
+### 第三步：依平台轉換（Transform）
+
+這是整個流程的核心。每個平台有自己的 transform 規則，負責把同一份令牌轉成該平台的慣例，主要轉三件事：
+
+- **名稱**：`color.action.primary` 在 CSS 是 `--color-action-primary`（kebab-case），在 JS/Swift 是 `colorActionPrimary`（camelCase），在 Android 是 `color_action_primary`（snake_case）
+- **數值**：`#2563eb` 在 CSS 保持 hex，在 iOS 變成 `UIColor(red:green:blue:alpha:)`，在 Android 變成帶 alpha 通道的 hex；`16px` 在 web 可能換算成 `1rem`，在 Android 是 `16dp`，在 iOS 是 `CGFloat` 的 `16`
+- **屬性**：替令牌補上分類資訊，讓下一步的格式化知道該把顏色放進顏色檔、尺寸放進尺寸檔
+
+常見平台都有內建的 transform group（`css`、`scss`、`js`、`ios-swift`、`android`、`compose`、`flutter`、`react-native` 等），通常不用自己寫。Desktop app 如果不在內建清單裡，也不代表做不到：先輸出 JSON 或 JS/TS 常數給它吃，或是寫一個自訂 transform / format，這正是把轉換邏輯集中在一個專案的價值——新的一端加入時，只需要在這裡加一個平台設定，而不是再複製一份定義過去。
+
+### 第四步：格式化輸出（Format）
+
+轉換完的令牌再依 format 寫成檔案：`css/variables` 產出 CSS 變數檔，`ios-swift/class.swift` 產出 Swift 類別，`android/resources` 產出 XML，`javascript/es6` 產出 ES module 常數。也可以用 filter 把令牌拆成多個檔案，例如顏色和尺寸分開輸出。
+
+設定檔把上面四步描述完，長這樣：
+
+```js
+// style-dictionary.config.mjs
+export default {
+  source: ["tokens/**/*.tokens.json"],
+  platforms: {
+    css: {
+      transformGroup: "css",
+      buildPath: "dist/css/",
+      files: [
+        {
+          destination: "variables.css",
+          format: "css/variables",
+          options: { outputReferences: true },
+        },
+      ],
+    },
+    ios: {
+      transformGroup: "ios-swift",
+      buildPath: "dist/ios/",
+      files: [{ destination: "DesignTokens.swift", format: "ios-swift/class.swift" }],
+    },
+    android: {
+      transformGroup: "android",
+      buildPath: "dist/android/",
+      files: [{ destination: "tokens.xml", format: "android/resources" }],
+    },
+    js: {
+      transformGroup: "js",
+      buildPath: "dist/js/",
+      files: [{ destination: "tokens.js", format: "javascript/es6" }],
+    },
+  },
+};
+```
+
+跑一次建置，同一顆令牌 `color.action.primary` 就會同時變成各端的變數：
+
+```css
+/* Web */
+:root {
+  --color-action-primary: #2563eb;
+}
+```
+
+```swift
+// iOS
+public class DesignTokens {
+    public static let colorActionPrimary = UIColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1)
+}
+```
+
+```xml
+<!-- Android -->
+<resources>
+  <color name="color_action_primary">#ff2563eb</color>
+</resources>
+```
+
+```js
+// Desktop / JS
+export const ColorActionPrimary = "#2563eb";
+```
+
+四份檔案都是參照同個定義自動產的，只要改動令牌裡的一個值，四端將一起更新。
+
+## 用 CI/CD 把同步變成流程
+
+工具解決「怎麼轉換」，但同步還差最後一哩：**更新怎麼送到每一端，而且確保沒人漏掉**。這部分靠 CI/CD，流程大致是這樣：
+
+```mermaid
+flowchart LR
+    pr["改令牌<br/>開 PR"]
+    ci["CI 建置<br/>驗證 + 產出各端檔案"]
+    release["合併後發版<br/>打版本號"]
+    ends["各端更新依賴<br/>web / desktop / mobile"]
+    check["各端 CI 檢查<br/>產出是否為最新"]
+
+    pr --> ci --> release --> ends --> check
+```
+
+## 令牌專案和版本
+
+令牌放在獨立的專案（或 monorepo 裡的獨立套件）裡，有自己的版本號。改令牌走 PR 審查流程、CI 跑建置。
+
+CI 在 PR 階段要做的事：
+
+1. **建置全部平台**：參照斷掉、循環參照、型別不對，建置失敗就擋下 PR，不要等到某一端編譯時才發現
+2. **產出差異可見**：把各端產出檔案的 diff 呈現在 PR 裡，審查者看到的不只是「主色改了」，而是「四端的哪些變數會變」
+3. **破壞性變更要標記**：令牌改名或刪除對下游是 breaking change，應該升 major 版本；DTCG 格式也支援 `$deprecated`，先標記棄用、給各端遷移時間，再移除
+
+## 還沒解決的問題
+
+工具能解決轉換和分發，但有幾件事它解決不了：
+
+- **命名治理**：令牌叫什麼名字、語意化到哪一層，還是人的共識問題。工具只會忠實地把混亂的命名匯出到每一端
+- **複合令牌的支援度**：陰影、字體這類複合型別，各工具和各平台的支援程度不一，導入前要先確認目標平台吃不吃
+- **設計端的來源**：如果令牌來自設計工具的匯出，匯出的格式乾不乾淨、參照關係有沒有保留，會直接影響後面整條管線
+
+## 總結
+
+多端產品的樣式同步，靠的不是更仔細的人，而是讓定義只有一份。DTCG 格式讓這份定義與工具無關，Style Dictionary 把它轉換成每一端的變數，CI/CD 負責驗證、發版和把更新送到各端。剩下的工作就只是：改令牌、開 PR、讓流程跑完。
+
+### 格式選標準，不選工具私有格式
+
+令牌用 DTCG 格式寫，代表未來就算換掉 Style Dictionary，令牌本身不用重寫。工具可以換，定義不該跟著陪葬。
+
+### 同步定義，不同步上線
+
+各端用版本號對齊定義，但各自決定升級時機。把「落後」變成看得見的版本差，比假裝所有端永遠同步實際得多。
+
+## 延伸閱讀
+
+- [紀錄如何從頭打造數位產品 - 設計令牌篇](/zh-tw/posts/build-product-from-scratch-tokens/)
+- [Style Dictionary 官方文件](https://styledictionary.com/)
+- [Design Tokens Community Group](https://www.designtokens.org/)
