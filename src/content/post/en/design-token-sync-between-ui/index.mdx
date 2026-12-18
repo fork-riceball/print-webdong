@@ -1,0 +1,261 @@
+---
+isDraft: false
+subHeadline: Syncing Design Tokens Across Web, Desktop, and Mobile with Style Dictionary and DTCG
+headline: Syncing Design Tokens Across Web, Desktop, and Mobile with Style Dictionary and DTCG
+excerpt: The same product may have web, desktop app, and mobile all building UI, each maintaining its own color and spacing definitions, so design changes easily miss one of the ends. This post records how to write one set of tokens in the DTCG format, export them to every end with Style Dictionary, and sync updates through CI/CD.
+category: UI
+publishDate: 2026-12-17
+---
+
+## Introduction
+
+I have written about [what design tokens are](/en/posts/build-product-from-scratch-tokens/) and [how to build and manage a product's design tokens or variables](/en/posts/how-to-organize-your-digital-product/) before. Back then the topic was "how tokens should be categorized". This time I want to record a more practical problem: **when the same product has multiple ends building UI, how do tokens stay in sync?**
+
+"Multiple ends" here does not necessarily mean multiple web frontends. A product may have a website, a desktop app, and a mobile app at the same time. Each end has its own interface, and its own definitions for colors, spacing, border radius, and fonts. Ideally, when the design changes a color, every end changes with it. In practice, one end always gets missed, or gets updated with a different value. Over time, the same button looks slightly different on each end, and nobody can say which copy is the correct one.
+
+This post records how to organize this into one project with [Style Dictionary](https://styledictionary.com/) and design tokens in the DTCG format: tokens are maintained in one place, exported to every end automatically, and updates are delivered to each end through CI/CD.
+
+## Understanding the Problem
+
+### Pain Point 1: One Design, Many Definitions
+
+Each end has its own variables file, and the naming and value formats are not necessarily the same. When the design updates, someone has to notify and edit each end one by one. A missed update goes unnoticed, and there is no single source definition everyone agrees on.
+
+### Pain Point 2: Different Formats Cannot Be Shared Directly
+
+Even if everyone agrees to share one definition, each end consumes a completely different format:
+
+- Web wants CSS variables or SCSS variables
+- iOS wants Swift constants, colors as `UIColor`, sizes as `CGFloat`
+- Android wants XML resources or Compose Kotlin objects, with size units in dp / sp
+- Desktop app depends on the tech stack: maybe JS/TS constants, JSON, or the framework's own resource format
+
+### Pain Point 3: Changes Do Not Show Who Is Affected
+
+When a token is renamed or its value changes, there is no way to know whether other places synced correctly. Usually it is only discovered after release, when one end turns out not to have kept up.
+
+In short, definitions are scattered across ends, with no single source everyone recognizes. It is similar to the cross-service communication problem I dealt with before, except this time what is scattered is styles, not data fields.
+
+## The Solution: Design Tokens Community Group Format + Style Dictionary
+
+It is actually two things:
+
+- **The DTCG format** covers "how tokens are written": a tool-agnostic JSON format defined by the Design Tokens Community Group (a community group under the W3C), so tools can interoperate without being locked to one vendor.
+- **Style Dictionary** covers "how tokens are exported": it reads the tokens, resolves references, converts names and values by each platform's rules, and outputs the file format each end needs.
+
+Simply put, Style Dictionary is the tool that turns the same tokens into each end's format.
+
+```mermaid
+flowchart LR
+    tokens["DTCG tokens<br/>single source of truth"]
+    sd["Style Dictionary<br/>resolve references + transform + format"]
+    web["Web<br/>CSS / SCSS variables"]
+    ios["iOS<br/>Swift constants"]
+    android["Android<br/>XML / Compose"]
+    desktop["Desktop<br/>JS/TS / JSON / custom format"]
+
+    tokens --> sd
+    sd --> web
+    sd --> ios
+    sd --> android
+    sd --> desktop
+```
+
+### What Is DTCG
+
+DTCG stands for Design Tokens Community Group, a community group under the W3C whose members include teams building design tools and design systems. What it defines is not a tool, but a JSON file format: it specifies how design tokens are written, so that when different tools read the same file, they understand the same thing.
+
+Before this, every tool had its own token format. The design tool exported one, Style Dictionary consumed another, and converters had to be written in between. With a unified format, the token files are not tied to one tool, and they can stay when the tool changes.
+
+The format itself is not complicated, just a few conventions:
+
+- An object with `$value` is a token; one without is a group, and the nested path is the token's name
+- Fields starting with `$` are reserved by the format, like `$value`, `$type`, and `$description`; your own token names cannot start with `$`
+- `$type` describes the value's type. Common ones are `color`, `dimension`, `fontFamily`, and `duration`, and there are also composite types like `shadow` and `typography` that bundle several values together
+
+DTCG only defines how the file is written. How tokens are categorized and named is your own team's decision; how they are exported to each end is Style Dictionary's job.
+
+The specification released its first stable version (2025.10) in October 2025, but tool support is still catching up. Colors and dimensions, for example, became objects in the stable version, while the older draft wrote them as plain strings. Before adopting it, check which version your tools actually read.
+
+### Writing Tokens in the DTCG Format
+
+Tokens in the DTCG format look like this. Every token has a `$value`, `$type` can be written on a group for the tokens inside to inherit, and semantic tokens reference primitive tokens with `{...}`:
+
+```json
+{
+  "color": {
+    "$type": "color",
+    "blue": {
+      "600": { "$value": "#2563eb" }
+    },
+    "action": {
+      "primary": { "$value": "{color.blue.600}" }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "4": { "$value": { "value": 1, "unit": "rem" } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "md": { "$value": { "value": 0.5, "unit": "rem" } }
+  }
+}
+```
+
+The categorization follows my earlier posts: primitive tokens state which values exist, semantic tokens state what they are for, and each end should reference the semantic token (`color.action.primary`) rather than taking the primitive value directly (`color.blue.600`). That way, when the design adjusts the primary color, what changes is the reference, not every button on every end.
+
+`$type` needs to be written; tools rely on it to decide how to convert: colors become each platform's color format, sizes get unit conversion. Without types, the JSON is just a pile of strings, and conversion can only guess.
+
+## In Detail, How Does DTCG Become Each End's Variables?
+
+A Style Dictionary build roughly has four steps.
+
+### Step 1: Merge the Source Files
+
+`source` can specify multiple token files, and Style Dictionary deep-merges them into one token tree. So files can be split by purpose (one for colors, one for spacing, one for semantic tokens) to stay easy to maintain, while the build still sees one complete definition.
+
+### Step 2: Resolve References
+
+The semantic token's `{color.blue.600}` is resolved to the value it points to. References can chain (semantic pointing to semantic, then to a primitive), but they cannot be circular. If resolution fails or points to a token that does not exist, the build should fail right there.
+
+### Step 3: Transform per Platform
+
+Each platform has its own transform rules that convert the same tokens into that platform's conventions, mainly three things:
+
+- **Names**: `color.action.primary` is `--color-action-primary` in CSS (kebab-case), `colorActionPrimary` in JS/Swift (camelCase), and `color_action_primary` on Android (snake_case)
+- **Values**: `#2563eb` stays hex in CSS, becomes `UIColor(red:green:blue:alpha:)` on iOS, and hex with an alpha channel on Android; `1rem` stays `1rem` on web, is `16dp` on Android, and `CGFloat(16.00)` on iOS
+- **Attributes**: classification info is attached to tokens so the next formatting step knows to put colors in the color file and sizes in the size file
+
+Common platforms have built-in transform groups (`css`, `scss`, `js`, `ios-swift`, `android`, `compose`, `flutter`, `react-native`, and so on), so usually there is no need to write your own. A desktop app not being on the built-in list does not mean it cannot be done: export JSON or JS/TS constants for it first, or write a custom transform / format. When a new end joins, adding one platform config here is enough, instead of copying another definition over.
+
+### Step 4: Format the Output
+
+Transformed tokens are then written to files by format: `css/variables` produces a CSS variables file, `ios-swift/class.swift` produces a Swift class, `android/resources` produces XML, and `javascript/es6` produces ES module constants. Filters can also split tokens into multiple files, for example colors and sizes separately.
+
+The config file roughly looks like this:
+
+```js
+// style-dictionary.config.mjs
+export default {
+  source: ["tokens/**/*.tokens.json"],
+  platforms: {
+    css: {
+      transformGroup: "css",
+      buildPath: "dist/css/",
+      files: [
+        {
+          destination: "variables.css",
+          format: "css/variables",
+          options: { outputReferences: true },
+        },
+      ],
+    },
+    ios: {
+      transformGroup: "ios-swift",
+      buildPath: "dist/ios/",
+      files: [
+        {
+          destination: "DesignTokens.swift",
+          format: "ios-swift/class.swift",
+          options: { className: "DesignTokens" },
+        },
+      ],
+    },
+    android: {
+      transformGroup: "android",
+      buildPath: "dist/android/",
+      files: [{ destination: "tokens.xml", format: "android/resources" }],
+    },
+    js: {
+      transformGroup: "js",
+      buildPath: "dist/js/",
+      files: [{ destination: "tokens.js", format: "javascript/es6" }],
+    },
+  },
+};
+```
+
+Run one build, and the same token `color.action.primary` becomes each end's variable at the same time:
+
+```css
+/* Web (outputReferences on, references preserved) */
+:root {
+  --color-blue-600: #2563eb;
+  --color-action-primary: var(--color-blue-600);
+}
+```
+
+```swift
+// iOS
+public class DesignTokens {
+    public static let colorActionPrimary = UIColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1)
+}
+```
+
+```xml
+<!-- Android -->
+<resources>
+  <color name="color_action_primary">#ff2563eb</color>
+</resources>
+```
+
+```js
+// Desktop / JS
+export const ColorActionPrimary = "#2563eb";
+```
+
+All four files are generated from the same definition. Change one value in the tokens, and all four ends update together.
+
+## Turning Sync into a Process with CI/CD
+
+Conversion is solved; what remains is how updates reach each end, and how to make sure nobody is missed. That part is CI/CD, and the flow roughly looks like this:
+
+```mermaid
+flowchart LR
+    pr["Change tokens<br/>open a PR"]
+    ci["CI build<br/>validate + generate each end's files"]
+    release["Release after merge<br/>tag a version"]
+    ends["Each end updates its dependency<br/>web / desktop / mobile"]
+    check["Each end's CI checks<br/>output is up to date"]
+
+    pr --> ci --> release --> ends --> check
+```
+
+## The Token Project and Versioning
+
+Tokens live in their own project (or a separate package in a monorepo) with their own version number. Token changes go through PR review, and CI runs the build.
+
+What CI should do at the PR stage:
+
+1. **Build all platforms**: broken references, circular references, or wrong types fail the build and block the PR, instead of being discovered when one end compiles
+2. **Make output diffs visible**: show each end's generated file diff in the PR, so reviewers can directly see which variables change on all four ends
+3. **Mark breaking changes**: renaming or deleting a token is a breaking change for downstream and should bump the major version; the DTCG format also supports `$deprecated`, so a token can be marked deprecated first, giving each end time to migrate, then removed
+
+## Design Decisions
+
+### Choose a Standard Format, Not a Tool's Private Format
+
+Tokens written in the DTCG format do not need to be rewritten even if Style Dictionary is replaced later.
+
+### Sync the Definition, Not the Release
+
+Each end aligns on the definition by version number, but decides its own upgrade timing. How far behind an end is can be read from its version number.
+
+## Unsolved Problems
+
+Tools can solve conversion and distribution, but there are things they cannot solve:
+
+- **Naming governance**: what tokens are called, and how semantic the layers get, is still a matter of human consensus. If the naming is messy, it exports to every end just as messy
+- **Composite token support**: composite types like shadows and typography are supported to different degrees by different tools and platforms; check whether the target platform accepts them before adopting
+- **The design-side source**: if tokens come from a design tool's export, how clean that export is and whether references survive directly affects the whole pipeline downstream
+
+## Summary
+
+Notifying each end by hand to change styles will eventually miss one. With one definition exported to every end automatically, there are far fewer chances to miss. After that, changing the design means changing tokens and opening a PR, and the rest is left to the process.
+
+## Further Reading
+
+- [Build Product From Scratch - Tokens](/en/posts/build-product-from-scratch-tokens/)
+- [Style Dictionary documentation](https://styledictionary.com/)
+- [Design Tokens Community Group](https://www.designtokens.org/)
