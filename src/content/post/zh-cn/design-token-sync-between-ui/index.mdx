@@ -1,0 +1,261 @@
+---
+isDraft: false
+subHeadline: Syncing Design Tokens Across Web, Desktop, and Mobile with Style Dictionary and DTCG
+headline: 用 Style Dictionary 与 DTCG 格式同步多端产品的设计令牌
+excerpt: 同一个产品可能同时有 web、desktop app、mobile 在做 UI，每一端各维护一份颜色和间距定义，改设计时很容易漏掉某一端。这篇记录用 DTCG 格式写一份令牌，再用 Style Dictionary 导出到各端，并用 CI/CD 同步更新的做法。
+category: UI
+publishDate: 2026-12-17
+---
+
+## 前言
+
+先前写过[设计令牌是什么](/zh-cn/posts/build-product-from-scratch-tokens/)，也记录过[如何建立与管理产品的设计令牌或变量](/zh-cn/posts/how-to-organize-your-digital-product/)。但那时候谈的是「令牌应该怎么分类」，这次想记录的是另一个更实际的问题：**当同一个产品有多端在构建 UI，令牌要怎么同步？**
+
+这里的「多端」不一定是多个网页前端。一个产品可能同时有网页、桌面应用、手机应用……每一端都有自己的界面，也都有自己的一份颜色、间距、圆角、字体定义，而理想上设计改了一个颜色，理论上每一端都要跟着改，但实际上总是会有某一端漏掉，或是改了但数值不一样。久了之后，同一个按钮在不同端长得不完全一样，也没人说得清楚哪一份才是正确的。
+
+这篇文章记录如何用 [Style Dictionary](https://styledictionary.com/) 搭配 DTCG 格式的设计令牌，把这件事整理成一个项目：令牌只维护一份，自动导出到各端，再用 CI/CD 把更新送到每一端。
+
+## 了解问题
+
+### 痛点一：同一份设计，多份定义
+
+每一端都有自己的变量文件，命名方式和数值格式还不一定一样。设计稿更新时，要靠人逐一通知、逐一修改，漏改不会有人发现，也没有一个统一的来源定义。
+
+### 痛点二：格式不同，无法直接共用
+
+就算大家愿意共用同一份定义，各端吃的格式也完全不同：
+
+- Web 要 CSS 变量或 SCSS 变量
+- iOS 要 Swift 常量，颜色是 `UIColor`，尺寸是 `CGFloat`
+- Android 要 XML resources 或 Compose 的 Kotlin 对象，尺寸单位是 dp / sp
+- Desktop app 依技术栈而定，可能是 JS/TS 常量、JSON，或是该框架自己的资源格式
+
+### 痛点三：改了不知道影响谁
+
+令牌改名或改值时，没有办法知道其他地方有没有正确同步到，通常是上线后才发现某一端没跟上。
+
+说到底就是定义散在各端，没有一份大家都认的来源。跟之前处理跨服务沟通时遇到的问题很像，只是这次散落的是样式，不是数据字段。
+
+## 解方：Design Tokens Community Group 格式 + Style Dictionary
+
+实际上是两件事：
+
+- **DTCG 格式**负责「令牌怎么写」：一份与工具无关的 JSON 格式，由 Design Tokens Community Group（W3C 底下的社群小组）制定，工具之间可以互通，不被某一家厂商绑定。
+- **Style Dictionary** 负责「令牌怎么导出」：读取令牌、解析引用、依各平台的规则转换名称与数值，再输出成各端需要的文件格式。
+
+简单说，Style Dictionary 就是把同一份令牌转成各端格式的工具。
+
+```mermaid
+flowchart LR
+    tokens["DTCG 令牌<br/>单一真相来源"]
+    sd["Style Dictionary<br/>解析引用 + 转换 + 格式化"]
+    web["Web<br/>CSS / SCSS 变量"]
+    ios["iOS<br/>Swift 常量"]
+    android["Android<br/>XML / Compose"]
+    desktop["Desktop<br/>JS/TS / JSON / 自定义格式"]
+
+    tokens --> sd
+    sd --> web
+    sd --> ios
+    sd --> android
+    sd --> desktop
+```
+
+### DTCG 是什么
+
+DTCG 是 Design Tokens Community Group 的缩写，是 W3C 底下的社群小组，成员包含做设计工具和 design system 的团队。它制定的不是工具，是一份 JSON 文件格式，规定设计令牌要怎么写，让不同工具读到同一份文件时，理解的是同一件事。
+
+以前每个工具都有自己的令牌格式，设计工具导出一份、Style Dictionary 吃另一份，中间就要自己写转换。格式统一之后，令牌文件不用绑某个工具，之后换工具，文件可以留着。
+
+格式本身不复杂，几个约定而已：
+
+- 有 `$value` 的对象是令牌，没有的是群组，嵌套的路径就是令牌名称
+- `$` 开头的是格式保留的字段，像 `$value`、`$type`、`$description`，自己的令牌名称不能用 `$` 开头
+- `$type` 说明值的型别，常见的有 `color`、`dimension`、`fontFamily`、`duration`，也有 `shadow`、`typography` 这种把多个值包在一起的复合型别
+
+DTCG 只管文件怎么写。令牌怎么分类、怎么命名，是自己团队的决定；怎么导出到各端，是 Style Dictionary 的工作。
+
+规格在 2025 年 10 月出了第一个稳定版（2025.10），不过工具支持还在跟上。像颜色和尺寸在稳定版改成对象写法，旧的草稿版是直接写字符串，导入时要先确认手边的工具吃的是哪一版。
+
+### 用 DTCG 格式写令牌
+
+DTCG 格式的令牌长这样。每个令牌都有 `$value`，`$type` 可以写在群组上让底下的令牌继承，语义化令牌用 `{...}` 引用原始值令牌：
+
+```json
+{
+  "color": {
+    "$type": "color",
+    "blue": {
+      "600": { "$value": "#2563eb" }
+    },
+    "action": {
+      "primary": { "$value": "{color.blue.600}" }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "4": { "$value": { "value": 1, "unit": "rem" } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "md": { "$value": { "value": 0.5, "unit": "rem" } }
+  }
+}
+```
+
+分类跟先前文章一样：原始值令牌交代有哪些值，语义化令牌交代用途，各端应该引用语义化令牌（`color.action.primary`），而不是直接拿原始值（`color.blue.600`）。这样设计调整主色时，改的是引用关系，不是每一端的每一个按钮。
+
+`$type` 要写，工具靠它判断怎么转：颜色就转成各平台的颜色格式，尺寸就做单位换算。没写型别的话，JSON 里就只是一堆字符串，转换只能用猜的。
+
+## 详细来说，DTCG 怎么变成各端的变量？
+
+Style Dictionary 的构建大致分四步。
+
+### 第一步：合并来源文件
+
+`source` 可以指定多个令牌文件，Style Dictionary 会把它们深层合并成一棵令牌树。所以文件可以依用途切分（颜色一份、间距一份、语义化一份），维护时好找，构建时还是一份完整的定义。
+
+### 第二步：解析引用
+
+语义化令牌的 `{color.blue.600}` 会被解析成它指向的值，引用可以串联（语义化指向语义化，再指向原始值），但不能循环引用。解析失败或指向不存在的令牌，构建就应该直接失败。
+
+### 第三步：依平台转换（Transform）
+
+每个平台有自己的 transform 规则，负责把同一份令牌转成该平台的惯例，主要转三件事：
+
+- **名称**：`color.action.primary` 在 CSS 是 `--color-action-primary`（kebab-case），在 JS/Swift 是 `colorActionPrimary`（camelCase），在 Android 是 `color_action_primary`（snake_case）
+- **数值**：`#2563eb` 在 CSS 保持 hex，在 iOS 变成 `UIColor(red:green:blue:alpha:)`，在 Android 变成带 alpha 通道的 hex；`1rem` 在 web 保持 `1rem`，在 Android 是 `16dp`，在 iOS 是 `CGFloat(16.00)`
+- **属性**：替令牌补上分类信息，让下一步的格式化知道该把颜色放进颜色文件、尺寸放进尺寸文件
+
+常见平台都有内置的 transform group（`css`、`scss`、`js`、`ios-swift`、`android`、`compose`、`flutter`、`react-native` 等），通常不用自己写。Desktop app 如果不在内置清单里，也不代表做不到：先输出 JSON 或 JS/TS 常量给它吃，或是写一个自定义 transform / format，新的一端要加入时，在这里加一个平台设定就好，不用再复制一份定义过去。
+
+### 第四步：格式化输出（Format）
+
+转换完的令牌再依 format 写成文件：`css/variables` 产出 CSS 变量文件，`ios-swift/class.swift` 产出 Swift 类别，`android/resources` 产出 XML，`javascript/es6` 产出 ES module 常量。也可以用 filter 把令牌拆成多个文件，例如颜色和尺寸分开输出。
+
+设定文件大概长这样：
+
+```js
+// style-dictionary.config.mjs
+export default {
+  source: ["tokens/**/*.tokens.json"],
+  platforms: {
+    css: {
+      transformGroup: "css",
+      buildPath: "dist/css/",
+      files: [
+        {
+          destination: "variables.css",
+          format: "css/variables",
+          options: { outputReferences: true },
+        },
+      ],
+    },
+    ios: {
+      transformGroup: "ios-swift",
+      buildPath: "dist/ios/",
+      files: [
+        {
+          destination: "DesignTokens.swift",
+          format: "ios-swift/class.swift",
+          options: { className: "DesignTokens" },
+        },
+      ],
+    },
+    android: {
+      transformGroup: "android",
+      buildPath: "dist/android/",
+      files: [{ destination: "tokens.xml", format: "android/resources" }],
+    },
+    js: {
+      transformGroup: "js",
+      buildPath: "dist/js/",
+      files: [{ destination: "tokens.js", format: "javascript/es6" }],
+    },
+  },
+};
+```
+
+跑一次构建，同一颗令牌 `color.action.primary` 就会同时变成各端的变量：
+
+```css
+/* Web（开启 outputReferences，保留引用关系） */
+:root {
+  --color-blue-600: #2563eb;
+  --color-action-primary: var(--color-blue-600);
+}
+```
+
+```swift
+// iOS
+public class DesignTokens {
+    public static let colorActionPrimary = UIColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1)
+}
+```
+
+```xml
+<!-- Android -->
+<resources>
+  <color name="color_action_primary">#ff2563eb</color>
+</resources>
+```
+
+```js
+// Desktop / JS
+export const ColorActionPrimary = "#2563eb";
+```
+
+四份文件都是引用同个定义自动产的，只要改动令牌里的一个值，四端将一起更新。
+
+## 用 CI/CD 把同步变成流程
+
+转换解决了，剩下的是更新怎么送到各端、怎么确定没人漏掉。这部分靠 CI/CD，流程大概是这样：
+
+```mermaid
+flowchart LR
+    pr["改令牌<br/>开 PR"]
+    ci["CI 构建<br/>验证 + 产出各端文件"]
+    release["合并后发版<br/>打版本号"]
+    ends["各端更新依赖<br/>web / desktop / mobile"]
+    check["各端 CI 检查<br/>产出是否为最新"]
+
+    pr --> ci --> release --> ends --> check
+```
+
+## 令牌项目和版本
+
+令牌放在独立的项目（或 monorepo 里的独立套件）里，有自己的版本号。改令牌走 PR 审查流程、CI 跑构建。
+
+CI 在 PR 阶段要做的事：
+
+1. **构建全部平台**：引用断掉、循环引用、型别不对，构建失败就挡下 PR，不要等到某一端编译时才发现
+2. **产出差异可见**：把各端产出文件的 diff 呈现在 PR 里，审查的人可以直接看到四端哪些变量会变
+3. **破坏性变更要标记**：令牌改名或删除对下游是 breaking change，应该升 major 版本；DTCG 格式也支持 `$deprecated`，先标记弃用、给各端迁移时间，再移除
+
+## 设计决策
+
+### 格式选标准，不选工具私有格式
+
+令牌用 DTCG 格式写，之后就算换掉 Style Dictionary，令牌本身也不用重写。
+
+### 同步定义，不同步上线
+
+各端用版本号对齐定义，但各自决定升级时机。哪一端落后多少，看版本号就知道。
+
+## 还没解决的问题
+
+工具能解决转换和分发，但有几件事它解决不了：
+
+- **命名治理**：令牌叫什么名字、语义化到哪一层，还是人的共识问题。命名如果乱，导出到每一端还是一样乱
+- **复合令牌的支持度**：阴影、字体这类复合型别，各工具和各平台的支持程度不一，导入前要先确认目标平台吃不吃
+- **设计端的来源**：如果令牌来自设计工具的导出，导出的格式干不干净、引用关系有没有保留，会直接影响后面整条管线
+
+## 总结
+
+靠人逐一通知各端改样式，迟早会漏。定义只有一份、自动导出到各端，漏改的机会就少很多。之后改设计就是改令牌、开 PR，剩下的交给流程。
+
+## 延伸阅读
+
+- [记录如何从头打造数字产品 - 设计令牌篇](/zh-cn/posts/build-product-from-scratch-tokens/)
+- [Style Dictionary 官方文件](https://styledictionary.com/)
+- [Design Tokens Community Group](https://www.designtokens.org/)
