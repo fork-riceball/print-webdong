@@ -108,7 +108,7 @@ Style Dictionary 的建置可以拆成四個階段，理解這四步之後，大
 這是整個流程的核心。每個平台有自己的 transform 規則，負責把同一份令牌轉成該平台的慣例，主要轉三件事：
 
 - **名稱**：`color.action.primary` 在 CSS 是 `--color-action-primary`（kebab-case），在 JS/Swift 是 `colorActionPrimary`（camelCase），在 Android 是 `color_action_primary`（snake_case）
-- **數值**：`#2563eb` 在 CSS 保持 hex，在 iOS 變成 `UIColor(red:green:blue:alpha:)`，在 Android 變成帶 alpha 通道的 hex；`1rem` 在 web 保持 `1rem`，在 Android 是 `16dp`，在 iOS 是 `CGFloat(16.00)`。這裡有個實際的坑：Style Dictionary 內建的 mobile 尺寸 transform（`size/remToDp`、`size/swift/remToCGFloat`）假設來源單位是 rem，會把數值乘上 16。如果令牌寫的是 `16px`，產出的會是 `256dp` 和 `CGFloat(256.00)`，不會報錯，只會安靜地錯。所以尺寸令牌用哪個單位寫，要先跟 transform 的假設對齊
+- **數值**：`#2563eb` 在 CSS 保持 hex，在 iOS 變成 `UIColor(red:green:blue:alpha:)`，在 Android 變成帶 alpha 通道的 hex；`1rem` 在 web 保持 `1rem`，在 Android 是 `16dp`，在 iOS 是 `CGFloat(16.00)`
 - **屬性**：替令牌補上分類資訊，讓下一步的格式化知道該把顏色放進顏色檔、尺寸放進尺寸檔
 
 常見平台都有內建的 transform group（`css`、`scss`、`js`、`ios-swift`、`android`、`compose`、`flutter`、`react-native` 等），通常不用自己寫。Desktop app 如果不在內建清單裡，也不代表做不到：先輸出 JSON 或 JS/TS 常數給它吃，或是寫一個自訂 transform / format，這正是把轉換邏輯集中在一個專案的價值——新的一端加入時，只需要在這裡加一個平台設定，而不是再複製一份定義過去。
@@ -189,7 +189,7 @@ public class DesignTokens {
 export const ColorActionPrimary = "#2563eb";
 ```
 
-四份檔案都是參照同個定義自動產的，只要改動令牌裡的一個值，四端將一起更新。順帶一提，上面 iOS 設定裡的 `className` 不能省：沒給的話產出的 Swift 會是沒有類別名的 `public class {`，建置不會報錯，拿去編譯才會發現。
+四份檔案都是參照同個定義自動產的，只要改動令牌裡的一個值，四端將一起更新。
 
 ## 用 CI/CD 把同步變成流程
 
