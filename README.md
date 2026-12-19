@@ -140,6 +140,15 @@ go run github.com/riceball-tw/goog/cmd/goog@main \
 pnpm preview
 ```
 
+### Article Videos
+
+Key posts can get a 2–4 minute explainer video, rendered once in CI from a
+scene script (`video-scripts/zh-tw/<slug>.json`) with Gemini TTS narration
+and uploaded to R2; builds only embed the resulting URL. Run the manual
+**Render Video** workflow with a post slug. Setup, secrets, quota notes, and
+the render-once hash semantics are documented in
+[docs/video-pipeline.md](docs/video-pipeline.md).
+
 ## Project Structure
 
 ```text
