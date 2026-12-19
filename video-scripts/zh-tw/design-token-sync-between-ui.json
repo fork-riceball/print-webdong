@@ -1,0 +1,69 @@
+{
+  "slug": "design-token-sync-between-ui",
+  "lang": "zh-tw",
+  "format": "explainer",
+  "targetMinutes": [2, 4],
+  "scenes": [
+    {
+      "id": "hook",
+      "chapter": "前言",
+      "visual": "title-buttons",
+      "headline": "改了一個顏色\n總有一端漏掉",
+      "narration": "同一個產品，網頁、桌面應用、手機應用都在做介面。設計改了一個顏色，每一端都要跟著改，但實際上總有一端漏掉，或是改的數值不一樣。久了，同一個按鈕在不同端長得不完全一樣，也沒人說得清楚哪一份才是對的。"
+    },
+    {
+      "id": "problem",
+      "chapter": "了解問題",
+      "visual": "cards",
+      "headline": "問題不是改顏色，是三件事",
+      "cards": [
+        ["01", "同一份設計\n多份定義", "每一端一份變數檔，改設計靠人逐一通知。"],
+        ["02", "格式不同\n無法共用", "CSS 變數、Swift 常數、XML resources 各吃各的。"],
+        ["03", "改了不知道\n影響誰", "上線後才發現某一端沒跟上。"]
+      ],
+      "narration": "問題有三個。第一，同一份設計、多份定義，改設計靠人逐一通知。第二，格式不同，網頁要 CSS 變數，iOS 要 Swift 常數，Android 又是另一套。第三，改了不知道影響誰，通常上線後才發現某一端沒跟上。"
+    },
+    {
+      "id": "solution",
+      "chapter": "解方",
+      "visual": "diagram",
+      "headline": "兩件事，分開處理",
+      "narration": "解法拆成兩件事。DTCG 格式負責令牌怎麼寫，它是 W3C 社群小組制定的 JSON 格式，不綁任何工具。Style Dictionary 負責怎麼匯出，讀同一份令牌，轉成各端需要的檔案。"
+    },
+    {
+      "id": "token",
+      "chapter": "用 DTCG 格式寫令牌",
+      "visual": "code",
+      "headline": "語意化令牌參照原始值",
+      "narration": "令牌長這樣。原始值交代有哪些顏色，語意化令牌交代用途，像 color.action.primary 參照到 blue.600。各端引用語意化令牌，設計調整主色時，改的是參照關係，不是每一端的每一個按鈕。"
+    },
+    {
+      "id": "transform",
+      "chapter": "DTCG 怎麼變成各端的變數",
+      "visual": "table",
+      "headline": "依平台轉三件事",
+      "narration": "匯出時，Style Dictionary 依平台轉三件事：名稱、數值、屬性。同一個令牌，在 CSS 是 kebab-case 變數，在 Swift 是 camelCase 常數，在 Android 是 snake_case。尺寸也會換算，1rem 到 Android 變成 16dp。"
+    },
+    {
+      "id": "outputs",
+      "chapter": "格式化輸出",
+      "visual": "outputs",
+      "headline": "一次建置，四份檔案",
+      "narration": "跑一次建置，四份檔案同時產出：CSS 變數、Swift 類別、Android XML、JS 常數。都是參照同一個定義自動產的，改一個值，四端一起更新，不用再複製貼上。"
+    },
+    {
+      "id": "cicd",
+      "chapter": "用 CI/CD 把同步變成流程",
+      "visual": "flow",
+      "headline": "同步定義，不同步上線",
+      "narration": "剩下的是更新怎麼送到各端。令牌放獨立專案、走 PR，CI 建置全部平台，參照斷掉就擋下。合併後發版打版本號，各端自己決定什麼時候升級，落後多少看版本號就知道。"
+    },
+    {
+      "id": "closing",
+      "chapter": "還沒解決的問題",
+      "visual": "closing",
+      "headline": "工具解決不了的",
+      "narration": "工具解決不了的也有：命名怎麼治理、複合令牌各平台支援到哪、設計工具匯出的格式乾不乾淨。完整的設定和範例在文章裡，這支影片只講重點，細節回去讀原文。"
+    }
+  ]
+}
