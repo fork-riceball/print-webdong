@@ -113,3 +113,137 @@ node scripts/render-videos.mjs grpc --out-dir /tmp/out            # 自訂輸出
 （字幕，另有燒入 MP4 的 ASS 字幕），以及 `dist-video/render-result.json`
 manifest（keys / URLs / duration / skipped / frontmatter 片段），workflow 靠它
 決定上傳與 summary 內容。
+
+## 附錄：render-video.yml 全文
+
+Muse GitHub App 目前沒有 workflows 權限，推不上這個檔案；授權後可由 Muse 補推，或手動建立 `.github/workflows/render-video.yml` 並貼上以下內容：
+
+```yaml
+name: Render Video
+
+# Manual only: renders one article explainer video from
+# video-scripts/zh-tw/<slug>.json and uploads it to R2. Render-once — if the
+# content-hashed MP4 already exists at VIDEO_PUBLIC_BASE_URL, the renderer
+# skips and nothing is uploaded. See docs/video-pipeline.md.
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Post slug (video-scripts/zh-tw/<slug>.json)"
+        required: true
+        type: string
+
+# Not used yet (the workflow only writes a step summary); reserved for
+# auto-opening a frontmatter PR once the print video schema syncs here.
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: render-video-${{ inputs.slug }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # Fail before burning any TTS quota if the upload target is unset.
+      - name: Check R2_BUCKET variable
+        env:
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+        run: |
+          if [ -z "$R2_BUCKET" ]; then
+            echo "::error::Repository variable R2_BUCKET is not set. Set it to the R2 bucket behind bucket-webdong.webdong.dev (Settings > Secrets and variables > Actions > Variables). See docs/video-pipeline.md."
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # ffmpeg assembles the video and burns captions; fonts-noto-cjk
+      # provides Noto Sans CJK TC for scene screenshots and burned captions.
+      - name: Install ffmpeg and CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+
+      - name: Render video
+        env:
+          SLUG: ${{ inputs.slug }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Optional; empty falls back to https://bucket-webdong.webdong.dev
+          VIDEO_PUBLIC_BASE_URL: ${{ vars.VIDEO_PUBLIC_BASE_URL }}
+        run: node scripts/render-videos.mjs "$SLUG" --out-dir dist-video
+
+      # Keep the rendered files downloadable in case the R2 upload fails,
+      # so a retry does not have to re-burn TTS quota.
+      - name: Upload rendered files as artifact
+        if: hashFiles('dist-video/render-result.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.slug }}
+          path: dist-video
+
+      - name: Upload to R2
+        env:
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          manifest=dist-video/render-result.json
+          if [ "$(jq -r .skipped "$manifest")" = "true" ]; then
+            echo "Video already exists at $(jq -r .urls.mp4 "$manifest"); skipping upload."
+            exit 0
+          fi
+          upload() {
+            # $1 = manifest kind (mp4|poster|vtt), $2 = content type
+            key="$(jq -r ".keys.$1" "$manifest")"
+            file="$(jq -r ".files.$1" "$manifest")"
+            echo "Uploading $file -> $R2_BUCKET/$key ($2)"
+            pnpm dlx wrangler@4 r2 object put "$R2_BUCKET/$key" \
+              --file "$file" --remote --content-type "$2"
+          }
+          upload mp4 video/mp4
+          upload poster image/jpeg
+          upload vtt text/vtt
+
+      - name: Write summary
+        if: hashFiles('dist-video/render-result.json') != ''
+        env:
+          SLUG: ${{ inputs.slug }}
+        run: |
+          manifest=dist-video/render-result.json
+          {
+            echo "## Video: $SLUG"
+            echo
+            if [ "$(jq -r .skipped "$manifest")" = "true" ]; then
+              echo "Already rendered (hash \`$(jq -r .hash "$manifest")\`); render and upload skipped."
+            else
+              echo "Rendered and uploaded (hash \`$(jq -r .hash "$manifest")\`, duration $(jq -r .duration "$manifest")s)."
+            fi
+            echo
+            echo "- MP4: $(jq -r .urls.mp4 "$manifest")"
+            echo "- Poster: $(jq -r .urls.poster "$manifest")"
+            echo "- WebVTT: $(jq -r .urls.vtt "$manifest")"
+            echo
+            echo "Paste into the zh-tw post frontmatter **once print PR #22 (video schema/player) has synced to this repo** — the schema here does not accept \`video\` yet, so this workflow does not edit the post or open a PR:"
+            echo
+            echo '```yaml'
+            jq -r .frontmatter "$manifest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+```
