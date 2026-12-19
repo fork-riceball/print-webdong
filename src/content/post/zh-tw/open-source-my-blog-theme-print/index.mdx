@@ -1,0 +1,55 @@
+---
+isDraft: true
+subHeadline: Print — a TUI-inspired Astro blog theme for bilingual technical writers
+headline: 我把自己的部落格主題開源了：Print，一個把 i18n 當一等公民的 Astro 主題
+excerpt: 用 Astro 寫雙語部落格時，多數主題的 i18n 只是翻譯介面字串，內容、RSS、hreflang 都要自己拼。這篇記錄我為什麼自己做了一個主題 Print，以及搬移一千四百個網址時踩到的問題。
+category: Astro
+publishDate: 2026-12-19
+---
+
+## 前言
+
+這個部落格從 2022 年寫到現在，文章有繁體中文、英文、簡體中文三種語言。換過幾次主題，每次卡住的都是同一件事：多數 Astro 主題說支援 i18n，實際上只是把介面字串翻譯好，文章內容怎麼分語言、RSS 怎麼分、hreflang 要宣告哪些翻譯存在，全部要自己處理。
+
+後來我乾脆自己做了一個主題，叫 [Print](https://github.com/riceball-tw/print)，現在這個部落格就是用它跑的。這篇記錄它解決了什麼問題，以及把一千四百多個網址搬過來時發生了什麼事。
+
+## i18n 不是翻譯字串而已
+
+雙語部落格真正麻煩的地方在內容層：
+
+- 每篇文章不一定三種語言都有，hreflang 只能宣告實際存在的翻譯，宣告不存在的版本對搜尋引擎是錯誤訊號
+- RSS 應該是每種語言一份，訂閱繁體中文的人不該收到英文文章
+- sitemap 的 lastmod 應該是文章的更新日期，不是建置日期
+- 作者是誰、網站是什麼，要用 JSON-LD 講清楚，不然搜尋引擎和 AI 都只能猜
+
+Print 把這些做成預設行為：內容集合依語言分開、每種語言一份 RSS、hreflang 只列存在的翻譯、sitemap 帶真實的 lastmod，另外產生 llms.txt 給 AI 爬蟲讀。這些都是設定檔驅動的，不用改主題程式碼。
+
+## Mermaid 圖表不該讓讀者載入 JS
+
+技術文章常需要流程圖。常見做法是讓瀏覽器載入 Mermaid 再即時渲染，讀者為了看一張圖要下載一整個函式庫。
+
+Print 在建置時就把 Mermaid 渲染成靜態 SVG，文章頁面不需要任何圖表 runtime。SVG 用的是網站的 CSS 變數，所以深色模式切換時圖表顏色會跟著變，不用準備兩份圖。
+
+## 文章和短筆記是兩種東西
+
+寫部落格久了會發現，有些內容是完整文章，有些只是想記下來的短筆記。混在一起列表會很雜，分開又要維護兩套。
+
+Print 把 posts 和 notes 做成兩種內容型別，各自有列表和 RSS，但共用同一套版面和 SEO 處理。這個部落格的筆記區就是這樣來的。
+
+## 搬移一千四百個網址學到的事
+
+換主題時最怕的是搜尋流量歸零。實際搬完之後，幾個心得：
+
+1. **舊網址要 301，不要只靠 canonical。** 我把 `/post/` 搬到 `/posts/`、`/shortpost/` 搬到 `/notes/`，全部做永久轉址。Google 花了幾週才把 canonical 換過來，期間舊網址還是流量主力，這是正常的，不用慌。
+2. **排名沒掉不代表點擊沒掉。** 搬移前後我查了 Search Console，流量掉了快四成，但主要文章的排名其實變好了。掉的是點擊率——AI 摘要把答案直接寫在搜尋結果裡，讀者不需要點進來。這不是主題能修的，能做的是把標題改成大家實際搜尋的問法。
+3. **sitemap 要乾淨。** 只放新網址、帶正確的 lastmod，Google 重新抓取的速度明顯比較快。
+
+## 試用看看
+
+Print 是 MIT 授權，Astro 7 + Tailwind 4，有完整的測試和 CI，部署到 GitHub Pages 或 Cloudflare 都可以：
+
+```bash
+npm create astro@latest -- --template riceball-tw/print
+```
+
+Demo 在 [riceball-tw.github.io/print](https://riceball-tw.github.io/print/en/)，原始碼在 [GitHub](https://github.com/riceball-tw/print)。如果你也寫雙語技術部落格，遇到 i18n 的問題，歡迎來開 issue 聊聊。
