@@ -331,12 +331,30 @@ html[data-theme="dark"] {
    * palette here is enough: switching data-theme recolours the diagram
    * without a re-render.
    */
+  /*
+   * A diagram is not held to the prose measure: it may use the whole
+   * article column, which the post/note pages mark as a container, up to
+   * its natural width (--mermaid-width, set by Mermaid.astro). The figure
+   * starts at the prose column's left edge, so 100cqw ends exactly at the
+   * article's right edge without touching the sidebar or category nav.
+   */
   .prose .mermaid-figure {
     margin: 2em 0;
+    width: min(100cqw, var(--mermaid-width, 100%));
+  }
+
+  .prose .mermaid-figure figcaption {
+    max-width: 68ch;
   }
 
   .prose .mermaid {
     overflow-x: auto;
+  }
+
+  /* The natural-size variant; Mermaid.astro emits the container query
+     that swaps it in when the article is wide enough to read it. */
+  .prose .mermaid-wide {
+    display: none;
   }
 
   .prose .pele {

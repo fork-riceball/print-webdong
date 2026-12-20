@@ -72,6 +72,44 @@ describe("buildStructuredData", () => {
     expect(data).not.toHaveProperty("articleSection");
   });
 
+  it("nests a VideoObject in the BlogPosting when a video is set", () => {
+    const data = buildStructuredData({
+      ...base,
+      type: "article",
+      publishedTime: new Date("2026-01-02T00:00:00Z"),
+      video: {
+        src: "https://media.example.test/hello.mp4",
+        poster: "https://media.example.test/hello.jpg",
+        duration: 167,
+      },
+    }) as any;
+
+    expect(data.video).toEqual({
+      "@type": "VideoObject",
+      name: "Hello",
+      description: "A greeting",
+      contentUrl: "https://media.example.test/hello.mp4",
+      thumbnailUrl: "https://media.example.test/hello.jpg",
+      uploadDate: "2026-01-02T00:00:00.000Z",
+      duration: "PT2M47S",
+      inLanguage: "en",
+    });
+  });
+
+  it("omits the VideoObject and its optional fields when unset", () => {
+    const without = buildStructuredData({ ...base, type: "article" }) as any;
+    expect(without).not.toHaveProperty("video");
+
+    const minimal = buildStructuredData({
+      ...base,
+      type: "article",
+      video: { src: "https://media.example.test/hello.mp4", duration: 3725 },
+    }) as any;
+    expect(minimal.video.duration).toBe("PT1H2M5S");
+    expect(minimal.video).not.toHaveProperty("thumbnailUrl");
+    expect(minimal.video).not.toHaveProperty("uploadDate");
+  });
+
   it("emits a Person author with deduped sameAs when configured", () => {
     const data = buildStructuredData({
       ...base,

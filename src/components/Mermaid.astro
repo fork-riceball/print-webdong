@@ -1,6 +1,6 @@
 ---
 import { createHash } from "node:crypto";
-import { render } from "pele";
+import { render, type RenderResult } from "pele";
 
 interface Props {
   chart: string;
@@ -16,14 +16,35 @@ const idPrefix = `pele-${id ?? createHash("sha1").update(chart).digest("hex").sl
 // Pele measures labels while rendering, so this has to match --font-sans.
 const FONT_FAMILY = '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", system-ui, sans-serif';
 
-// Match the .prose measure (68ch ≈ 640px) so wide diagrams wrap or reflow
-// instead of being scaled down to unreadable text by CSS.
-const MAX_WIDTH = 640;
+// The .prose measure (68ch ≈ 640px). Pele only reflows a wide left-to-right
+// diagram top-to-bottom when maxWidth is *below* directionBreakpoint, so the
+// breakpoint sits one pixel above the column width: at exactly 640 the
+// reflow never fired and wide diagrams were scaled down to unreadable text.
+const COLUMN_WIDTH = 640;
 
-let svg: string;
+// A diagram may break out of the prose column into the full article width
+// (see .mermaid-figure in global.css), so also render it at its natural
+// size. When the column layout reflowed it much narrower or taller, ship
+// both and let a container query pick by the space actually available:
+// the natural layout where it fits at a readable scale, the reflowed one
+// where it does not. Still zero client-side JavaScript.
+const MIN_WIDE_SCALE = 0.8;
+
+let narrow: RenderResult;
+let wide: RenderResult;
 
 try {
-  ({ svg } = render(chart, { idPrefix, fontFamily: FONT_FAMILY, maxWidth: MAX_WIDTH }));
+  narrow = render(chart, {
+    idPrefix: `${idPrefix}-narrow`,
+    fontFamily: FONT_FAMILY,
+    maxWidth: COLUMN_WIDTH,
+    directionBreakpoint: COLUMN_WIDTH + 1,
+  });
+  wide = render(chart, {
+    idPrefix: `${idPrefix}-wide`,
+    fontFamily: FONT_FAMILY,
+    autoDirection: false,
+  });
 } catch (error) {
   // The build should fail rather than ship a page with a missing diagram.
   const message = error instanceof Error ? error.message : String(error);
@@ -31,9 +52,35 @@ try {
     cause: error,
   });
 }
+
+const hasWideVariant =
+  wide.width > COLUMN_WIDTH &&
+  (narrow.width < wide.width * MIN_WIDE_SCALE || narrow.height > wide.height * 1.25);
+
+// Below this article width the natural layout would shrink under
+// MIN_WIDE_SCALE, so the reflowed layout takes over.
+const wideBreakpoint = Math.ceil(wide.width * MIN_WIDE_SCALE);
+const displayWidth = Math.ceil(hasWideVariant ? wide.width : narrow.width);
+const variantCss = `@container (min-width: ${wideBreakpoint}px) { #${idPrefix} .mermaid-narrow { display: none; } #${idPrefix} .mermaid-wide { display: block; } }`;
 ---
 
-<figure class="mermaid-figure" role="group" aria-label={caption ?? "Diagram"}>
-  <div class="mermaid" set:html={svg}></div>
+<figure
+  class="mermaid-figure"
+  id={hasWideVariant ? idPrefix : undefined}
+  style={`--mermaid-width: ${displayWidth}px`}
+  role="group"
+  aria-label={caption ?? "Diagram"}
+>
+  {
+    hasWideVariant ? (
+      <>
+        <div class="mermaid mermaid-narrow" set:html={narrow.svg} />
+        <div class="mermaid mermaid-wide" set:html={wide.svg} />
+        <style is:inline set:html={variantCss} />
+      </>
+    ) : (
+      <div class="mermaid" set:html={narrow.svg} />
+    )
+  }
   {caption && <figcaption class="label mt-2">{caption}</figcaption>}
 </figure>

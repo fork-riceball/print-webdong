@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-label="Print — a TUI-inspired Astro blog theme for bilingual technical writers">
+  <defs>
+    <radialGradient id="glow" cx="88%" cy="-10%" r="70%">
+      <stop offset="0%" stop-color="#f2542d" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#f2542d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="520" fill="#101012"/>
+  <rect width="1600" height="520" fill="url(#glow)"/>
+  <g font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="21" fill="#8f8b82">
+    <text x="1160" y="96">[ HOME ]</text>
+    <text x="1160" y="140">POSTS</text>
+    <text x="1160" y="184">NOTES</text>
+    <text x="1160" y="228">ABOUT</text>
+    <text x="1160" y="430">[ EN ]</text>
+    <text x="1160" y="474">[ DARK ]</text>
+  </g>
+  <g stroke="#2c2c30" stroke-width="1">
+    <line x1="1090" y1="60" x2="1090" y2="490"/>
+  </g>
+  <text x="84" y="158" font-family="-apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif" font-size="118" font-weight="700" letter-spacing="-2" fill="#f5f2ec">Print<tspan fill="#f2542d">▮</tspan></text>
+  <text x="88" y="232" font-family="-apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif" font-size="39" fill="#c9c4ba">A TUI-inspired Astro blog theme for</text>
+  <text x="88" y="286" font-family="-apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif" font-size="39" fill="#c9c4ba">bilingual technical writers.</text>
+  <g font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="24" fill="#8f8b82">
+    <text x="88" y="366">[ BUILT-IN I18N ]</text>
+    <text x="88" y="412">[ MERMAID → STATIC SVG · 0 JS ]</text>
+    <text x="88" y="458">[ LLMS.TXT · JSON-LD · RSS ]</text>
+  </g>
+</svg>

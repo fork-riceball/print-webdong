@@ -1,29 +1,53 @@
 # Print
 
-> A minimal, TUI-inspired blog theme powered by Astro v7 - [demo](https://riceball-tw.github.io/print/en/)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/hero-dark.svg">
+  <img alt="Print — a TUI-inspired Astro blog theme for bilingual technical writers" src="./docs/hero-light.svg">
+</picture>
 
-![test](./public/demo.jpg)
+**English** · [繁體中文](./README.zh-TW.md) · [简体中文](./README.zh-CN.md)
+
+A TUI-inspired Astro v7 blog theme for bilingual technical writers.
+
+- **Built-in i18n** — multilingual out of the box
+- **Mermaid → static SVG**, zero client JS
+- **SEO/GEO handled**: `llms.txt`, JSON-LD, hreflang sitemap, RSS
+
+[**Live demo**](https://riceball-tw.github.io/print/en/) · [繁體中文 demo](https://riceball-tw.github.io/print/zh-tw/) · [简体中文 demo](https://riceball-tw.github.io/print/zh-cn/) · [Astro theme catalog](https://astro.build/themes/details/print/)
+
+```sh
+npm create astro@latest -- --template riceball-tw/print
+```
+
+![Print article page with Expressive Code highlighting, category sidebar, and TUI navigation](./public/demo.jpg)
 
 ## Features
 
-- **TUI aesthetic** — blinking cursor, `[bracketed]` nav items, monospace metadata, hairline rules, light & dark themes
-- **[Mermaid diagrams](https://riceball-tw.github.io/print/en/posts/mermaid-gallery/)** — 30+ diagram types (flowchart, sequence, C4, Wardley map, Gantt, git graph…) rendered to **static SVG at build time** via [Pele](https://pele.run/), themed with the same CSS variables as the rest of the page — zero client-side JavaScript
-- **[Expressive Code](https://riceball-tw.github.io/print/en/posts/expressive-code-demo/)** — syntax highlighting, editor & terminal frames, line markers, word highlighting, and a copy button on every code block, themed by the site's light/dark toggle
-- **Built-in i18n** — English, 简体中文, 繁體中文 out of the box
-- **Two content types** — long-form `post`s and feed-style `note`s, each with its own index, detail page, and category pages
-- **Per-post & note OG images** — social cards (`1200×630`) generated in CI via [goog](https://github.com/riceball-tw/goog) from a customizable HTML template (`templates/og.html`), falling back to `public/og.jpg` locally
-- **Sitemap** — generated sitemap with per-entry `lastmod` from content frontmatter (`lastModifiedDate` or `publishDate`) and hreflang alternates for translations that actually exist
-- **llms.txt** — a generated `/llms.txt` Markdown index (site identity, key pages, recent posts/notes per language) for AI systems, following [llmstxt.org](https://llmstxt.org)
-- **RSS feeds** — `/rss.xml` (default language) plus per-language `/{lang}/rss.xml`, autodiscovered in `<head>` and linked in the footer; generated from the post/note collections with drafts excluded
-- **Structured data** — Schema.org JSON-LD on every page (`WebSite`/`Blog` on listings, `BlogPosting` on articles) with optional config-driven author identity
-- **Deploy anywhere** — [GitHub Pages](https://pages.github.com/) or [Cloudflare Pages](https://pages.cloudflare.com/), configured in one workflow
+- **TUI aesthetic** — blinking cursor, `[bracketed]` nav, light & dark
+- **[Mermaid](https://riceball-tw.github.io/print/en/posts/mermaid-gallery/)** — 30+ diagram types, static SVG at build time, 0 JS
+- **[Expressive Code](https://riceball-tw.github.io/print/en/posts/expressive-code-demo/)** — frames, line markers, copy button
+- **i18n** — multilingual routing, per-language RSS + hreflang
+- **Posts + notes** — two content types, each with index/category pages
+- **SEO/GEO** — `llms.txt`, JSON-LD author identity, sitemap `lastmod`, generated OG images
+- **Deploy anywhere** — GitHub Pages or Cloudflare Pages, one workflow
 
 ## Getting Started
+
+Scaffold a new site from the theme:
+
+```sh
+npm create astro@latest -- --template riceball-tw/print
+cd <your-project>
+pnpm install
+pnpm run dev        # http://localhost:4321
+```
+
+Or clone this repo directly if you want to hack on the theme itself:
 
 ```sh
 git clone https://github.com/riceball-tw/print.git .
 pnpm install
-pnpm run dev        # http://localhost:4321
+pnpm run dev
 ```
 
 ### Commands
@@ -41,15 +65,15 @@ pnpm run dev        # http://localhost:4321
 
 ### Customization
 
-| What                                     | Where                                    |
-| :--------------------------------------- | :--------------------------------------- |
-| Site config (brand, nav, socials)        | `src/content/website/{lang}/config.json` |
-| Posts & notes                            | `src/content/post`, `src/content/note`   |
-| Translations                             | `src/i18n/ui.ts`                         |
-| Styles & tokens                          | `src/styles/global.css`                  |
-| Expressive Code themes                   | `ec.config.mjs`                          |
-| OG image template                        | `templates/og.html`                      |
-| Deployment base path                     | `astro.config.mjs`                       |
+| What                              | Where                                    |
+| :-------------------------------- | :--------------------------------------- |
+| Site config (brand, nav, socials) | `src/content/website/{lang}/config.json` |
+| Posts & notes                     | `src/content/post`, `src/content/note`   |
+| Translations                      | `src/i18n/ui.ts`                         |
+| Styles & tokens                   | `src/styles/global.css`                  |
+| Expressive Code themes            | `ec.config.mjs`                          |
+| OG image template                 | `templates/og.html`                      |
+| Deployment base path              | `astro.config.mjs`                       |
 
 ### Author Identity & Structured Data
 
@@ -73,6 +97,18 @@ Set the optional `brand.slogan` in `src/content/website/{lang}/config.json` to s
 
 Keep the slogan brief — it has to survive title truncation. `brand.description` may be a full paragraph, so it is used only for the meta description and structured data, never rendered as page copy. Leave the slogan unset and the homepage has no intro line and its title is the brand name alone.
 
+### Languages
+
+Print ships with English, 简体中文 and 繁體中文, but the language set is yours to change — routing, per-language RSS, hreflang and the sitemap all derive from one list. To add a language (say Japanese):
+
+1. In `src/i18n/ui.ts`, add the language to `languages`, `languageTags` (its BCP 47 tag, used for `<html lang>` and hreflang) and `languageShortNames`, then add a UI dictionary next to `en`/`zhCn`/`zhTw` and register it in `ui`. Missing keys fall back to the default language, so a partial translation still builds.
+2. Create `src/content/{post,note,website}/ja/` — copy `src/content/website/en/config.json` as the starting point for brand name, slogan and description.
+3. Add the language's copy to the `copy` record in `src/pages/[lang]/about.astro` (TypeScript will point at it if you forget).
+
+Removing a language is the same steps in reverse: delete its entries from `ui.ts`, its content folders, and its `about.astro` copy. Set `defaultLang` in `ui.ts` to whichever language should own the root redirect and `x-default` hreflang.
+
+Translations are first-class content, not a requirement: a post that exists in only one language gets hreflang alternates only for the versions that actually exist.
+
 ### Writing Content
 
 Content lives in `src/content/{post|note}/{lang}/{slug}/index.mdx`.
@@ -88,6 +124,21 @@ publishDate: 2026-01-01
 ```
 
 Draft posts (`isDraft: true`, the default) are visible in development and excluded from production builds.
+
+### Post Video
+
+A post can carry a pre-rendered video version — for example a short explainer rendered once by your own pipeline and hosted on a CDN or object storage. Add the optional `video` frontmatter and the theme renders a compact video row under the article header that expands to a player on click (`preload="none"`, so nothing downloads until a reader presses play) and nests a `VideoObject` in the post's JSON-LD. The theme never renders video during a site build; how the file is produced is up to you.
+
+```mdx
+---
+video:
+  src: "https://media.example.com/posts/hello.mp4" # absolute URL or site-relative path
+  poster: "https://media.example.com/posts/hello.jpg" # optional
+  duration: 167 # optional, seconds
+---
+```
+
+Leave `video` unset and the post renders exactly as before.
 
 ### Deployment
 
@@ -161,6 +212,16 @@ pnpm preview
 └── vitest.config.ts
 ```
 
+## Sites Using Print
+
+- [WebDong / 網頁東東](https://www.webdong.dev/zh-tw/) — the author's multilingual blog, migrated onto Print
+
+Running Print on your site? Open a PR to add it here.
+
 ## License
 
 MIT
+
+---
+
+If Print saves you time, a ⭐ on this repo helps other writers find it.

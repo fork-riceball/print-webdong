@@ -16,5 +16,8 @@ export default defineConfig({
     url: "http://127.0.0.1:4323/print/",
     env: { PUBLIC_BASE_URL: "print" },
     reuseExistingServer: !process.env.CI,
+    // The command includes a full production build; a real site's archive
+    // can take well over Playwright's 60s default before preview starts.
+    timeout: 180_000,
   },
 });

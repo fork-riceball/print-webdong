@@ -92,6 +92,26 @@ publishDate: 2026-07-30
 Temporary fixture content for category E2E tests.
 `,
   },
+  {
+    dir: resolve(postsRoot, "e2e-mermaid-wide"),
+    content: `---
+isDraft: false
+subHeadline: "Generated for wide Mermaid E2E tests."
+headline: "E2E Wide Mermaid Fixture Post"
+excerpt: "Temporary post generated during E2E test runs to verify wide diagrams break out and reflow."
+category: "CI-CD"
+publishDate: 2026-07-30
+---
+
+\`\`\`mermaid Build pipeline
+flowchart LR
+  MDX[MDX post] --> P[Sätteri plugin]
+  P --> M[Mermaid component]
+  M --> S[Pele SVG]
+  S --> HTML[Static HTML]
+\`\`\`
+`,
+  },
 ];
 
 export async function seedE2eFixtures() {
