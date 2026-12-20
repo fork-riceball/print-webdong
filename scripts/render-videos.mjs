@@ -1,26 +1,28 @@
 #!/usr/bin/env node
 /**
- * Render a WebDong explainer video (format B) from a scene-script JSON.
+ * Render an explainer video from a scene-script JSON. Purely generic:
+ * this file knows scene *types*, never articles. All content — narration,
+ * headlines, diagram boxes, code, tables — lives in
+ * `video-scripts/<lang>/<slug>.json`; site-wide settings (brand, voice,
+ * model, style, public base URL) live in `video-scripts/config.json`.
+ * Adding a video = adding one JSON file. See docs/video-pipeline.md.
  *
  * Usage:
- *   node scripts/render-videos.mjs <slug> [--dry-run] [--force] [--out-dir dir]
+ *   node scripts/render-videos.mjs <slug> [--lang zh-tw] [--dry-run]
+ *     [--force] [--out-dir dir]
  *
- * Reads `video-scripts/zh-tw/<slug>.json`, screenshots each scene with
- * Playwright Chromium (1920x1080), synthesizes narration with Gemini TTS
- * (voice Orus), and assembles MP4 + poster JPG + WebVTT with ffmpeg.
+ * Screenshots each scene with Playwright Chromium (1920x1080), synthesizes
+ * narration with Gemini TTS, and assembles MP4 + poster JPG + WebVTT with
+ * ffmpeg.
  *
  * Render-once semantics: the output object keys embed a hash of
- * script + TEMPLATE_VERSION + VOICE + MODEL. If the MP4 already exists at
- * VIDEO_PUBLIC_BASE_URL, rendering is skipped (unless --force). Bump
+ * script + config + TEMPLATE_VERSION. If the MP4 already exists at the
+ * public base URL, rendering is skipped (unless --force). Bump
  * TEMPLATE_VERSION to re-render everything after a visual/template change.
  *
  * Scene WAVs are cached under `.video-cache/<slug>/` keyed by a hash of
  * model+voice+style+narration, so re-runs do not re-burn TTS quota
  * (free tier: 3 requests/min, 10 requests/day/model).
- *
- * Ported from the prototype renderer (render_explainer.py): CSS, per-slug
- * visual payloads, generic cards/title fallback, caption sentence split,
- * and the fade/segment/concat ffmpeg arguments are kept faithful.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -38,15 +40,19 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Bump to re-render every video (changes the content hash / object keys).
-export const TEMPLATE_VERSION = "1";
-export const VOICE = "Orus";
-export const MODEL = "gemini-3.1-flash-tts-preview";
-export const FALLBACK_MODEL = "gemini-2.5-flash-preview-tts";
-export const STYLE =
-  "Speak in natural everyday Taiwanese Mandarin with a Taipei accent, conversational " +
-  "and warm, like a Taiwanese engineer explaining to a friend. No mainland accent, " +
-  "no announcer tone.";
-export const DEFAULT_PUBLIC_BASE_URL = "https://bucket-webdong.webdong.dev";
+// v2: data-driven scene schema (visual content moved into script JSON).
+export const TEMPLATE_VERSION = "2";
+
+// Neutral defaults; video-scripts/config.json overrides per site.
+export const DEFAULT_CONFIG = {
+  lang: "zh-tw",
+  brand: null,
+  voice: "Orus",
+  model: "gemini-3.1-flash-tts-preview",
+  fallbackModel: "gemini-2.5-flash-preview-tts",
+  style: "Speak naturally and conversationally, like explaining to a friend.",
+  publicBaseUrl: "",
+};
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -55,16 +61,18 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 // ---------------------------------------------------------------------------
 
 /** Content hash naming a render: first 16 hex chars of sha256. */
-export function computeHash(
-  script,
-  templateVersion = TEMPLATE_VERSION,
-  voice = VOICE,
-  model = MODEL,
-) {
+export function computeHash(script, config = DEFAULT_CONFIG) {
   return createHash("sha256")
-    .update(JSON.stringify(script) + templateVersion + voice + model)
+    .update(JSON.stringify(script) + JSON.stringify(config) + TEMPLATE_VERSION)
     .digest("hex")
     .slice(0, 16);
+}
+
+/** Load video-scripts/config.json over DEFAULT_CONFIG (missing file = defaults). */
+export function loadConfig(root = ROOT) {
+  const configPath = path.join(root, "video-scripts", "config.json");
+  if (!existsSync(configPath)) return { ...DEFAULT_CONFIG };
+  return { ...DEFAULT_CONFIG, ...JSON.parse(readFileSync(configPath, "utf8")) };
 }
 
 /** R2 object keys for a render. */
@@ -180,205 +188,226 @@ ul.big li b{color:#ff3b00;font-family:monospace;font-size:32px;margin-right:28px
 
 const esc = escapeHtml;
 const headlineHtml = (scene) => esc(scene.headline).replaceAll("\n", "<br>");
+const multiline = (text) => esc(text).replaceAll("\n", "<br>");
+const pad2 = (n) => String(n).padStart(2, "0");
 
-function table(scene, heads, rows, { suffix = "", sub = "" } = {}) {
-  let body =
-    `<h2>${esc(scene.headline)}${suffix}</h2><table><tr>` +
-    heads.map((head) => `<th>${esc(head)}</th>`).join("") +
-    "</tr>" +
-    rows
+/**
+ * Generic code coloring: // comments, "strings" (a string followed by `:`
+ * is a key), and caller-supplied keywords. Everything else stays plain.
+ */
+export function highlightCode(code, keywords = []) {
+  const keywordSet = new Set(keywords);
+  const pattern = /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")(\s*:)?|([A-Za-z_$][\w$]*)/g;
+  let out = "";
+  let last = 0;
+  for (const match of code.matchAll(pattern)) {
+    out += esc(code.slice(last, match.index));
+    const [whole, comment, string, colon, word] = match;
+    if (comment) out += `<span class=c>${esc(comment)}</span>`;
+    else if (string) out += `<span class=${colon ? "k" : "s"}>${esc(string)}</span>${colon ?? ""}`;
+    else if (keywordSet.has(word)) out += `<span class=k>${esc(word)}</span>`;
+    else out += esc(word);
+    last = match.index + whole.length;
+  }
+  return out + esc(code.slice(last));
+}
+
+function codeHtml(visual) {
+  const { code, keywords, highlight } = visual;
+  if (!highlight) return highlightCode(code, keywords);
+  const at = code.indexOf(highlight);
+  if (at === -1) throw new Error(`code highlight not found in code: ${highlight}`);
+  return (
+    highlightCode(code.slice(0, at), keywords) +
+    `<span class=hl>${highlightCode(highlight, keywords)}</span>` +
+    highlightCode(code.slice(at + highlight.length), keywords)
+  );
+}
+
+// One renderer per visual type. Each takes (scene, visual) and returns the
+// frame body HTML; all content comes from the script JSON. To support a
+// genuinely new kind of scene, add one entry here + document it — existing
+// scripts never change.
+const VISUAL_RENDERERS = {
+  // Big headline only; optional sub line.
+  title: (scene, visual) =>
+    `<h1>${headlineHtml(scene)}</h1>` +
+    (visual.sub ? `<p class=sub>${multiline(visual.sub)}</p>` : ""),
+
+  // Rows of left vs right chips; the right chip is flagged unless bad:"left".
+  compare: (scene, visual) =>
+    `<h1>${headlineHtml(scene)}</h1><div class=chips>` +
+    visual.rows
       .map(
         (row) =>
-          "<tr>" +
-          row
-            .map((cell, j) => (j ? `<td class=mono>${esc(cell)}</td>` : `<td>${esc(cell)}</td>`))
-            .join("") +
-          "</tr>",
+          `<div class=chiprow><div class='chip${row.bad === "left" ? " bad" : ""}'>${esc(row.left)}</div>` +
+          `<div class=vs>vs</div><div class='chip${row.bad === "left" ? "" : " bad"}'>${esc(row.right)}</div>` +
+          (row.note ? `<div class=vs>${esc(row.note)}</div>` : "") +
+          "</div>",
       )
       .join("") +
-    "</table>";
-  if (sub) body += `<p class=sub>${esc(sub)}</p>`;
-  return body;
-}
+    "</div>",
 
-function outs(scene, items) {
-  return (
-    `<h2>${esc(scene.headline)}</h2><div class=outs>` +
-    items
+  // A row of labeled buttons (e.g. same UI element across platforms);
+  // per-item color/label override the shared label.
+  buttons: (scene, visual) =>
+    `<h1>${headlineHtml(scene)}</h1><div class=btnrow>` +
+    visual.items
       .map(
-        ([filename, code]) =>
-          `<div class=out><div class=fn>${esc(filename)}</div><pre>${esc(code)}</pre></div>`,
+        (item) =>
+          `<div class=device><div class=btn${item.color ? ` style='background:${esc(item.color)}'` : ""}>` +
+          `${esc(item.label ?? visual.label ?? "")}</div>${esc(item.name)}</div>`,
       )
       .join("") +
-    "</div>"
-  );
-}
+    "</div>",
 
-function flow(scene, steps) {
-  return (
+  cards: (scene, visual) =>
+    `<h2>${esc(scene.headline)}</h2><div class=cards>` +
+    visual.items
+      .map(
+        (item, i) =>
+          `<div class=card><div class=num>${esc(item.num ?? pad2(i + 1))}</div>` +
+          `<h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></div>`,
+      )
+      .join("") +
+    "</div>",
+
+  // boxes -> boxes -> ends column, arrows between stages.
+  diagram: (scene, visual) => {
+    const stages = visual.boxes.map(
+      (box) =>
+        `<div class='box${box.dark ? " dark" : ""}'>` +
+        (box.label ? `<div class=num>${esc(box.label)}</div>` : "") +
+        `<h3>${esc(box.title)}</h3><p>${multiline(box.text ?? "")}</p></div>`,
+    );
+    if (visual.ends?.length) {
+      stages.push(
+        `<div class=ends>${visual.ends.map((end) => `<div class=end>${esc(end)}</div>`).join("")}</div>`,
+      );
+    }
+    return `<h2>${esc(scene.headline)}</h2><div class=diagram>${stages.join("<div class=arrow>→</div>")}</div>`;
+  },
+
+  code: (scene, visual) => `<h2>${esc(scene.headline)}</h2><pre>${codeHtml(visual)}</pre>`,
+
+  // First column plain, the rest mono; optional headlineSuffix and sub.
+  table: (scene, visual) => {
+    let body =
+      `<h2>${esc(scene.headline)}${esc(visual.headlineSuffix ?? "")}</h2><table><tr>` +
+      visual.headers.map((head) => `<th>${esc(head)}</th>`).join("") +
+      "</tr>" +
+      visual.rows
+        .map(
+          (row) =>
+            "<tr>" +
+            row
+              .map((cell, j) => (j ? `<td class=mono>${esc(cell)}</td>` : `<td>${esc(cell)}</td>`))
+              .join("") +
+            "</tr>",
+        )
+        .join("") +
+      "</table>";
+    if (visual.sub) body += `<p class=sub>${esc(visual.sub)}</p>`;
+    return body;
+  },
+
+  flow: (scene, visual) =>
     `<h2>${esc(scene.headline)}</h2><div class=flow>` +
-    steps
+    visual.steps
       .map(
-        ([num, title, text]) =>
-          `<div class=step><div class=num>${num}</div><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`,
+        (step, i) =>
+          `<div class=step><div class=num>${esc(step.num ?? pad2(i + 1))}</div>` +
+          `<h3>${esc(step.title)}</h3><p>${esc(step.text ?? "")}</p></div>`,
       )
       .join("<div class=arrow>→</div>") +
-    "</div>"
-  );
-}
+    "</div>",
 
-function closing(scene, items, sub) {
-  return (
-    `<h2>${esc(scene.headline)}</h2><ul class=big>` +
-    items
-      .map((item, i) => `<li><b>${String(i + 1).padStart(2, "0")}</b>${esc(item)}</li>`)
+  // Grid of named code/output panels.
+  outputs: (scene, visual) =>
+    `<h2>${esc(scene.headline)}</h2><div class=outs>` +
+    visual.items
+      .map(
+        (item) =>
+          `<div class=out><div class=fn>${esc(item.name)}</div><pre>${esc(item.code)}</pre></div>`,
+      )
       .join("") +
-    `</ul><p class=sub>${esc(sub)}</p>`
-  );
-}
+    "</div>",
 
-// Per-slug visual payloads for scenes whose content is not in the script JSON.
-const PAYLOADS = {
-  "design-token-sync-between-ui": {
-    hook: (s) =>
-      `<h1>${headlineHtml(s)}</h1><div class=btnrow>` +
-      ["WEB", "DESKTOP", "MOBILE"]
-        .map(
-          (name, j) =>
-            `<div class=device><div class='btn${j === 2 ? " wrong" : ""}'>送出</div>${name}</div>`,
-        )
-        .join("") +
-      "</div>",
-    solution: (s) => `<h2>${esc(s.headline)}</h2><div class=diagram>
-      <div class=box><div class=num>格式</div><h3>DTCG</h3><p>令牌怎麼寫<br>JSON 格式，不綁工具</p></div><div class=arrow>→</div>
-      <div class='box dark'><div class=num>匯出</div><h3>Style Dictionary</h3><p>讀同一份令牌<br>轉成各端檔案</p></div><div class=arrow>→</div>
-      <div class=ends><div class=end>Web · CSS 變數</div><div class=end>iOS · Swift 常數</div><div class=end>Android · XML</div><div class=end>Desktop · JS 常數</div></div></div>`,
-    token: (s) => `<h2>${esc(s.headline)}</h2><pre>{
-  <span class=k>"color"</span>: { <span class=k>"$type"</span>: <span class=s>"color"</span>,
-    <span class=k>"blue"</span>: { <span class=k>"600"</span>: { <span class=k>"$value"</span>: <span class=s>"#2563eb"</span> } },
-<span class=hl>    <span class=k>"action"</span>: { <span class=k>"primary"</span>: { <span class=k>"$value"</span>: <span class=s>"{color.blue.600}"</span> } }</span>  },
-  <span class=k>"space"</span>: { <span class=k>"4"</span>: { <span class=k>"$value"</span>: { <span class=k>"value"</span>: 1, <span class=k>"unit"</span>: <span class=s>"rem"</span> } } }
-}</pre>`,
-    transform: (s) =>
-      table(
-        s,
-        ["名稱", "Web / CSS", "iOS / Swift", "Android"],
-        [
-          ["名稱", "--color-action-primary", "colorActionPrimary", "color_action_primary"],
-          ["數值", "#2563eb", "UIColor(red: 0.145, …)", "#ff2563eb"],
-          ["尺寸", "1rem", "CGFloat(16.00)", "16dp"],
-        ],
-        { suffix: "：名稱、數值、屬性" },
-      ),
-    outputs: (s) =>
-      outs(s, [
-        ["variables.css", "--color-action-primary:\n  var(--color-blue-600);"],
-        ["DesignTokens.swift", "static let colorActionPrimary\n  = UIColor(red: 0.145, …)"],
-        ["tokens.xml", '<color name="color_action_primary">\n  #ff2563eb</color>'],
-        ["tokens.js", 'export const ColorActionPrimary\n  = "#2563eb";'],
-      ]),
-    cicd: (s) =>
-      flow(s, [
-        ["01", "改令牌、開 PR", ""],
-        ["02", "CI 建置全部平台", "參照斷掉就擋下"],
-        ["03", "合併後發版", "打版本號"],
-        ["04", "各端更新依賴", "自己決定升級時機"],
-        ["05", "各端 CI 檢查", "產出是否為最新"],
-      ]),
-    closing: (s) =>
-      closing(
-        s,
-        [
-          "命名治理——叫什麼、語意化到哪一層，是人的共識",
-          "複合令牌——陰影、字體，各平台支援程度不一",
-          "設計端來源——匯出格式乾不乾淨，影響整條管線",
-        ],
-        "完整設定與範例 → webdong.dev 文章原文",
-      ),
-  },
-  grpc: {
-    hook: (s) => `<h1>${headlineHtml(s)}</h1><div class=chips>
-      <div class=chiprow><div class=chip>userId</div><div class=vs>vs</div><div class='chip bad'>customer_id</div><div class=vs>訂單服務 / 客戶服務</div></div>
-      <div class=chiprow><div class=chip>contactEmail</div><div class=vs>vs</div><div class='chip bad'>email</div><div class=vs>同一個客戶，兩種講法</div></div></div>`,
-    solution: (s) => `<h2>${esc(s.headline)}</h2><div class=diagram>
-      <div class=box><div class=num>合約</div><h3>customer.proto</h3><p>與語言無關的介面定義<br>只有一份</p></div><div class=arrow>→</div>
-      <div class='box dark'><div class=num>產生</div><h3>Codegen</h3><p>型別 + 客戶端<br>自動產生，不手寫</p></div><div class=arrow>→</div>
-      <div class=ends><div class=end>Go · 型別 + Client</div><div class=end>TypeScript · 型別 + Client</div><div class=end>Java · 型別 + Client</div><div class=end>Python · 型別 + Client</div></div></div>`,
-    contract: (s) => `<h2>${esc(s.headline)}</h2><pre><span class=k>message</span> Customer {
-  <span class=k>string</span> id = 1;
-  <span class=k>string</span> name = 2;
-  <span class=k>string</span> email = 3;
-<span class=hl>  <span class=k>string</span> phone_number = 4;  <span class=c>// 編號上線後不要改</span></span>}
-
-<span class=k>service</span> CustomerService {
-  <span class=k>rpc</span> GetCustomer(GetCustomerRequest)
-      <span class=k>returns</span> (Customer);
-}</pre>`,
-    codegen: (s) =>
-      flow(s, [
-        ["01", "改 .proto", "合約先行"],
-        ["02", "buf generate", "產生各語言程式碼"],
-        ["03", "buf lint", "檢查命名風格"],
-        ["04", "CI：buf breaking", "對照主分支"],
-        ["05", "破壞性變更", "CI 直接擋下"],
-      ]),
-    usage: (s) =>
-      outs(s, [
-        ["client.go", "customer, err := client.GetCustomer(ctx, req)\n// 像呼叫本地函式"],
-        ["getter", "customer.GetPhoneNumber()\n// 安全取值，不怕 nil"],
-        ["server.go", "func (s *Server) GetCustomer(...) {\n  // 骨架已產生，邏輯自己填\n}"],
-        ["deadline", "ctx deadline 跟著請求傳到下游\n// 不用自己約定 header"],
-      ]),
-    tradeoffs: (s) =>
-      table(
-        s,
-        ["呼叫模式", "方向", "適合場景"],
-        [
-          ["Unary", "一問一答", "一般查詢"],
-          ["Server streaming", "伺服器持續推送", "通知、即時更新"],
-          ["Client streaming", "客戶端持續上傳", "大量資料上傳"],
-          ["Bidirectional", "雙向串流", "即時互動"],
-        ],
-        { sub: "取捨：瀏覽器要靠代理、除錯不能直接 curl → 內部 gRPC，對外 OpenAPI" },
-      ),
-    closing: (s) =>
-      closing(
-        s,
-        [
-          "命名與欄位缺漏這類低級錯誤消失",
-          "破壞性變更在 CI 就被擋下，不等上線",
-          ".proto 本身就是人和 AI 共用的介面文件",
-        ],
-        "代價：多一層程式碼生成流程 → webdong.dev 文章原文",
-      ),
-  },
+  // Numbered list with optional sub line (closing / takeaways).
+  list: (scene, visual) =>
+    `<h2>${esc(scene.headline)}</h2><ul class=big>` +
+    visual.items.map((item, i) => `<li><b>${pad2(i + 1)}</b>${esc(item)}</li>`).join("") +
+    "</ul>" +
+    (visual.sub ? `<p class=sub>${esc(visual.sub)}</p>` : ""),
 };
 
-/** Full HTML document for one scene frame (1920x1080). */
-export function frameHtml(slug, index, scene, sceneCount) {
-  const pct = Math.trunc(((index + 1) / sceneCount) * 100);
-  const top =
-    `<div class=top><span><b>網頁東東</b> WebDong · 影片版</span>` +
-    `<span>${String(index + 1).padStart(2, "0")} / ${esc(scene.chapter)}</span></div>`;
-  const payload = PAYLOADS[slug]?.[scene.id];
-  let body;
-  if (payload) {
-    body = payload(scene);
-  } else if (scene.visual === "cards" && scene.cards?.length) {
-    body =
-      `<h2>${esc(scene.headline)}</h2><div class=cards>` +
-      scene.cards
-        .map(
-          (card) =>
-            `<div class=card><div class=num>${esc(card[0])}</div><h3>${esc(card[1])}</h3><p>${esc(card[2])}</p></div>`,
-        )
-        .join("") +
-      "</div>";
-  } else if (["title", "title-buttons", "closing"].includes(scene.visual)) {
-    body = `<h1>${headlineHtml(scene)}</h1>`;
-  } else {
-    body = `<h2>${esc(scene.headline)}</h2>`;
+export const VISUAL_TYPES = Object.keys(VISUAL_RENDERERS);
+
+// Required content fields per type, for validation errors that name the fix.
+const REQUIRED_FIELDS = {
+  title: [],
+  compare: ["rows"],
+  buttons: ["items"],
+  cards: ["items"],
+  diagram: ["boxes"],
+  code: ["code"],
+  table: ["headers", "rows"],
+  flow: ["steps"],
+  outputs: ["items"],
+  list: ["items"],
+};
+
+/** Validate a parsed script; throws with the scene id and what's wrong. */
+export function validateScript(script) {
+  if (!Array.isArray(script.scenes) || script.scenes.length === 0) {
+    throw new Error(`script ${script.slug ?? "?"} has no scenes`);
   }
+  const seen = new Set();
+  for (const scene of script.scenes) {
+    for (const field of ["id", "chapter", "headline", "narration"]) {
+      if (typeof scene[field] !== "string" || !scene[field]) {
+        throw new Error(`scene ${scene.id ?? "?"} is missing string field "${field}"`);
+      }
+    }
+    if (seen.has(scene.id)) throw new Error(`duplicate scene id "${scene.id}"`);
+    seen.add(scene.id);
+    const visual = scene.visual;
+    if (!visual || typeof visual !== "object" || typeof visual.type !== "string") {
+      throw new Error(
+        `scene ${scene.id}: "visual" must be an object like {"type":"cards","items":[...]} ` +
+          `(supported types: ${VISUAL_TYPES.join(", ")})`,
+      );
+    }
+    if (!VISUAL_RENDERERS[visual.type]) {
+      throw new Error(
+        `scene ${scene.id}: unknown visual type "${visual.type}" ` +
+          `(supported types: ${VISUAL_TYPES.join(", ")})`,
+      );
+    }
+    for (const field of REQUIRED_FIELDS[visual.type]) {
+      const value = visual[field];
+      const ok =
+        field === "code"
+          ? typeof value === "string" && value
+          : Array.isArray(value) && value.length;
+      if (!ok) {
+        throw new Error(`scene ${scene.id}: visual type "${visual.type}" requires "${field}"`);
+      }
+    }
+  }
+  return script;
+}
+
+/** Full HTML document for one scene frame (1920x1080). */
+export function frameHtml(index, scene, sceneCount, config = DEFAULT_CONFIG) {
+  const pct = Math.trunc(((index + 1) / sceneCount) * 100);
+  const brand = config.brand
+    ? `<span><b>${esc(config.brand.mark ?? "")}</b> ${esc(config.brand.name ?? "")}` +
+      `${config.brand.suffix ? ` · ${esc(config.brand.suffix)}` : ""}</span>`
+    : "<span></span>";
+  const top =
+    `<div class=top>${brand}` + `<span>${pad2(index + 1)} / ${esc(scene.chapter)}</span></div>`;
+  const body = VISUAL_RENDERERS[scene.visual.type](scene, scene.visual);
   return (
     `<!doctype html><html><head><meta charset=utf-8><style>${CSS}</style></head>` +
     `<body>${top}${body}<div class=progress style='width:${pct}%'></div></body></html>`
@@ -450,8 +479,8 @@ class TtsError extends Error {
  * style instruction + "read exactly as written" directive, AUDIO modality,
  * prebuilt voice. Returns a WAV Buffer (PCM 16-bit mono, rate from mimeType).
  */
-async function synthesize(narration, model, apiKey) {
-  const prompt = `${STYLE}\n\nRead the following text aloud exactly as written:\n${narration}`;
+async function synthesize(narration, model, apiKey, config) {
+  const prompt = `${config.style}\n\nRead the following text aloud exactly as written:\n${narration}`;
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -465,7 +494,7 @@ async function synthesize(narration, model, apiKey) {
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } },
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } },
           },
         },
       }),
@@ -510,26 +539,26 @@ function isModelUnavailable(error) {
  * Free-tier quota is 3 req/min and 10 req/day/model: uncached requests are
  * paced >=21s apart, a per-minute 429 gets one 65s wait + retry per scene,
  * and a daily-quota / model-unavailable error switches the remaining scenes
- * to FALLBACK_MODEL once. No other retry loops.
+ * to config.fallbackModel once. No other retry loops.
  */
-async function synthesizeScenes(scenes, slug, apiKey) {
+async function synthesizeScenes(scenes, slug, apiKey, config) {
   const cacheDir = path.join(ROOT, ".video-cache", slug);
   mkdirSync(cacheDir, { recursive: true });
   const cacheFile = (scene, model) => {
     const key = createHash("sha256")
-      .update([model, VOICE, STYLE, scene.narration].join("\0"))
+      .update([model, config.voice, config.style, scene.narration].join("\0"))
       .digest("hex")
       .slice(0, 16);
     return path.join(cacheDir, `${scene.id}-${key}.wav`);
   };
 
-  let currentModel = MODEL;
+  let currentModel = config.model;
   let lastRequestStart = 0;
   const wavs = [];
 
   for (const scene of scenes) {
     // A previous run may have cached this scene under either model.
-    const candidates = [...new Set([currentModel, MODEL, FALLBACK_MODEL])];
+    const candidates = [...new Set([currentModel, config.model, config.fallbackModel])];
     const cached = candidates
       .map((model) => cacheFile(scene, model))
       .find((file) => existsSync(file) && statSync(file).size > 10_000);
@@ -548,7 +577,7 @@ async function synthesizeScenes(scenes, slug, apiKey) {
       }
       lastRequestStart = Date.now();
       try {
-        const wav = await synthesize(scene.narration, currentModel, apiKey);
+        const wav = await synthesize(scene.narration, currentModel, apiKey, config);
         const file = cacheFile(scene, currentModel);
         writeFileSync(file, wav);
         console.log(`tts ${scene.id} (${currentModel}, ${(wav.length / 1e6).toFixed(2)} MB)`);
@@ -556,18 +585,18 @@ async function synthesizeScenes(scenes, slug, apiKey) {
         break;
       } catch (error) {
         if (isDailyQuota(error) || isModelUnavailable(error)) {
-          if (currentModel !== FALLBACK_MODEL) {
+          if (currentModel !== config.fallbackModel) {
             console.log(
               `tts ${scene.id}: ${currentModel} unavailable/daily quota hit, ` +
-                `switching remaining scenes to ${FALLBACK_MODEL}`,
+                `switching remaining scenes to ${config.fallbackModel}`,
             );
-            currentModel = FALLBACK_MODEL;
+            currentModel = config.fallbackModel;
             lastRequestStart = 0; // quota is per model
             continue;
           }
           throw new Error(
             `TTS failed for scene ${scene.id}: daily quota exhausted on both ` +
-              `${MODEL} and ${FALLBACK_MODEL} (10 req/day/model free tier). ` +
+              `${config.model} and ${config.fallbackModel} (10 req/day/model free tier). ` +
               `Cached scenes are kept in .video-cache/${slug}/; re-run tomorrow. ` +
               `Last error: ${error.message}`,
           );
@@ -586,7 +615,7 @@ async function synthesizeScenes(scenes, slug, apiKey) {
   return wavs;
 }
 
-async function screenshotScenes(slug, scenes, workDir) {
+async function screenshotScenes(scenes, workDir, config) {
   // @playwright/test re-exports the Playwright browser launchers.
   const { chromium } = await import("@playwright/test");
   const browser = await chromium.launch();
@@ -597,7 +626,7 @@ async function screenshotScenes(slug, scenes, workDir) {
     });
     const frames = [];
     for (const [index, scene] of scenes.entries()) {
-      await page.setContent(frameHtml(slug, index, scene, scenes.length), {
+      await page.setContent(frameHtml(index, scene, scenes.length, config), {
         waitUntil: "load",
       });
       const frame = path.join(workDir, `${index}.png`);
@@ -615,7 +644,7 @@ async function screenshotScenes(slug, scenes, workDir) {
 // ---------------------------------------------------------------------------
 
 function parseArgs(argv) {
-  const options = { slug: null, dryRun: false, force: false, outDir: null };
+  const options = { slug: null, lang: null, dryRun: false, force: false, outDir: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--dry-run") options.dryRun = true;
@@ -626,6 +655,12 @@ function parseArgs(argv) {
       options.outDir = argv[i];
     } else if (arg.startsWith("--out-dir=")) {
       options.outDir = arg.slice("--out-dir=".length);
+    } else if (arg === "--lang") {
+      i += 1;
+      if (!argv[i]) throw new Error("--lang requires a language argument");
+      options.lang = argv[i];
+    } else if (arg.startsWith("--lang=")) {
+      options.lang = arg.slice("--lang=".length);
     } else if (arg.startsWith("-")) {
       throw new Error(`unknown option: ${arg}`);
     } else if (options.slug === null) {
@@ -636,7 +671,7 @@ function parseArgs(argv) {
   }
   if (!options.slug) {
     throw new Error(
-      "usage: node scripts/render-videos.mjs <slug> [--dry-run] [--force] [--out-dir dir]",
+      "usage: node scripts/render-videos.mjs <slug> [--lang zh-tw] [--dry-run] [--force] [--out-dir dir]",
     );
   }
   if (!/^[a-z0-9][a-z0-9-]*$/.test(options.slug)) {
@@ -659,10 +694,18 @@ async function headExists(url) {
 
 async function main() {
   const startedAt = Date.now();
-  const { slug, dryRun, force, outDir: outDirArg } = parseArgs(process.argv.slice(2));
+  const {
+    slug,
+    lang: langArg,
+    dryRun,
+    force,
+    outDir: outDirArg,
+  } = parseArgs(process.argv.slice(2));
+  const config = loadConfig();
+  const lang = langArg ?? config.lang;
   const outDir = outDirArg ? path.resolve(process.cwd(), outDirArg) : path.join(ROOT, "dist-video");
 
-  const scriptPath = path.join(ROOT, "video-scripts", "zh-tw", `${slug}.json`);
+  const scriptPath = path.join(ROOT, "video-scripts", lang, `${slug}.json`);
   if (!existsSync(scriptPath)) {
     throw new Error(`script not found: ${path.relative(ROOT, scriptPath)}`);
   }
@@ -670,20 +713,11 @@ async function main() {
   if (script.slug !== slug) {
     throw new Error(`script slug "${script.slug}" does not match argument "${slug}"`);
   }
-  if (!Array.isArray(script.scenes) || script.scenes.length === 0) {
-    throw new Error(`script ${slug} has no scenes`);
-  }
-  for (const scene of script.scenes) {
-    for (const field of ["id", "chapter", "headline", "narration", "visual"]) {
-      if (typeof scene[field] !== "string" || !scene[field]) {
-        throw new Error(`scene ${scene.id ?? "?"} is missing string field "${field}"`);
-      }
-    }
-  }
+  validateScript(script);
 
-  const hash = computeHash(script);
+  const hash = computeHash(script, config);
   const keys = objectKeys(slug, hash);
-  const publicBase = (process.env.VIDEO_PUBLIC_BASE_URL || DEFAULT_PUBLIC_BASE_URL).replace(
+  const publicBase = (process.env.VIDEO_PUBLIC_BASE_URL || config.publicBaseUrl).replace(
     /\/+$/,
     "",
   );
@@ -694,7 +728,9 @@ async function main() {
   };
 
   console.log(`slug: ${slug}`);
-  console.log(`hash: ${hash} (template v${TEMPLATE_VERSION}, voice ${VOICE}, model ${MODEL})`);
+  console.log(
+    `hash: ${hash} (template v${TEMPLATE_VERSION}, voice ${config.voice}, model ${config.model})`,
+  );
   console.log(`scenes: ${script.scenes.length}`);
   console.log(`keys: ${keys.mp4} | ${keys.poster} | ${keys.vtt}`);
   console.log(`urls: ${urls.mp4} | ${urls.poster} | ${urls.vtt}`);
@@ -713,8 +749,8 @@ async function main() {
     slug,
     hash,
     templateVersion: TEMPLATE_VERSION,
-    voice: VOICE,
-    model: MODEL,
+    voice: config.voice,
+    model: config.model,
     keys,
     urls,
   };
@@ -753,10 +789,10 @@ async function main() {
 
   const workDir = mkdtempSync(path.join(os.tmpdir(), `video-${slug}-`));
   try {
-    const frames = await screenshotScenes(slug, script.scenes, workDir);
+    const frames = await screenshotScenes(script.scenes, workDir, config);
     console.log(`frames: ${frames.length} screenshots (1920x1080)`);
 
-    const wavs = await synthesizeScenes(script.scenes, slug, apiKey);
+    const wavs = await synthesizeScenes(script.scenes, slug, apiKey, config);
     console.log("tts done");
 
     const segments = [];

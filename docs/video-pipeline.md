@@ -4,10 +4,9 @@
 Playwright 場景截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回文章。
 影片只渲染一次，網站 build 只嵌入 URL，不重渲染。
 
-> 目前 print PR #22（`video` frontmatter + 播放器）尚未 merge / 同步到本 repo，
-> `src/content.config.ts` 的 post schema 還不接受 `video` 欄位。所以 workflow
-> 只把 frontmatter 片段寫進 run summary，不自動改文章、不開 PR。PR #22 同步後
-> 再把片段貼進 zh-tw 文章即可。
+> print PR #22（`video` frontmatter + 播放器）已 merge 並同步到本 repo
+> （PR #14）。workflow 把 frontmatter 片段寫進 run summary，貼進 zh-tw
+> 文章即可；不自動改文章、不開 PR。
 
 ## 新增一支影片
 
@@ -23,14 +22,20 @@ Playwright 場景截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回�
      duration: 187
    ```
 
-4. print PR #22 同步後，把片段貼進 `src/content/post/zh-tw/<slug>/index.mdx`
+4. 把片段貼進 `src/content/post/zh-tw/<slug>/index.mdx`
    的 frontmatter。
 
 ## 講稿格式
 
+原則：**JSON 純內容、渲染器純通用**。`scripts/render-videos.mjs` 只認識
+scene 類型，不認識任何文章；旁白、標題、圖表、程式碼、表格全部寫在
+`video-scripts/<lang>/<slug>.json`。站台層級設定（品牌字樣、voice、model、
+style、公開 base URL、預設 lang）在 `video-scripts/config.json`。
+新增一支影片 = 新增一個 JSON，不改渲染器。
+
 ```json
 {
-  "slug": "grpc",
+  "slug": "my-post",
   "lang": "zh-tw",
   "format": "explainer",
   "targetMinutes": [2, 4],
@@ -38,33 +43,65 @@ Playwright 場景截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回�
     {
       "id": "hook",
       "chapter": "前言",
-      "visual": "title",
-      "headline": "同一個客戶\n兩個服務講法不同",
+      "headline": "大標題\n可換行",
+      "visual": { "type": "title", "sub": "副標（選填）" },
       "narration": "旁白全文，逐字唸出。字幕依。！？切句。"
-    },
-    {
-      "id": "problem",
-      "chapter": "問題",
-      "visual": "cards",
-      "headline": "……",
-      "cards": [["01", "卡片標題", "卡片內文"]],
-      "narration": "……"
     }
   ]
 }
 ```
 
-- 每個 scene：`id`、`chapter`（右上角章節）、`visual`、`headline`、`narration`。
-- 通用 visual：`title` / `title-buttons` / `closing`（大標題）、`cards`
-  （需附 `cards` 三元組陣列）；其他 visual 值退回只有標題的版面。
-- `grpc` 與 `design-token-sync-between-ui` 有專屬場景圖（程式碼、表格、流程…），
-  定義在 `scripts/render-videos.mjs` 的 `PAYLOADS`。新 slug 若要專屬圖，
-  在 `PAYLOADS` 加一組以 scene `id` 為 key 的函式；不加就用通用版面。
+每個 scene：`id`（唯一）、`chapter`（右上角章節）、`headline`、
+`visual`（物件，見下）、`narration`。驗證失敗會指出 scene id 與缺的欄位；
+未知 `type` 會列出支援清單。
+
+### visual 類型
+
+| type      | 內容欄位                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `title`   | `sub?`                                                                                   |
+| `compare` | `rows: [{left, right, note?, bad?}]` 左右 chip 對照，預設右邊標紅，`bad:"left"` 改標左邊 |
+| `buttons` | `label`, `items: [{name, label?, color?}]` 一排按鈕（同元件跨平台）                      |
+| `cards`   | `items: [{num?, title, text}]`                                                           |
+| `diagram` | `boxes: [{label?, title, text, dark?}]`, `ends?: [string]` 箱子→箱子→右欄，箭頭自動      |
+| `code`    | `code`, `keywords?: [string]`, `highlight?: string`（code 內要反白的原文片段）           |
+| `table`   | `headers`, `rows`, `headlineSuffix?`, `sub?`（第一欄一般字體，其餘 mono）                |
+| `flow`    | `steps: [{num?, title, text}]`                                                           |
+| `outputs` | `items: [{name, code}]` 命名輸出面板格                                                   |
+| `list`    | `items: [string]`, `sub?` 自動編號清單（總結用）                                         |
+
+`code` 的上色是通用規則：`//` 註解、字串（後接 `:` 的視為 key）、
+以及 `keywords` 列出的字。文字欄位中的 `\n` 會換行（headline、diagram
+的 `text`、cards 的 `title`）。
+
+範例（各類型一個 scene 片段）：
+
+```json
+{ "type": "compare", "rows": [{ "left": "oldName", "right": "new_name", "note": "同一欄位" }] }
+{ "type": "buttons", "label": "送出", "items": [{ "name": "WEB" }, { "name": "APP", "color": "#7c3aed" }] }
+{ "type": "cards", "items": [{ "title": "痛點一", "text": "說明" }] }
+{ "type": "diagram", "boxes": [{ "label": "輸入", "title": "來源", "text": "一份定義" }, { "label": "輸出", "title": "產生器", "text": "自動產生", "dark": true }], "ends": ["Web", "iOS"] }
+{ "type": "code", "keywords": ["message"], "code": "message Foo {\n  string id = 1;\n}", "highlight": "  string id = 1;" }
+{ "type": "table", "headers": ["項目", "Web"], "rows": [["名稱", "--x"]], "sub": "備註" }
+{ "type": "flow", "steps": [{ "title": "改定義", "text": "先行" }, { "title": "CI 檢查", "text": "" }] }
+{ "type": "outputs", "items": [{ "name": "out.css", "code": "--x: 1;" }] }
+{ "type": "list", "items": ["重點一", "重點二"], "sub": "原文連結提示" }
+```
+
+完整實例見 `video-scripts/zh-tw/` 下既有講稿。
+
+### 新增 visual 類型
+
+只有出現現有類型表達不了的畫面時才需要：在 `scripts/render-videos.mjs`
+的 `VISUAL_RENDERERS` 加一個 `(scene, visual) => html` 函式、在
+`REQUIRED_FIELDS` 登記必填欄位、補上表與範例、bump `TEMPLATE_VERSION`。
+既有講稿不受影響。
 
 ## Render-once / hash 語意
 
 - 物件 key：`videos/<slug>/<hash>.{mp4,jpg,vtt}`，
-  `hash = sha256(講稿 JSON + TEMPLATE_VERSION + VOICE + MODEL)` 前 16 碼。
+  `hash = sha256(講稿 JSON + config.json + TEMPLATE_VERSION)` 前 16 碼。
+  改任何畫面內容都在講稿 JSON 裡，所以 hash 一定跟著變，不會漏。
 - 渲染前先 `HEAD <VIDEO_PUBLIC_BASE_URL>/videos/<slug>/<hash>.mp4`：
   存在就跳過渲染與上傳（workflow 直接結束並在 summary 給片段）。
 - 改講稿 → hash 變 → 新物件、重新渲染；舊物件留在 R2 不刪（可手動清）。
@@ -118,7 +155,7 @@ manifest（keys / URLs / duration / skipped / frontmatter 片段），workflow �
 
 Muse GitHub App 目前沒有 workflows 權限，推不上這個檔案；授權後可由 Muse 補推，或手動建立 `.github/workflows/render-video.yml` 並貼上以下內容：
 
-```yaml
+````yaml
 name: Render Video
 
 # Manual only: renders one article explainer video from
@@ -240,10 +277,10 @@ jobs:
             echo "- Poster: $(jq -r .urls.poster "$manifest")"
             echo "- WebVTT: $(jq -r .urls.vtt "$manifest")"
             echo
-            echo "Paste into the zh-tw post frontmatter **once print PR #22 (video schema/player) has synced to this repo** — the schema here does not accept \`video\` yet, so this workflow does not edit the post or open a PR:"
+            echo "Paste into the zh-tw post frontmatter (this workflow does not edit the post or open a PR):"
             echo
             echo '```yaml'
             jq -r .frontmatter "$manifest"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-```
+````
