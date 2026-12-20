@@ -1,0 +1,83 @@
+---
+import type { LanguageKey } from "@/i18n/ui";
+import { useTranslations } from "@/i18n/utils";
+import { withBase } from "@/utils/base";
+import type { PostVideo } from "@/utils/structuredData";
+
+export interface Props {
+  video: PostVideo;
+  /** Article headline, used for the player's accessible label. */
+  title: string;
+  lang?: LanguageKey;
+}
+
+const { video, title, lang = "en" } = Astro.props;
+const t = useTranslations(lang);
+
+// Frontmatter may use site-relative paths; prefix the deployment base.
+const mediaUrl = (url: string) => (url.startsWith("/") ? withBase(url) : url);
+
+// 167 -> "2:47", 3723 -> "1:02:03"
+const formatDuration = (seconds: number) => {
+  const total = Math.round(seconds);
+  const s = String(total % 60).padStart(2, "0");
+  const m = Math.floor(total / 60) % 60;
+  const h = Math.floor(total / 3600);
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
+---
+
+{
+  /* Collapsed by default: a full-width player above the article pushes the
+     content readers came for below the fold. Native <details> keeps this
+     zero-JS; preload="none" means no video bytes load until play. */
+}
+<details class="group mt-8 border border-line">
+  <summary
+    class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"
+    aria-label={t("post.videoLabel", { title })}
+  >
+    <span aria-hidden="true" class="text-accent">▶</span>
+    <span class="label">{t("post.video")}</span>
+    {
+      video.duration && (
+        <span class="font-mono text-sm text-muted">
+          {formatDuration(video.duration)}
+        </span>
+      )
+    }
+    {
+      video.poster && (
+        <img
+          class="ml-auto aspect-video w-16 shrink-0 object-cover"
+          src={mediaUrl(video.poster)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      )
+    }
+    <span
+      aria-hidden="true"
+      class:list={[
+        "text-muted transition-transform group-open:rotate-180",
+        { "ml-auto": !video.poster },
+      ]}>▾</span
+    >
+  </summary>
+  <div
+    class="overflow-hidden border-t border-line bg-[color-mix(in_srgb,var(--color-ink)_4%,transparent)]"
+  >
+    <video
+      class="block aspect-video h-auto w-full"
+      src={mediaUrl(video.src)}
+      poster={video.poster ? mediaUrl(video.poster) : undefined}
+      aria-label={t("post.videoLabel", { title })}
+      controls
+      preload="none"
+      playsinline
+    >
+      <p>Your browser does not support embedded video.</p>
+    </video>
+  </div>
+</details>

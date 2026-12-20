@@ -6,6 +6,7 @@ import {
   buildStructuredData,
   serializeJsonLd,
   type BrandAuthor,
+  type PostVideo,
 } from "@/utils/structuredData";
 import { getSiteConfig } from "@/utils/siteConfig";
 import { hasTranslation } from "@/utils/translations";
@@ -28,6 +29,8 @@ export type Props = {
   section?: string;
   /** Overrides the configured `brand.author` for this page. */
   author?: BrandAuthor;
+  /** Pre-rendered video version of the article; URLs may be site-relative. */
+  video?: PostVideo;
   noindex?: boolean;
 };
 
@@ -42,6 +45,7 @@ const {
   modifiedTime,
   section,
   author,
+  video,
   noindex = false,
 } = Astro.props;
 
@@ -85,6 +89,16 @@ const imageUrl = new URL(withBase(resolvedImage.src), siteUrl).toString();
 const rssUrl = withBase(`/${lang}/rss.xml`);
 
 const resolvedAuthor = author ?? brand.author;
+// VideoObject needs absolute URLs; frontmatter may use site-relative paths.
+const absoluteMediaUrl = (url: string) =>
+  new URL(url.startsWith("/") ? withBase(url) : url, siteUrl).toString();
+const resolvedVideo = video
+  ? {
+      src: absoluteMediaUrl(video.src),
+      ...(video.poster ? { poster: absoluteMediaUrl(video.poster) } : {}),
+      ...(video.duration ? { duration: video.duration } : {}),
+    }
+  : undefined;
 const structuredData = serializeJsonLd(
   buildStructuredData({
     type,
@@ -100,6 +114,7 @@ const structuredData = serializeJsonLd(
     modifiedTime,
     section,
     author: resolvedAuthor,
+    video: resolvedVideo,
     socialUrls: brand.socials.map((social) => social.url),
   }),
 );

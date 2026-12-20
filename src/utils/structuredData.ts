@@ -13,6 +13,16 @@ export interface BrandAuthor {
   sameAs?: string[];
 }
 
+/** A pre-rendered video version of an article, hosted outside the build. */
+export interface PostVideo {
+  /** Absolute URL of the video file. */
+  src: string;
+  /** Absolute URL of the poster image. */
+  poster?: string;
+  /** Duration in seconds, emitted as an ISO 8601 duration. */
+  duration?: number;
+}
+
 export interface StructuredDataInput {
   type: "website" | "article";
   siteName: string;
@@ -34,6 +44,8 @@ export interface StructuredDataInput {
   author?: BrandAuthor;
   /** Brand social profile URLs, merged into `sameAs`. */
   socialUrls?: string[];
+  /** Pre-rendered video version of the article (article pages only). */
+  video?: PostVideo;
 }
 
 const dedupe = (urls: (string | undefined)[]): string[] => [
@@ -79,6 +91,29 @@ const blogEntity = (input: StructuredDataInput) => ({
   publisher: publisherEntity(input),
 });
 
+/** Seconds -> ISO 8601 duration, e.g. 167 -> "PT2M47S". */
+const isoDuration = (seconds: number): string => {
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}${s || (!h && !m) ? `${s}S` : ""}`;
+};
+
+const videoEntity = (input: StructuredDataInput) => {
+  if (!input.video) return undefined;
+  return {
+    "@type": "VideoObject",
+    name: input.title,
+    description: input.description,
+    contentUrl: input.video.src,
+    ...(input.video.poster ? { thumbnailUrl: input.video.poster } : {}),
+    ...(input.publishedTime ? { uploadDate: input.publishedTime.toISOString() } : {}),
+    ...(input.video.duration ? { duration: isoDuration(input.video.duration) } : {}),
+    inLanguage: input.languageTag,
+  };
+};
+
 export function buildStructuredData(input: StructuredDataInput): Record<string, unknown> {
   if (input.type === "article") {
     return {
@@ -92,6 +127,7 @@ export function buildStructuredData(input: StructuredDataInput): Record<string, 
         ? { dateModified: (input.modifiedTime ?? input.publishedTime)?.toISOString() }
         : {}),
       ...(input.section ? { articleSection: input.section } : {}),
+      ...(videoEntity(input) ? { video: videoEntity(input) } : {}),
       inLanguage: input.languageTag,
       url: input.pageUrl,
       mainEntityOfPage: { "@type": "WebPage", "@id": input.pageUrl },

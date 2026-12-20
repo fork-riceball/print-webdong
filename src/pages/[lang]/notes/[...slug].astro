@@ -50,7 +50,8 @@ const description = buildExcerpt(note.body, headline);
 	<main class="px-4 pt-6 pb-12">
 		<div class="md:flex md:gap-8">
 			<CategoryNav categories={categories} lang={lang} active={category} basePath="/notes/categories" />
-			<div class="md:min-w-0 md:flex-1">
+			{/* Container so Mermaid figures can break out to this column's full width. */}
+			<div class="@container md:min-w-0 md:flex-1">
 				<NoteFeed notes={notes} currentSlug={note.id} lang={lang}>
 					<Content components={{ Mermaid, Video }} />
 				</NoteFeed>

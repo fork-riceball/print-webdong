@@ -15,6 +15,17 @@ const authorSchema = z.object({
   sameAs: z.array(z.url()).optional(),
 });
 
+// Optional pre-rendered video version of a post (e.g. a short explainer
+// rendered once by an external pipeline and hosted on a CDN/object storage).
+// The theme only presents it — a player plus VideoObject structured data —
+// and never renders video during a site build. `src`/`poster` may be absolute
+// URLs or site-relative paths; `duration` is in seconds.
+const postVideoSchema = z.object({
+  src: z.string().min(1),
+  poster: z.string().min(1).optional(),
+  duration: z.number().positive().optional(),
+});
+
 // Trimmed-down version of web-dong-blog's post schema. MVP only:
 // no icon, no themeColor, no series.
 const postSchema = z.object({
@@ -25,6 +36,7 @@ const postSchema = z.object({
   category: z.string().default("unsorted"),
   publishDate: z.date(),
   lastModifiedDate: z.date().optional(),
+  video: postVideoSchema.optional(),
 });
 
 // `url` is a language-relative path (the language prefix and deployment base

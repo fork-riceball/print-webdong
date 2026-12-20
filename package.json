@@ -1,6 +1,30 @@
 {
   "name": "print",
   "version": "0.0.1",
+  "description": "A minimal, TUI-inspired Astro blog theme for bilingual technical writers — built-in i18n, Mermaid to static SVG, llms.txt, JSON-LD, RSS",
+  "homepage": "https://riceball-tw.github.io/print/en/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/riceball-tw/print.git"
+  },
+  "license": "MIT",
+  "keywords": [
+    "astro",
+    "astro-theme",
+    "astro-template",
+    "blog",
+    "blog-theme",
+    "i18n",
+    "multilingual",
+    "mermaid",
+    "tui",
+    "terminal",
+    "tailwindcss",
+    "typescript",
+    "llms-txt",
+    "seo",
+    "rss"
+  ],
   "type": "module",
   "scripts": {
     "dev": "astro dev",

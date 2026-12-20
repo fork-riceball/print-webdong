@@ -84,8 +84,12 @@ describe("HeadSeo", () => {
     });
     expect(html).toContain('<meta property="og:site_name" content="Print"');
     expect(html).toContain('<meta property="og:type" content="article"');
-    expect(html).toContain('<meta property="article:published_time" content="2025-04-07T00:00:00.000Z"');
-    expect(html).toContain('<meta property="article:modified_time" content="2025-05-01T00:00:00.000Z"');
+    expect(html).toContain(
+      '<meta property="article:published_time" content="2025-04-07T00:00:00.000Z"',
+    );
+    expect(html).toContain(
+      '<meta property="article:modified_time" content="2025-05-01T00:00:00.000Z"',
+    );
     expect(html).toContain('<meta property="og:locale" content="en"');
     expect(html).toContain('<meta property="og:locale:alternate" content="zh-Hans"');
     expect(html).toContain('<meta property="og:locale:alternate" content="zh-Hant-TW"');
@@ -152,6 +156,25 @@ describe("HeadSeo", () => {
     expect(html).toContain('<meta property="article:section" content="Engineering"');
     expect(html).toContain('<meta property="article:author" content="https://example.com/about"');
     expect(html).toContain('<meta name="author" content="Ada"');
+  });
+
+  it("resolves site-relative video URLs to absolute in VideoObject JSON-LD", async () => {
+    const html = await renderHeadSeo({
+      ...defaultProps,
+      title: "Hello",
+      type: "article",
+      publishedTime: new Date("2026-01-02T00:00:00Z"),
+      video: { src: "/videos/hello.mp4", poster: "/videos/hello.jpg", duration: 90 },
+    });
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    const data = JSON.parse(json ?? "{}");
+
+    expect(data.video).toMatchObject({
+      "@type": "VideoObject",
+      contentUrl: "http://localhost:4321/videos/hello.mp4",
+      thumbnailUrl: "http://localhost:4321/videos/hello.jpg",
+      duration: "PT1M30S",
+    });
   });
 
   it("renders robots noindex when noindex is true", async () => {
