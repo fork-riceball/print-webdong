@@ -1,26 +1,34 @@
 #!/usr/bin/env node
 /**
- * Render an explainer video from a scene-script JSON. Purely generic:
- * this file knows scene *types*, never articles. All content — narration,
- * headlines, diagram boxes, code, tables — lives in
- * `video-scripts/<lang>/<slug>.json`; site-wide settings (brand, voice,
- * model, style, public base URL) live in `video-scripts/config.json`.
- * Adding a video = adding one JSON file. See docs/video-pipeline.md.
+ * Render an explainer video from an HTML scene folder. Purely generic:
+ * this file knows how to screenshot <section> scenes, synthesize narration,
+ * and assemble video — never articles, never visual types. A video is
+ * `video-scripts/<lang>/<slug>/` containing:
+ *
+ *   scenes.html     one <section data-scene="id" data-chapter="..."> per
+ *                   scene; free-form HTML/CSS/SVG body, previewable in a
+ *                   browser via the shared theme
+ *   narration.json  { "<scene id>": "narration text", ... }
+ *
+ * Shared look lives in `video-scripts/theme.css` (helper classes authors
+ * may use, never must); site settings (brand, voice, model, style, public
+ * base URL) in `video-scripts/config.json`. Adding a video = adding one
+ * folder. See docs/video-pipeline.md.
+ *
+ * Chrome contract: the renderer owns the top bar (brand + chapter), the
+ * bottom progress bar, and burned captions (from narration.json). Authors
+ * write only the scene body inside each <section>; a per-scene <style>
+ * inside the section, or a top-level <style> in scenes.html applying to
+ * every scene, is passed through.
  *
  * Usage:
  *   node scripts/render-videos.mjs <slug> [--lang zh-tw] [--dry-run]
  *     [--force] [--out-dir dir]
  *
- * Screenshots each scene with Playwright Chromium (1920x1080), synthesizes
- * narration with Gemini TTS, and assembles MP4 + poster JPG + WebVTT with
- * ffmpeg.
- *
- * Render-once semantics: the output object keys embed a hash of
- * script + config + TEMPLATE_VERSION. If the MP4 already exists at the
- * public base URL, rendering is skipped (unless --force). Bump
- * TEMPLATE_VERSION to re-render everything after a visual/template change.
- *
- * Scene WAVs are cached under `.video-cache/<slug>/` keyed by a hash of
+ * Render-once semantics: output keys embed a hash of scenes.html +
+ * narration.json + config.json + theme.css + TEMPLATE_VERSION. If the MP4
+ * already exists at the public base URL, rendering is skipped (unless
+ * --force). Scene WAVs are cached under `.video-cache/<slug>/` keyed by
  * model+voice+style+narration, so re-runs do not re-burn TTS quota
  * (free tier: 3 requests/min, 10 requests/day/model).
  */
@@ -40,8 +48,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Bump to re-render every video (changes the content hash / object keys).
-// v2: data-driven scene schema (visual content moved into script JSON).
-export const TEMPLATE_VERSION = "2";
+// v3: HTML scene folders replace the JSON scene schema.
+export const TEMPLATE_VERSION = "3";
 
 // Neutral defaults; video-scripts/config.json overrides per site.
 export const DEFAULT_CONFIG = {
@@ -61,9 +69,17 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 // ---------------------------------------------------------------------------
 
 /** Content hash naming a render: first 16 hex chars of sha256. */
-export function computeHash(script, config = DEFAULT_CONFIG) {
+export function computeHash({ scenesHtml, narration, config = DEFAULT_CONFIG, themeCss = "" }) {
   return createHash("sha256")
-    .update(JSON.stringify(script) + JSON.stringify(config) + TEMPLATE_VERSION)
+    .update(
+      [
+        scenesHtml,
+        JSON.stringify(narration),
+        JSON.stringify(config),
+        themeCss,
+        TEMPLATE_VERSION,
+      ].join("\0"),
+    )
     .digest("hex")
     .slice(0, 16);
 }
@@ -132,274 +148,146 @@ export function escapeHtml(value) {
     .replaceAll("'", "&#x27;");
 }
 
-// ---------------------------------------------------------------------------
-// Scene visuals (ported from render_explainer.py)
-// ---------------------------------------------------------------------------
-
-const CSS = `
-*{margin:0;padding:0;box-sizing:border-box}
-body{width:1920px;height:1080px;background:#f7f6f2;color:#0b0b0b;font-family:'Noto Sans CJK TC',sans-serif;position:relative;overflow:hidden;padding:72px 96px}
-body::before{content:'';position:absolute;inset:28px;border:1px solid rgba(11,11,11,.14);pointer-events:none}
-.top{display:flex;justify-content:space-between;font-family:monospace;font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:#6f6b63;border-bottom:1px solid rgba(11,11,11,.14);padding-bottom:28px}
-.top b{color:#ff3b00}
-h1{font-size:96px;line-height:1.3;margin-top:100px}
-h2{font-size:72px;line-height:1.3;margin-top:56px}
-.sub{font-size:34px;color:#6f6b63;margin-top:36px;line-height:1.6}
-.progress{position:absolute;left:0;bottom:0;height:8px;background:#ff3b00}
-.cards{display:flex;gap:36px;margin-top:64px}
-.card{flex:1;border:2px solid #0b0b0b;padding:44px;min-height:420px;background:#fff}
-.num{font-family:monospace;color:#ff3b00;font-size:30px}
-.card h3{font-size:46px;margin:28px 0 24px;line-height:1.35;white-space:pre-line}
-.card p{font-size:32px;line-height:1.6;color:#44403a}
-pre{background:#111;color:#e8e6df;font-family:'Noto Sans Mono CJK TC',monospace;font-size:35px;line-height:1.62;padding:42px 52px;margin-top:44px;border-radius:6px;white-space:pre-wrap}
-.k{color:#ff7a59}.s{color:#a8d8a8}.c{color:#8a8578}
-.hl{background:rgba(255,59,0,.28);display:block;margin:0 -52px;padding:0 52px}
-table{width:100%;border-collapse:collapse;margin-top:56px;font-size:38px}
-th,td{border-bottom:1px solid rgba(11,11,11,.2);padding:28px 24px;text-align:left}
-th{font-family:monospace;font-size:26px;letter-spacing:.08em;color:#6f6b63;text-transform:uppercase}
-td.mono{font-family:'Noto Sans Mono CJK TC',monospace;font-size:33px}
-.flow{display:flex;align-items:stretch;gap:18px;margin-top:96px}
-.step{flex:1;border:2px solid #0b0b0b;background:#fff;padding:34px 26px;min-height:300px}
-.step .num{font-size:26px}.step h3{font-size:37px;margin:20px 0 16px;line-height:1.4}.step p{font-size:28px;color:#44403a;line-height:1.55}
-.arrow{align-self:center;font-size:44px;color:#ff3b00}
-.diagram{display:flex;align-items:center;gap:34px;margin-top:80px}
-.box{border:2px solid #0b0b0b;background:#fff;padding:44px;flex:1;min-height:360px}
-.box.dark{background:#0b0b0b;color:#f7f6f2}
-.box h3{font-size:48px;margin-bottom:24px}.box p{font-size:32px;line-height:1.65;color:#44403a}.box.dark p{color:#cfcabf}
-.ends{display:flex;flex-direction:column;gap:20px;flex:1}
-.end{border:2px solid #0b0b0b;background:#fff;padding:24px 36px;font-size:34px;font-family:monospace}
-.btnrow{display:flex;gap:72px;margin-top:92px}
-.device{text-align:center;font-family:monospace;font-size:26px;color:#6f6b63}
-.btn{width:340px;padding:34px 0;font-size:38px;color:#fff;background:#2563eb;border-radius:10px;margin-bottom:24px;font-family:'Noto Sans CJK TC',sans-serif}
-.btn.wrong{background:#7c3aed}
-.chips{display:flex;flex-direction:column;gap:28px;margin-top:84px}
-.chiprow{display:flex;align-items:center;gap:32px;font-family:'Noto Sans Mono CJK TC',monospace;font-size:40px}
-.chip{border:2px solid #0b0b0b;background:#fff;padding:26px 40px;min-width:460px;text-align:center}
-.chip.bad{border-color:#ff3b00;color:#ff3b00}
-.vs{color:#6f6b63;font-size:30px}
-.outs{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:50px}
-.out{background:#111;color:#e8e6df;border-radius:6px;padding:30px 38px}
-.out .fn{font-family:monospace;color:#ff7a59;font-size:26px;margin-bottom:16px}
-.out pre{background:none;padding:0;margin:0;font-size:29px;line-height:1.55}
-ul.big{margin-top:56px;list-style:none}
-ul.big li{font-size:45px;line-height:1.5;padding:26px 0;border-bottom:1px solid rgba(11,11,11,.16)}
-ul.big li b{color:#ff3b00;font-family:monospace;font-size:32px;margin-right:28px}
-`;
-
 const esc = escapeHtml;
-const headlineHtml = (scene) => esc(scene.headline).replaceAll("\n", "<br>");
-const multiline = (text) => esc(text).replaceAll("\n", "<br>");
 const pad2 = (n) => String(n).padStart(2, "0");
 
-/**
- * Generic code coloring: // comments, "strings" (a string followed by `:`
- * is a key), and caller-supplied keywords. Everything else stays plain.
- */
-export function highlightCode(code, keywords = []) {
-  const keywordSet = new Set(keywords);
-  const pattern = /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")(\s*:)?|([A-Za-z_$][\w$]*)/g;
-  let out = "";
-  let last = 0;
-  for (const match of code.matchAll(pattern)) {
-    out += esc(code.slice(last, match.index));
-    const [whole, comment, string, colon, word] = match;
-    if (comment) out += `<span class=c>${esc(comment)}</span>`;
-    else if (string) out += `<span class=${colon ? "k" : "s"}>${esc(string)}</span>${colon ?? ""}`;
-    else if (keywordSet.has(word)) out += `<span class=k>${esc(word)}</span>`;
-    else out += esc(word);
-    last = match.index + whole.length;
+// ---------------------------------------------------------------------------
+// Scene folders: scenes.html + narration.json
+// ---------------------------------------------------------------------------
+
+function decodeAttr(value) {
+  return value
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+function parseAttrs(tag) {
+  const attrs = {};
+  for (const match of tag.matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+    attrs[match[1]] = decodeAttr(match[2] ?? match[3]);
   }
-  return out + esc(code.slice(last));
+  return attrs;
 }
 
-function codeHtml(visual) {
-  const { code, keywords, highlight } = visual;
-  if (!highlight) return highlightCode(code, keywords);
-  const at = code.indexOf(highlight);
-  if (at === -1) throw new Error(`code highlight not found in code: ${highlight}`);
-  return (
-    highlightCode(code.slice(0, at), keywords) +
-    `<span class=hl>${highlightCode(highlight, keywords)}</span>` +
-    highlightCode(code.slice(at + highlight.length), keywords)
-  );
-}
-
-// One renderer per visual type. Each takes (scene, visual) and returns the
-// frame body HTML; all content comes from the script JSON. To support a
-// genuinely new kind of scene, add one entry here + document it — existing
-// scripts never change.
-const VISUAL_RENDERERS = {
-  // Big headline only; optional sub line.
-  title: (scene, visual) =>
-    `<h1>${headlineHtml(scene)}</h1>` +
-    (visual.sub ? `<p class=sub>${multiline(visual.sub)}</p>` : ""),
-
-  // Rows of left vs right chips; the right chip is flagged unless bad:"left".
-  compare: (scene, visual) =>
-    `<h1>${headlineHtml(scene)}</h1><div class=chips>` +
-    visual.rows
-      .map(
-        (row) =>
-          `<div class=chiprow><div class='chip${row.bad === "left" ? " bad" : ""}'>${esc(row.left)}</div>` +
-          `<div class=vs>vs</div><div class='chip${row.bad === "left" ? "" : " bad"}'>${esc(row.right)}</div>` +
-          (row.note ? `<div class=vs>${esc(row.note)}</div>` : "") +
-          "</div>",
-      )
-      .join("") +
-    "</div>",
-
-  // A row of labeled buttons (e.g. same UI element across platforms);
-  // per-item color/label override the shared label.
-  buttons: (scene, visual) =>
-    `<h1>${headlineHtml(scene)}</h1><div class=btnrow>` +
-    visual.items
-      .map(
-        (item) =>
-          `<div class=device><div class=btn${item.color ? ` style='background:${esc(item.color)}'` : ""}>` +
-          `${esc(item.label ?? visual.label ?? "")}</div>${esc(item.name)}</div>`,
-      )
-      .join("") +
-    "</div>",
-
-  cards: (scene, visual) =>
-    `<h2>${esc(scene.headline)}</h2><div class=cards>` +
-    visual.items
-      .map(
-        (item, i) =>
-          `<div class=card><div class=num>${esc(item.num ?? pad2(i + 1))}</div>` +
-          `<h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></div>`,
-      )
-      .join("") +
-    "</div>",
-
-  // boxes -> boxes -> ends column, arrows between stages.
-  diagram: (scene, visual) => {
-    const stages = visual.boxes.map(
-      (box) =>
-        `<div class='box${box.dark ? " dark" : ""}'>` +
-        (box.label ? `<div class=num>${esc(box.label)}</div>` : "") +
-        `<h3>${esc(box.title)}</h3><p>${multiline(box.text ?? "")}</p></div>`,
-    );
-    if (visual.ends?.length) {
-      stages.push(
-        `<div class=ends>${visual.ends.map((end) => `<div class=end>${esc(end)}</div>`).join("")}</div>`,
-      );
+/**
+ * Parse scenes.html into scenes. A scene is a top-level
+ * <section data-scene="id" data-chapter="...">...</section>; nested
+ * <section> elements inside a scene are part of its body. Top-level
+ * <style> blocks (outside any scene) apply to every scene.
+ * Returns { scenes: [{id, chapter, html}], styles: string }.
+ */
+export function parseScenes(scenesHtml) {
+  const scenes = [];
+  const styles = [];
+  const tagPattern = /<section\b[^>]*>|<\/section\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>/gi;
+  let current = null; // {id, chapter, depth, bodyStart}
+  for (const match of scenesHtml.matchAll(tagPattern)) {
+    const tag = match[0];
+    if (/^<style/i.test(tag)) {
+      if (!current) styles.push(tag);
+      continue;
     }
-    return `<h2>${esc(scene.headline)}</h2><div class=diagram>${stages.join("<div class=arrow>→</div>")}</div>`;
-  },
+    if (/^<\/section/i.test(tag)) {
+      if (!current) continue;
+      current.depth -= 1;
+      if (current.depth === 0) {
+        scenes.push({
+          id: current.id,
+          chapter: current.chapter,
+          html: scenesHtml.slice(current.bodyStart, match.index),
+        });
+        current = null;
+      }
+      continue;
+    }
+    // Opening <section ...>
+    if (current) {
+      current.depth += 1;
+      continue;
+    }
+    const attrs = parseAttrs(tag);
+    if (!attrs["data-scene"]) continue; // not a scene; ignore stray section
+    current = {
+      id: attrs["data-scene"],
+      chapter: attrs["data-chapter"] ?? "",
+      depth: 1,
+      bodyStart: match.index + tag.length,
+    };
+  }
+  if (current) {
+    throw new Error(`scene "${current.id}": <section> is never closed`);
+  }
+  return { scenes, styles: styles.join("\n") };
+}
 
-  code: (scene, visual) => `<h2>${esc(scene.headline)}</h2><pre>${codeHtml(visual)}</pre>`,
-
-  // First column plain, the rest mono; optional headlineSuffix and sub.
-  table: (scene, visual) => {
-    let body =
-      `<h2>${esc(scene.headline)}${esc(visual.headlineSuffix ?? "")}</h2><table><tr>` +
-      visual.headers.map((head) => `<th>${esc(head)}</th>`).join("") +
-      "</tr>" +
-      visual.rows
-        .map(
-          (row) =>
-            "<tr>" +
-            row
-              .map((cell, j) => (j ? `<td class=mono>${esc(cell)}</td>` : `<td>${esc(cell)}</td>`))
-              .join("") +
-            "</tr>",
-        )
-        .join("") +
-      "</table>";
-    if (visual.sub) body += `<p class=sub>${esc(visual.sub)}</p>`;
-    return body;
-  },
-
-  flow: (scene, visual) =>
-    `<h2>${esc(scene.headline)}</h2><div class=flow>` +
-    visual.steps
-      .map(
-        (step, i) =>
-          `<div class=step><div class=num>${esc(step.num ?? pad2(i + 1))}</div>` +
-          `<h3>${esc(step.title)}</h3><p>${esc(step.text ?? "")}</p></div>`,
-      )
-      .join("<div class=arrow>→</div>") +
-    "</div>",
-
-  // Grid of named code/output panels.
-  outputs: (scene, visual) =>
-    `<h2>${esc(scene.headline)}</h2><div class=outs>` +
-    visual.items
-      .map(
-        (item) =>
-          `<div class=out><div class=fn>${esc(item.name)}</div><pre>${esc(item.code)}</pre></div>`,
-      )
-      .join("") +
-    "</div>",
-
-  // Numbered list with optional sub line (closing / takeaways).
-  list: (scene, visual) =>
-    `<h2>${esc(scene.headline)}</h2><ul class=big>` +
-    visual.items.map((item, i) => `<li><b>${pad2(i + 1)}</b>${esc(item)}</li>`).join("") +
-    "</ul>" +
-    (visual.sub ? `<p class=sub>${esc(visual.sub)}</p>` : ""),
-};
-
-export const VISUAL_TYPES = Object.keys(VISUAL_RENDERERS);
-
-// Required content fields per type, for validation errors that name the fix.
-const REQUIRED_FIELDS = {
-  title: [],
-  compare: ["rows"],
-  buttons: ["items"],
-  cards: ["items"],
-  diagram: ["boxes"],
-  code: ["code"],
-  table: ["headers", "rows"],
-  flow: ["steps"],
-  outputs: ["items"],
-  list: ["items"],
-};
-
-/** Validate a parsed script; throws with the scene id and what's wrong. */
-export function validateScript(script) {
-  if (!Array.isArray(script.scenes) || script.scenes.length === 0) {
-    throw new Error(`script ${script.slug ?? "?"} has no scenes`);
+/**
+ * Validate parsed scenes against narration.json ({sceneId: text}).
+ * Every scene needs narration, ids unique, no orphan narration entries.
+ * Returns scenes with narration attached.
+ */
+export function validateVideo(scenes, narration) {
+  if (!scenes.length) {
+    throw new Error(
+      'no scenes found: scenes.html needs <section data-scene="id" data-chapter="..."> elements',
+    );
+  }
+  if (!narration || typeof narration !== "object" || Array.isArray(narration)) {
+    throw new Error('narration.json must be an object like { "scene-id": "narration text" }');
   }
   const seen = new Set();
-  for (const scene of script.scenes) {
-    for (const field of ["id", "chapter", "headline", "narration"]) {
-      if (typeof scene[field] !== "string" || !scene[field]) {
-        throw new Error(`scene ${scene.id ?? "?"} is missing string field "${field}"`);
-      }
-    }
-    if (seen.has(scene.id)) throw new Error(`duplicate scene id "${scene.id}"`);
+  for (const scene of scenes) {
+    if (seen.has(scene.id)) throw new Error(`duplicate scene id "${scene.id}" in scenes.html`);
     seen.add(scene.id);
-    const visual = scene.visual;
-    if (!visual || typeof visual !== "object" || typeof visual.type !== "string") {
-      throw new Error(
-        `scene ${scene.id}: "visual" must be an object like {"type":"cards","items":[...]} ` +
-          `(supported types: ${VISUAL_TYPES.join(", ")})`,
-      );
+    if (!scene.chapter) {
+      throw new Error(`scene "${scene.id}" is missing data-chapter (shown in the top bar)`);
     }
-    if (!VISUAL_RENDERERS[visual.type]) {
-      throw new Error(
-        `scene ${scene.id}: unknown visual type "${visual.type}" ` +
-          `(supported types: ${VISUAL_TYPES.join(", ")})`,
-      );
+    if (typeof narration[scene.id] !== "string" || !narration[scene.id].trim()) {
+      throw new Error(`scene "${scene.id}" has no narration in narration.json`);
     }
-    for (const field of REQUIRED_FIELDS[visual.type]) {
-      const value = visual[field];
-      const ok =
-        field === "code"
-          ? typeof value === "string" && value
-          : Array.isArray(value) && value.length;
-      if (!ok) {
-        throw new Error(`scene ${scene.id}: visual type "${visual.type}" requires "${field}"`);
-      }
+    scene.narration = narration[scene.id];
+  }
+  for (const id of Object.keys(narration)) {
+    if (!seen.has(id)) {
+      throw new Error(`narration.json entry "${id}" has no matching <section data-scene="${id}">`);
     }
   }
-  return script;
+  return scenes;
 }
 
-/** Full HTML document for one scene frame (1920x1080). */
-export function frameHtml(index, scene, sceneCount, config = DEFAULT_CONFIG) {
+/** Load and validate video-scripts/<lang>/<slug>/ plus the shared theme. */
+export function loadVideo(root, lang, slug) {
+  const dir = path.join(root, "video-scripts", lang, slug);
+  const scenesPath = path.join(dir, "scenes.html");
+  const narrationPath = path.join(dir, "narration.json");
+  const themePath = path.join(root, "video-scripts", "theme.css");
+  for (const file of [scenesPath, narrationPath, themePath]) {
+    if (!existsSync(file)) {
+      throw new Error(`not found: ${path.relative(root, file)}`);
+    }
+  }
+  const scenesHtml = readFileSync(scenesPath, "utf8");
+  const narration = JSON.parse(readFileSync(narrationPath, "utf8"));
+  const themeCss = readFileSync(themePath, "utf8");
+  const { scenes, styles } = parseScenes(scenesHtml);
+  validateVideo(scenes, narration);
+  return { slug, lang, scenes, styles, scenesHtml, narration, themeCss };
+}
+
+/**
+ * Full HTML document for one scene frame (1920x1080): renderer chrome
+ * (top bar + progress) around the authored scene body.
+ */
+export function frameHtml(
+  index,
+  scene,
+  sceneCount,
+  config = DEFAULT_CONFIG,
+  themeCss = "",
+  styles = "",
+) {
   const pct = Math.trunc(((index + 1) / sceneCount) * 100);
   const brand = config.brand
     ? `<span><b>${esc(config.brand.mark ?? "")}</b> ${esc(config.brand.name ?? "")}` +
@@ -407,10 +295,9 @@ export function frameHtml(index, scene, sceneCount, config = DEFAULT_CONFIG) {
     : "<span></span>";
   const top =
     `<div class=top>${brand}` + `<span>${pad2(index + 1)} / ${esc(scene.chapter)}</span></div>`;
-  const body = VISUAL_RENDERERS[scene.visual.type](scene, scene.visual);
   return (
-    `<!doctype html><html><head><meta charset=utf-8><style>${CSS}</style></head>` +
-    `<body>${top}${body}<div class=progress style='width:${pct}%'></div></body></html>`
+    `<!doctype html><html><head><meta charset=utf-8><style>${themeCss}</style>${styles}</head>` +
+    `<body class=frame>${top}${scene.html}<div class=progress style='width:${pct}%'></div></body></html>`
   );
 }
 
@@ -615,7 +502,7 @@ async function synthesizeScenes(scenes, slug, apiKey, config) {
   return wavs;
 }
 
-async function screenshotScenes(scenes, workDir, config) {
+async function screenshotScenes(scenes, workDir, config, themeCss, styles) {
   // @playwright/test re-exports the Playwright browser launchers.
   const { chromium } = await import("@playwright/test");
   const browser = await chromium.launch();
@@ -626,9 +513,30 @@ async function screenshotScenes(scenes, workDir, config) {
     });
     const frames = [];
     for (const [index, scene] of scenes.entries()) {
-      await page.setContent(frameHtml(index, scene, scenes.length, config), {
+      await page.setContent(frameHtml(index, scene, scenes.length, config, themeCss, styles), {
         waitUntil: "load",
       });
+      // No schema means no fit guarantee: fail loudly on frame overflow
+      // instead of silently cropping the scene in the video.
+      const overflow = await page.evaluate(() => {
+        const bad = [];
+        for (const el of document.body.querySelectorAll("*")) {
+          if (el.classList.contains("progress")) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.bottom > 1081 || rect.right > 1921 || rect.top < -1 || rect.left < -1) {
+            bad.push(
+              `${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(" ").join(".")}` : ""}` +
+                ` (${Math.round(rect.left)},${Math.round(rect.top)})-(${Math.round(rect.right)},${Math.round(rect.bottom)})`,
+            );
+          }
+        }
+        return bad.slice(0, 5);
+      });
+      if (overflow.length) {
+        throw new Error(
+          `scene "${scene.id}" overflows the 1920x1080 frame: ${overflow.join("; ")}`,
+        );
+      }
       const frame = path.join(workDir, `${index}.png`);
       await page.screenshot({ path: frame });
       frames.push(frame);
@@ -705,17 +613,9 @@ async function main() {
   const lang = langArg ?? config.lang;
   const outDir = outDirArg ? path.resolve(process.cwd(), outDirArg) : path.join(ROOT, "dist-video");
 
-  const scriptPath = path.join(ROOT, "video-scripts", lang, `${slug}.json`);
-  if (!existsSync(scriptPath)) {
-    throw new Error(`script not found: ${path.relative(ROOT, scriptPath)}`);
-  }
-  const script = JSON.parse(readFileSync(scriptPath, "utf8"));
-  if (script.slug !== slug) {
-    throw new Error(`script slug "${script.slug}" does not match argument "${slug}"`);
-  }
-  validateScript(script);
+  const script = loadVideo(ROOT, lang, slug);
 
-  const hash = computeHash(script, config);
+  const hash = computeHash({ ...script, config });
   const keys = objectKeys(slug, hash);
   const publicBase = (process.env.VIDEO_PUBLIC_BASE_URL || config.publicBaseUrl).replace(
     /\/+$/,
@@ -789,7 +689,13 @@ async function main() {
 
   const workDir = mkdtempSync(path.join(os.tmpdir(), `video-${slug}-`));
   try {
-    const frames = await screenshotScenes(script.scenes, workDir, config);
+    const frames = await screenshotScenes(
+      script.scenes,
+      workDir,
+      config,
+      script.themeCss,
+      script.styles,
+    );
     console.log(`frames: ${frames.length} screenshots (1920x1080)`);
 
     const wavs = await synthesizeScenes(script.scenes, slug, apiKey, config);

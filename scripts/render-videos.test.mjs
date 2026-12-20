@@ -1,68 +1,71 @@
 // Run with: node --test scripts/render-videos.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  computeHash,
-  frameHtml,
-  highlightCode,
-  validateScript,
-  VISUAL_TYPES,
-} from "./render-videos.mjs";
+import { computeHash, frameHtml, parseScenes, validateVideo } from "./render-videos.mjs";
 
-const scene = (visual) => ({
-  id: "s1",
-  chapter: "Intro",
-  headline: "Hello",
-  narration: "Narration.",
-  visual,
+const html = `<!doctype html><html><head><style>.x{color:red}</style></head><body>
+<section data-scene="hook" data-chapter="Intro"><h1>Hello</h1><style>.y{}</style></section>
+<section data-scene="deep" data-chapter="Deep"><section><p>nested</p></section></section>
+</body></html>`;
+
+test("parseScenes extracts scenes, nested sections, and top-level styles", () => {
+  const { scenes, styles } = parseScenes(html);
+  assert.equal(scenes.length, 2);
+  assert.equal(scenes[0].id, "hook");
+  assert.equal(scenes[0].chapter, "Intro");
+  assert.match(scenes[0].html, /<h1>Hello<\/h1>/);
+  assert.match(scenes[1].html, /nested/);
+  assert.match(styles, /\.x\{color:red\}/);
+  assert.doesNotMatch(styles, /\.y/); // per-scene style stays in the scene
 });
 
-test("every visual type renders from JSON content alone", () => {
-  const visuals = [
-    { type: "title", sub: "sub" },
-    { type: "compare", rows: [{ left: "a", right: "b", note: "n" }] },
-    { type: "buttons", label: "Go", items: [{ name: "WEB" }, { name: "APP", color: "#f00" }] },
-    { type: "cards", items: [{ title: "T", text: "x" }] },
-    { type: "diagram", boxes: [{ label: "L", title: "B", text: "t", dark: true }], ends: ["E"] },
-    { type: "code", code: 'const x = "y"; // hi', keywords: ["const"], highlight: "const x" },
-    { type: "table", headers: ["A", "B"], rows: [["1", "2"]], sub: "s" },
-    { type: "flow", steps: [{ title: "One", text: "t" }] },
-    { type: "outputs", items: [{ name: "a.txt", code: "x" }] },
-    { type: "list", items: ["one"], sub: "s" },
-  ];
-  assert.deepEqual(visuals.map((v) => v.type).sort(), [...VISUAL_TYPES].sort());
-  for (const visual of visuals) {
-    const script = { slug: "any-new-article", scenes: [scene(visual)] };
-    validateScript(script);
-    assert.match(frameHtml(0, script.scenes[0], 1), /Hello/);
-  }
-});
-
-test("unknown visual type errors and lists supported types", () => {
+test("unclosed scene errors by id", () => {
   assert.throws(
-    () => validateScript({ slug: "x", scenes: [scene({ type: "pie-chart" })] }),
-    /unknown visual type "pie-chart".*title, compare/s,
+    () => parseScenes('<section data-scene="a" data-chapter="A"><p>x'),
+    /scene "a": <section> is never closed/,
   );
 });
 
-test("missing required content field errors by name", () => {
+test("validateVideo requires narration per scene, unique ids, no orphans", () => {
+  const { scenes } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi.", deep: "Deep." });
+  assert.equal(scenes[0].narration, "Hi.");
   assert.throws(
-    () => validateScript({ slug: "x", scenes: [scene({ type: "table", headers: ["A"] })] }),
-    /visual type "table" requires "rows"/,
+    () => validateVideo(parseScenes(html).scenes, { hook: "Hi." }),
+    /"deep" has no narration/,
   );
+  assert.throws(
+    () => validateVideo(parseScenes(html).scenes, { hook: "a", deep: "b", ghost: "c" }),
+    /"ghost" has no matching/,
+  );
+  const dup = parseScenes(
+    '<section data-scene="a" data-chapter="A"></section><section data-scene="a" data-chapter="B"></section>',
+  ).scenes;
+  assert.throws(() => validateVideo(dup, { a: "x" }), /duplicate scene id "a"/);
+  const noChapter = parseScenes('<section data-scene="a"></section>').scenes;
+  assert.throws(() => validateVideo(noChapter, { a: "x" }), /missing data-chapter/);
 });
 
-test("highlightCode colors keys, strings, comments, keywords", () => {
-  const html = highlightCode('{"k": "v"} // note\nmessage Foo {}', ["message"]);
-  assert.match(html, /<span class=k>&quot;k&quot;<\/span>:/);
-  assert.match(html, /<span class=s>&quot;v&quot;<\/span>/);
-  assert.match(html, /<span class=c>\/\/ note<\/span>/);
-  assert.match(html, /<span class=k>message<\/span>/);
+test("frameHtml wraps scene body in renderer chrome", () => {
+  const { scenes, styles } = parseScenes(html);
+  const frame = frameHtml(
+    0,
+    scenes[0],
+    2,
+    { brand: { mark: "M", name: "N", suffix: "S" } },
+    "CSS",
+    styles,
+  );
+  assert.match(frame, /<body class=frame>/);
+  assert.match(frame, /01 \/ Intro/);
+  assert.match(frame, /<h1>Hello<\/h1>/);
+  assert.match(frame, /class=progress style='width:50%'/);
+  assert.match(frame, /<style>CSS<\/style>/);
 });
 
-test("hash changes when JSON content changes", () => {
-  const a = { slug: "x", scenes: [scene({ type: "title" })] };
-  const b = structuredClone(a);
-  b.scenes[0].headline = "Changed";
-  assert.notEqual(computeHash(a), computeHash(b));
+test("hash changes with scenes, narration, or theme", () => {
+  const base = { scenesHtml: html, narration: { hook: "a" }, themeCss: "css" };
+  assert.notEqual(computeHash(base), computeHash({ ...base, scenesHtml: `${html} ` }));
+  assert.notEqual(computeHash(base), computeHash({ ...base, narration: { hook: "b" } }));
+  assert.notEqual(computeHash(base), computeHash({ ...base, themeCss: "css2" }));
 });

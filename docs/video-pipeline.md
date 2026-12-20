@@ -1,7 +1,7 @@
 # 文章影片管線（Video Pipeline）
 
-把一篇文章做成 2–4 分鐘的解說影片：講稿 JSON → Gemini TTS 旁白（Orus）+
-Playwright 場景截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回文章。
+把一篇文章做成 2–4 分鐘的解說影片：HTML 場景 + Gemini TTS 旁白（Orus）→
+Playwright 截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回文章。
 影片只渲染一次，網站 build 只嵌入 URL，不重渲染。
 
 > print PR #22（`video` frontmatter + 播放器）已 merge 並同步到本 repo
@@ -10,7 +10,8 @@ Playwright 場景截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回�
 
 ## 新增一支影片
 
-1. 寫講稿：`video-scripts/zh-tw/<slug>.json`（格式見下；可參考 `grpc.json`）。
+1. 建資料夾 `video-scripts/zh-tw/<slug>/`，裡面兩個檔案（格式見下；
+   可參考 `grpc/`）：`scenes.html` + `narration.json`。
 2. 到 GitHub Actions 手動執行 **Render Video** workflow，輸入 `slug`。
 3. workflow 渲染並上傳 MP4 / poster JPG / WebVTT 到 R2，run summary 會給
    URL 與 frontmatter 片段：
@@ -25,88 +26,110 @@ Playwright 場景截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回�
 4. 把片段貼進 `src/content/post/zh-tw/<slug>/index.mdx`
    的 frontmatter。
 
-## 講稿格式
+## 講稿格式：HTML 場景資料夾
 
-原則：**JSON 純內容、渲染器純通用**。`scripts/render-videos.mjs` 只認識
-scene 類型，不認識任何文章；旁白、標題、圖表、程式碼、表格全部寫在
-`video-scripts/<lang>/<slug>.json`。站台層級設定（品牌字樣、voice、model、
-style、公開 base URL、預設 lang）在 `video-scripts/config.json`。
-新增一支影片 = 新增一個 JSON，不改渲染器。
+原則：**講稿想畫什麼就畫什麼，渲染器純通用**。沒有 scene 類型、沒有
+自訂 JSON schema——一支影片就是一個資料夾：
+
+```text
+video-scripts/
+  config.json            站台設定（品牌字樣、voice、model、style、base URL）
+  theme.css              共用主題與 helper classes（選用，非強制）
+  zh-tw/<slug>/
+    scenes.html          每個 scene 一個 <section>，自由 HTML/CSS/SVG
+    narration.json       { "<scene id>": "旁白全文" }
+```
+
+`scenes.html` 是完整 HTML 文件，直接用瀏覽器打開就能預覽全部場景
+（上下堆疊的 1920×1080 frame；渲染器加的 chrome 不會出現在預覽裡，
+位置是近似值，渲染結果為準）：
+
+```html
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>my-post — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>大標題<br>可換行</h1>
+    <p class="sub">副標</p>
+  </section>
+
+  <section data-scene="detail" data-chapter="細節">
+    <h2>想畫什麼都可以</h2>
+    <style>.mine { display: grid; grid-template-columns: 1fr 2fr; }</style>
+    <div class="mine">…任意 HTML / SVG / inline style…</div>
+  </section>
+</body>
+</html>
+```
 
 ```json
 {
-  "slug": "my-post",
-  "lang": "zh-tw",
-  "format": "explainer",
-  "targetMinutes": [2, 4],
-  "scenes": [
-    {
-      "id": "hook",
-      "chapter": "前言",
-      "headline": "大標題\n可換行",
-      "visual": { "type": "title", "sub": "副標（選填）" },
-      "narration": "旁白全文，逐字唸出。字幕依。！？切句。"
-    }
-  ]
+  "hook": "旁白全文，逐字唸出。字幕依。！？切句。",
+  "detail": "第二幕旁白。"
 }
 ```
 
-每個 scene：`id`（唯一）、`chapter`（右上角章節）、`headline`、
-`visual`（物件，見下）、`narration`。驗證失敗會指出 scene id 與缺的欄位；
-未知 `type` 會列出支援清單。
+規則只有三條，驗證失敗會指出 scene id：
 
-### visual 類型
+- 每個 `<section data-scene="id" data-chapter="章節">` 是一個 scene，
+  id 唯一；`data-chapter` 顯示在右上角。
+- `narration.json` 每個 scene id 都要有旁白，不能多出對不到的 key。
+- scene 內容不能超出 1920×1080 frame——渲染時會檢查每個元素的
+  bounding box，超出直接失敗並指出元素，不會默默裁掉。
 
-| type      | 內容欄位                                                                                 |
-| --------- | ---------------------------------------------------------------------------------------- |
-| `title`   | `sub?`                                                                                   |
-| `compare` | `rows: [{left, right, note?, bad?}]` 左右 chip 對照，預設右邊標紅，`bad:"left"` 改標左邊 |
-| `buttons` | `label`, `items: [{name, label?, color?}]` 一排按鈕（同元件跨平台）                      |
-| `cards`   | `items: [{num?, title, text}]`                                                           |
-| `diagram` | `boxes: [{label?, title, text, dark?}]`, `ends?: [string]` 箱子→箱子→右欄，箭頭自動      |
-| `code`    | `code`, `keywords?: [string]`, `highlight?: string`（code 內要反白的原文片段）           |
-| `table`   | `headers`, `rows`, `headlineSuffix?`, `sub?`（第一欄一般字體，其餘 mono）                |
-| `flow`    | `steps: [{num?, title, text}]`                                                           |
-| `outputs` | `items: [{name, code}]` 命名輸出面板格                                                   |
-| `list`    | `items: [string]`, `sub?` 自動編號清單（總結用）                                         |
+### Chrome 契約
 
-`code` 的上色是通用規則：`//` 註解、字串（後接 `:` 的視為 key）、
-以及 `keywords` 列出的字。文字欄位中的 `\n` 會換行（headline、diagram
-的 `text`、cards 的 `title`）。
+渲染器擁有 frame 的固定部分，作者只寫 scene body：
 
-範例（各類型一個 scene 片段）：
+| 部分                     | 誰負責                                   |
+| ------------------------ | ---------------------------------------- |
+| 上方品牌列 + 章節        | 渲染器（品牌在 `config.json`）           |
+| 下方進度條               | 渲染器                                   |
+| 燒入字幕                 | 渲染器（依 `narration.json` 切句計時）   |
+| scene 內容（`<section>` 內） | 作者，任意 HTML/CSS/SVG              |
 
-```json
-{ "type": "compare", "rows": [{ "left": "oldName", "right": "new_name", "note": "同一欄位" }] }
-{ "type": "buttons", "label": "送出", "items": [{ "name": "WEB" }, { "name": "APP", "color": "#7c3aed" }] }
-{ "type": "cards", "items": [{ "title": "痛點一", "text": "說明" }] }
-{ "type": "diagram", "boxes": [{ "label": "輸入", "title": "來源", "text": "一份定義" }, { "label": "輸出", "title": "產生器", "text": "自動產生", "dark": true }], "ends": ["Web", "iOS"] }
-{ "type": "code", "keywords": ["message"], "code": "message Foo {\n  string id = 1;\n}", "highlight": "  string id = 1;" }
-{ "type": "table", "headers": ["項目", "Web"], "rows": [["名稱", "--x"]], "sub": "備註" }
-{ "type": "flow", "steps": [{ "title": "改定義", "text": "先行" }, { "title": "CI 檢查", "text": "" }] }
-{ "type": "outputs", "items": [{ "name": "out.css", "code": "--x: 1;" }] }
-{ "type": "list", "items": ["重點一", "重點二"], "sub": "原文連結提示" }
-```
+`<section>` 內的 `<style>` 只影響該 scene；放在所有 `<section>` 之外的
+頂層 `<style>` 套用到全部 scene。巢狀 `<section>` 算 scene body 的一部分。
 
-完整實例見 `video-scripts/zh-tw/` 下既有講稿。
+### theme.css helper classes
 
-### 新增 visual 類型
+`video-scripts/theme.css` 提供共用外觀，**選用、非強制**——不用也行，
+用 inline style 或自己的 `<style>` 覆寫也行：
 
-只有出現現有類型表達不了的畫面時才需要：在 `scripts/render-videos.mjs`
-的 `VISUAL_RENDERERS` 加一個 `(scene, visual) => html` 函式、在
-`REQUIRED_FIELDS` 登記必填欄位、補上表與範例、bump `TEMPLATE_VERSION`。
-既有講稿不受影響。
+| class | 用途 |
+| ----- | ---- |
+| `h1` / `h2` / `.sub` | 大標題 / 場景標題 / 副標 |
+| `.cards` > `.card`（`.num`、`h3`、`p`） | 並排卡片 |
+| `.diagram` > `.box`（`.dark`）+ `.arrow` + `.ends` > `.end` | 箱子→箱子→右欄流程圖 |
+| `.flow` > `.step` + `.arrow` | 步驟列 |
+| `.chips` > `.chiprow` > `.chip`（`.bad`）+ `.vs` | 左右對照 chip |
+| `.btnrow` > `.device` > `.btn`（`.wrong`） | 跨平台按鈕列 |
+| `pre`（`.k` keyword/key、`.s` string、`.c` comment、`.hl` 反白行） | 程式碼面板，上色自己標 `<span>` |
+| `table`（`td.mono`） | 表格 |
+| `.outs` > `.out`（`.fn` + `pre`） | 命名輸出面板格 |
+| `ul.big` > `li`（`b` 編號） | 編號清單（總結用） |
+
+完整實例見 `video-scripts/zh-tw/grpc/scenes.html` 與
+`design-token-sync-between-ui/scenes.html`。
+
+注意：改 `theme.css` 會改變**全部**影片的 hash（見下），等於全部重渲染；
+只想改一支影片的外觀，把樣式寫在該影片的 `scenes.html` 裡。
 
 ## Render-once / hash 語意
 
 - 物件 key：`videos/<slug>/<hash>.{mp4,jpg,vtt}`，
-  `hash = sha256(講稿 JSON + config.json + TEMPLATE_VERSION)` 前 16 碼。
-  改任何畫面內容都在講稿 JSON 裡，所以 hash 一定跟著變，不會漏。
+  `hash = sha256(scenes.html + narration.json + config.json + theme.css
+  + TEMPLATE_VERSION)` 前 16 碼。改任何畫面或旁白，hash 一定跟著變。
 - 渲染前先 `HEAD <VIDEO_PUBLIC_BASE_URL>/videos/<slug>/<hash>.mp4`：
   存在就跳過渲染與上傳（workflow 直接結束並在 summary 給片段）。
 - 改講稿 → hash 變 → 新物件、重新渲染；舊物件留在 R2 不刪（可手動清）。
-- 改視覺模板要讓全部影片重渲染：bump `scripts/render-videos.mjs` 的
-  `TEMPLATE_VERSION`。
+- 改渲染器本身的 chrome/組裝方式要讓全部影片重渲染：bump
+  `scripts/render-videos.mjs` 的 `TEMPLATE_VERSION`。
 - 強制重渲染同一份講稿：本機加 `--force`，或先刪 R2 上該物件再跑 workflow。
 
 ## 必要的 secrets / variables
@@ -144,6 +167,9 @@ pnpm exec playwright install chromium
 GEMINI_API_KEY=... node scripts/render-videos.mjs grpc            # 輸出 dist-video/
 GEMINI_API_KEY=... node scripts/render-videos.mjs grpc --force    # 已存在也重渲染
 node scripts/render-videos.mjs grpc --out-dir /tmp/out            # 自訂輸出目錄
+
+# 渲染器單元測試（解析/驗證/hash/chrome）
+node --test scripts/render-videos.test.mjs
 ```
 
 產物：`dist-video/<hash>.mp4`、`<hash>.jpg`（第一幕 poster）、`<hash>.vtt`
@@ -159,14 +185,14 @@ Muse GitHub App 目前沒有 workflows 權限，推不上這個檔案；授權�
 name: Render Video
 
 # Manual only: renders one article explainer video from
-# video-scripts/zh-tw/<slug>.json and uploads it to R2. Render-once — if the
+# video-scripts/zh-tw/<slug>/ and uploads it to R2. Render-once — if the
 # content-hashed MP4 already exists at VIDEO_PUBLIC_BASE_URL, the renderer
 # skips and nothing is uploaded. See docs/video-pipeline.md.
 on:
   workflow_dispatch:
     inputs:
       slug:
-        description: "Post slug (video-scripts/zh-tw/<slug>.json)"
+        description: "Post slug (video-scripts/zh-tw/<slug>/)"
         required: true
         type: string
 

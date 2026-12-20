@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>grpc — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>同一個客戶<br>兩個服務講法不同</h1>
+    <div class="chips">
+      <div class="chiprow">
+        <div class="chip">userId</div>
+        <div class="vs">vs</div>
+        <div class="chip bad">customer_id</div>
+        <div class="vs">訂單服務 / 客戶服務</div>
+      </div>
+      <div class="chiprow">
+        <div class="chip">contactEmail</div>
+        <div class="vs">vs</div>
+        <div class="chip bad">email</div>
+        <div class="vs">同一個客戶，兩種講法</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="problem" data-chapter="兩個痛點">
+    <h2>命名不同，欄位還會不見</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>同一份資料
+多種命名</h3>
+        <p>userId 對 customer_id，靠人工對照表。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>欄位缺漏
+上線才發現</h3>
+        <p>phone_number 沒定義就被丟棄，簡訊發不出去。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>AI 也猜不到</h3>
+        <p>介面散在各 repo，給再多程式碼都是猜。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="solution" data-chapter="gRPC 解方">
+    <h2>一份合約，產生所有程式碼</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">合約</div>
+        <h3>customer.proto</h3>
+        <p>與語言無關的介面定義<br>只有一份</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">產生</div>
+        <h3>Codegen</h3>
+        <p>型別 + 客戶端<br>自動產生，不手寫</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">Go · 型別 + Client</div>
+        <div class="end">TypeScript · 型別 + Client</div>
+        <div class="end">Java · 型別 + Client</div>
+        <div class="end">Python · 型別 + Client</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="contract" data-chapter="定義合約">
+    <h2>customer.proto 是唯一真實來源</h2>
+    <pre><span class="k">message</span> Customer {
+  <span class="k">string</span> id = 1;
+  <span class="k">string</span> name = 2;
+  <span class="k">string</span> email = 3;
+<span class="hl">  <span class="k">string</span> phone_number = 4;  <span class="c">// 編號上線後不要改</span>
+</span>}
+
+<span class="k">service</span> CustomerService {
+  <span class="k">rpc</span> GetCustomer(GetCustomerRequest)
+      <span class="k">returns</span> (Customer);
+}</pre>
+  </section>
+
+  <section data-scene="codegen" data-chapter="產生程式碼">
+    <h2>buf 產生，CI 擋破壞性變更</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>改 .proto</h3>
+        <p>合約先行</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>buf generate</h3>
+        <p>產生各語言程式碼</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>buf lint</h3>
+        <p>檢查命名風格</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">04</div>
+        <h3>CI：buf breaking</h3>
+        <p>對照主分支</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">05</div>
+        <h3>破壞性變更</h3>
+        <p>CI 直接擋下</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="usage" data-chapter="Client 與 Server">
+    <h2>呼叫像本地函式，邏輯自己寫</h2>
+    <div class="outs">
+      <div class="out">
+        <div class="fn">client.go</div>
+        <pre>customer, err := client.GetCustomer(ctx, req)
+// 像呼叫本地函式</pre></div>
+      <div class="out">
+        <div class="fn">getter</div>
+        <pre>customer.GetPhoneNumber()
+// 安全取值，不怕 nil</pre></div>
+      <div class="out">
+        <div class="fn">server.go</div>
+        <pre>func (s *Server) GetCustomer(...) {
+  // 骨架已產生，邏輯自己填
+}</pre></div>
+      <div class="out">
+        <div class="fn">deadline</div>
+        <pre>ctx deadline 跟著請求傳到下游
+// 不用自己約定 header</pre></div>
+    </div>
+  </section>
+
+  <section data-scene="tradeoffs" data-chapter="四種呼叫模式與取捨">
+    <h2>內部用 gRPC，對外留 OpenAPI</h2>
+    <table>
+      <tr><th>呼叫模式</th><th>方向</th><th>適合場景</th></tr>
+      <tr><td>Unary</td><td class="mono">一問一答</td><td class="mono">一般查詢</td></tr>
+      <tr><td>Server streaming</td><td class="mono">伺服器持續推送</td><td class="mono">通知、即時更新</td></tr>
+      <tr><td>Client streaming</td><td class="mono">客戶端持續上傳</td><td class="mono">大量資料上傳</td></tr>
+      <tr><td>Bidirectional</td><td class="mono">雙向串流</td><td class="mono">即時互動</td></tr>
+    </table>
+    <p class="sub">取捨：瀏覽器要靠代理、除錯不能直接 curl → 內部 gRPC，對外 OpenAPI</p>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>合約一份，人和 AI 共用</h2>
+    <ul class="big"><li><b>01</b>命名與欄位缺漏這類低級錯誤消失</li><li><b>02</b>破壞性變更在 CI 就被擋下，不等上線</li><li><b>03</b>.proto 本身就是人和 AI 共用的介面文件</li></ul>
+    <p class="sub">代價：多一層程式碼生成流程 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>
