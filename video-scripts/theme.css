@@ -101,7 +101,7 @@ h2 {
 pre {
   background: #111;
   color: #e8e6df;
-  font-family: "Noto Sans Mono CJK TC", monospace;
+  font-family: ui-monospace, "Noto Sans Mono", monospace;
   font-size: 35px;
   line-height: 1.62;
   padding: 42px 52px;
@@ -144,7 +144,7 @@ th {
   text-transform: uppercase;
 }
 td.mono {
-  font-family: "Noto Sans Mono CJK TC", monospace;
+  font-family: ui-monospace, "Noto Sans Mono", monospace;
   font-size: 33px;
 }
 .flow {
@@ -254,7 +254,7 @@ td.mono {
   display: flex;
   align-items: center;
   gap: 32px;
-  font-family: "Noto Sans Mono CJK TC", monospace;
+  font-family: ui-monospace, "Noto Sans Mono", monospace;
   font-size: 40px;
 }
 .chip {

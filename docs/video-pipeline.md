@@ -1,7 +1,11 @@
 # 文章影片管線（Video Pipeline）
 
 把一篇文章做成 2–4 分鐘的解說影片：HTML 場景 + Gemini TTS 旁白（Orus）→
-Playwright 截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回文章。
+產生 HyperFrames composition（場景/字幕/音訊 timed clips）→
+HyperFrames 渲染 MP4 → 上傳 R2 → frontmatter 貼回文章。
+HyperFrames 是 heygen-com/hyperframes（Apache-2.0），版本 pin 在
+`package.json` devDependency 與 `scripts/render-videos.mjs` 的
+`HYPERFRAMES_VERSION`（0.10.56），兩處要一起改。
 影片只渲染一次，網站 build 只嵌入 URL，不重渲染。
 
 > print PR #22（`video` frontmatter + 播放器）已 merge 並同步到本 repo
@@ -11,7 +15,7 @@ Playwright 截圖 → ffmpeg 組裝 → 上傳 R2 → frontmatter 貼回文章�
 ## 新增一支影片
 
 1. 建資料夾 `video-scripts/zh-tw/<slug>/`，裡面兩個檔案（格式見下；
-   可參考 `grpc/`）：`scenes.html` + `narration.json`。
+   可參考 `design-token-sync-between-ui/`）：`scenes.html` + `narration.json`。
 2. 到 GitHub Actions 手動執行 **Render Video** workflow，輸入 `slug`。
 3. workflow 渲染並上傳 MP4 / poster JPG / WebVTT 到 R2，run summary 會給
    URL 與 frontmatter 片段：
@@ -79,8 +83,10 @@ video-scripts/
 - 每個 `<section data-scene="id" data-chapter="章節">` 是一個 scene，
   id 唯一；`data-chapter` 顯示在右上角。
 - `narration.json` 每個 scene id 都要有旁白，不能多出對不到的 key。
-- scene 內容不能超出 1920×1080 frame——渲染時會檢查每個元素的
-  bounding box，超出直接失敗並指出元素，不會默默裁掉。
+- scene 內容不能超出 1920×1080 frame——渲染前跑 `hyperframes inspect`
+  做 layout 檢查，有溢出直接失敗，不會默默裁掉。
+- scene 內可以放 seekable 動畫（CSS animation / WAAPI / GSAP paused
+  timeline）；靜態場景不需要，composition 預設 `data-no-timeline`。
 
 ### Chrome 契約
 
@@ -114,8 +120,7 @@ video-scripts/
 | `.outs` > `.out`（`.fn` + `pre`） | 命名輸出面板格 |
 | `ul.big` > `li`（`b` 編號） | 編號清單（總結用） |
 
-完整實例見 `video-scripts/zh-tw/grpc/scenes.html` 與
-`design-token-sync-between-ui/scenes.html`。
+完整實例見 `video-scripts/zh-tw/design-token-sync-between-ui/scenes.html`。
 
 注意：改 `theme.css` 會改變**全部**影片的 hash（見下），等於全部重渲染；
 只想改一支影片的外觀，把樣式寫在該影片的 `scenes.html` 裡。
@@ -160,20 +165,22 @@ Gemini TTS 免費層：**3 requests/分鐘、10 requests/天/model**。
 
 ```sh
 # 只看 hash / key / URL / 是否跳過，不呼叫 TTS、不需要 GEMINI_API_KEY
-node scripts/render-videos.mjs grpc --dry-run
+node scripts/render-videos.mjs design-token-sync-between-ui --dry-run
 
-# 真渲染（需 ffmpeg、Noto Sans CJK TC 字型、Playwright Chromium）
-pnpm exec playwright install chromium
-GEMINI_API_KEY=... node scripts/render-videos.mjs grpc            # 輸出 dist-video/
-GEMINI_API_KEY=... node scripts/render-videos.mjs grpc --force    # 已存在也重渲染
-node scripts/render-videos.mjs grpc --out-dir /tmp/out            # 自訂輸出目錄
+# 真渲染（需 ffmpeg/ffprobe、Noto Sans CJK TC 字型；HyperFrames 會自己
+# 下載 chrome-headless-shell 到 ~/.cache/hyperframes，首次約 286MB）
+pnpm exec hyperframes browser ensure
+GEMINI_API_KEY=... node scripts/render-videos.mjs design-token-sync-between-ui            # 輸出 dist-video/
+GEMINI_API_KEY=... node scripts/render-videos.mjs design-token-sync-between-ui --force    # 已存在也重渲染
+node scripts/render-videos.mjs design-token-sync-between-ui --out-dir /tmp/out            # 自訂輸出目錄
 
 # 渲染器單元測試（解析/驗證/hash/chrome）
 node --test scripts/render-videos.test.mjs
 ```
 
-產物：`dist-video/<hash>.mp4`、`<hash>.jpg`（第一幕 poster）、`<hash>.vtt`
-（字幕，另有燒入 MP4 的 ASS 字幕），以及 `dist-video/render-result.json`
+產物：`dist-video/<hash>.mp4`（12fps、CRF 23；字幕是 composition 裡的
+timed clips 直接燒入）、`<hash>.jpg`（poster，取 MP4 第 1 秒）、
+`<hash>.vtt`，以及 `dist-video/render-result.json`
 manifest（keys / URLs / duration / skipped / frontmatter 片段），workflow 靠它
 決定上傳與 summary 內容。
 
@@ -234,11 +241,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      # ffmpeg assembles the video and burns captions; fonts-noto-cjk
-      # provides Noto Sans CJK TC for scene screenshots and burned captions.
+      # HyperFrames captures frames in its own chrome-headless-shell
+      # (downloaded to ~/.cache/hyperframes) and encodes with ffmpeg;
+      # fonts-noto-cjk provides Noto Sans CJK TC for scenes and captions.
+      - name: Install HyperFrames browser
+        run: pnpm exec hyperframes browser ensure
       - name: Install ffmpeg and CJK fonts
         run: |
           sudo apt-get update

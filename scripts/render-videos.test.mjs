@@ -1,7 +1,13 @@
 // Run with: node --test scripts/render-videos.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeHash, frameHtml, parseScenes, validateVideo } from "./render-videos.mjs";
+import {
+  captionCues,
+  compositionHtml,
+  computeHash,
+  parseScenes,
+  validateVideo,
+} from "./render-videos.mjs";
 
 const html = `<!doctype html><html><head><style>.x{color:red}</style></head><body>
 <section data-scene="hook" data-chapter="Intro"><h1>Hello</h1><style>.y{}</style></section>
@@ -46,21 +52,48 @@ test("validateVideo requires narration per scene, unique ids, no orphans", () =>
   assert.throws(() => validateVideo(noChapter, { a: "x" }), /missing data-chapter/);
 });
 
-test("frameHtml wraps scene body in renderer chrome", () => {
+test("compositionHtml emits timed scene, caption, and audio clips", () => {
   const { scenes, styles } = parseScenes(html);
-  const frame = frameHtml(
-    0,
-    scenes[0],
-    2,
-    { brand: { mark: "M", name: "N", suffix: "S" } },
-    "CSS",
+  validateVideo(scenes, { hook: "Hi there. More.", deep: "Deep." });
+  const timed = scenes.map((scene, i) => ({
+    ...scene,
+    duration: 10 + i * 5,
+    audioDuration: 9.55 + i * 5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const composition = compositionHtml(
+    timed,
+    { lang: "zh-tw", brand: { mark: "M", name: "N", suffix: "S" } },
+    "/* <style> in a comment */ .x{}",
     styles,
   );
-  assert.match(frame, /<body class=frame>/);
-  assert.match(frame, /01 \/ Intro/);
-  assert.match(frame, /<h1>Hello<\/h1>/);
-  assert.match(frame, /class=progress style='width:50%'/);
-  assert.match(frame, /<style>CSS<\/style>/);
+  assert.match(composition, /data-composition-id="main"/);
+  assert.match(composition, /data-duration="25\.000"/);
+  assert.match(composition, /data-no-timeline/);
+  assert.match(
+    composition,
+    /id="scene-hook" class="clip frame" data-start="0\.000" data-duration="10\.000"/,
+  );
+  assert.match(
+    composition,
+    /id="scene-deep" class="clip frame" data-start="10\.000" data-duration="15\.000"/,
+  );
+  assert.match(composition, /id="audio-hook"[^>]*src="assets\/hook\.wav"/);
+  assert.match(composition, /01 \/ Intro/);
+  assert.match(composition, /class="clip caption"/);
+  assert.doesNotMatch(composition, /<style> in a comment/);
+});
+
+test("captionCues times sentences proportionally within scenes", () => {
+  const cues = captionCues([
+    { id: "a", narration: "1234。56。", duration: 9 },
+    { id: "b", narration: "x。", duration: 3 },
+  ]);
+  assert.equal(cues.length, 3);
+  assert.equal(cues[0].start, 0);
+  assert.ok(Math.abs(cues[1].start - 9 * (5 / 8)) < 1e-9);
+  assert.equal(cues[2].start, 9);
+  assert.equal(cues[2].end, 12);
 });
 
 test("hash changes with scenes, narration, or theme", () => {

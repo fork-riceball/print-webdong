@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * Render an explainer video from an HTML scene folder. Purely generic:
- * this file knows how to screenshot <section> scenes, synthesize narration,
- * and assemble video — never articles, never visual types. A video is
+ * this file synthesizes narration, generates a HyperFrames composition
+ * (timed scene clips + caption clips + audio clips) from the scenes, and
+ * lets HyperFrames (heygen-com/hyperframes) capture/encode the MP4 —
+ * never articles, never visual types. A video is
  * `video-scripts/<lang>/<slug>/` containing:
  *
  *   scenes.html     one <section data-scene="id" data-chapter="..."> per
@@ -15,8 +17,9 @@
  * base URL) in `video-scripts/config.json`. Adding a video = adding one
  * folder. See docs/video-pipeline.md.
  *
- * Chrome contract: the renderer owns the top bar (brand + chapter), the
- * bottom progress bar, and burned captions (from narration.json). Authors
+ * Chrome contract: the generated composition owns the top bar (brand +
+ * chapter), the bottom progress bar, and burned captions (timed clips
+ * from narration.json). Authors
  * write only the scene body inside each <section>; a per-scene <style>
  * inside the section, or a top-level <style> in scenes.html applying to
  * every scene, is passed through.
@@ -35,6 +38,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -48,8 +52,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Bump to re-render every video (changes the content hash / object keys).
-// v3: HTML scene folders replace the JSON scene schema.
-export const TEMPLATE_VERSION = "3";
+// v4: HyperFrames composition replaces Playwright screenshots + ffmpeg assembly.
+export const TEMPLATE_VERSION = "4";
+
+// Pinned HyperFrames CLI (also a devDependency; keep both in sync).
+export const HYPERFRAMES_VERSION = "0.10.56";
 
 // Neutral defaults; video-scripts/config.json overrides per site.
 export const DEFAULT_CONFIG = {
@@ -129,14 +136,6 @@ export function vttTimestamp(seconds) {
   const ms = totalMs % 1000;
   const pad = (value, width) => String(value).padStart(width, "0");
   return `${pad(hours, 2)}:${pad(minutes, 2)}:${pad(secs, 2)}.${pad(ms, 3)}`;
-}
-
-/** ASS timestamp: H:MM:SS.cc */
-function assTimestamp(seconds) {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  return `${hours}:${String(minutes).padStart(2, "0")}:${secs.toFixed(2).padStart(5, "0")}`;
 }
 
 export function escapeHtml(value) {
@@ -277,27 +276,90 @@ export function loadVideo(root, lang, slug) {
 }
 
 /**
- * Full HTML document for one scene frame (1920x1080): renderer chrome
- * (top bar + progress) around the authored scene body.
+ * Caption cues for the whole video: narration split into sentences,
+ * timed proportionally to sentence length within each scene (Gemini TTS
+ * returns no word boundaries, so this is an estimate — same as before).
+ * scenes: [{narration, duration}] where duration includes the tail pad.
+ * Returns [{start, end, text, sceneId}].
  */
-export function frameHtml(
-  index,
-  scene,
-  sceneCount,
-  config = DEFAULT_CONFIG,
-  themeCss = "",
-  styles = "",
-) {
-  const pct = Math.trunc(((index + 1) / sceneCount) * 100);
-  const brand = config.brand
-    ? `<span><b>${esc(config.brand.mark ?? "")}</b> ${esc(config.brand.name ?? "")}` +
-      `${config.brand.suffix ? ` · ${esc(config.brand.suffix)}` : ""}</span>`
-    : "<span></span>";
-  const top =
-    `<div class=top>${brand}` + `<span>${pad2(index + 1)} / ${esc(scene.chapter)}</span></div>`;
+export function captionCues(scenes) {
+  const cues = [];
+  let cursor = 0;
+  for (const scene of scenes) {
+    const sentences = splitSentences(scene.narration);
+    const totalChars = sentences.reduce((sum, x) => sum + [...x].length, 0);
+    let acc = cursor;
+    for (const sentence of sentences) {
+      const duration = (scene.duration * [...sentence].length) / totalChars;
+      cues.push({ start: acc, end: acc + duration, text: sentence, sceneId: scene.id });
+      acc += duration;
+    }
+    cursor += scene.duration;
+  }
+  return cues;
+}
+
+/**
+ * Generate the HyperFrames composition (index.html) for a video.
+ * scenes: [{id, chapter, html, narration, duration, audioDuration, audioSrc}]
+ * where duration = audioDuration + tail pad, audioSrc is the asset path
+ * inside the composition project. Scene clips, caption clips, and audio
+ * clips are timed from the narration durations; HyperFrames captures and
+ * encodes. Static scenes need no GSAP timeline (data-no-timeline), but
+ * authors may add seekable CSS/WAAPI animation inside a scene.
+ */
+export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", styles = "") {
+  const total = scenes.reduce((sum, scene) => sum + scene.duration, 0);
+  const cues = captionCues(scenes);
+  const clips = [];
+  let cursor = 0;
+  scenes.forEach((scene, index) => {
+    const pct = Math.trunc(((index + 1) / scenes.length) * 100);
+    const brand = config.brand
+      ? `<span><b>${esc(config.brand.mark ?? "")}</b> ${esc(config.brand.name ?? "")}` +
+        `${config.brand.suffix ? ` \u00b7 ${esc(config.brand.suffix)}` : ""}</span>`
+      : "<span></span>";
+    const top =
+      `<div class=top>${brand}` + `<span>${pad2(index + 1)} / ${esc(scene.chapter)}</span></div>`;
+    clips.push(
+      `<div id="scene-${esc(scene.id)}" class="clip frame" data-start="${cursor.toFixed(3)}" ` +
+        `data-duration="${scene.duration.toFixed(3)}" data-track-index="0">` +
+        `${top}${scene.html}<div class=progress style="width:${pct}%"></div></div>`,
+    );
+    clips.push(
+      `<audio id="audio-${esc(scene.id)}" class="clip" data-start="${cursor.toFixed(3)}" ` +
+        `data-duration="${scene.audioDuration.toFixed(3)}" data-track-index="2" ` +
+        `src="${esc(scene.audioSrc)}"></audio>`,
+    );
+    cursor += scene.duration;
+  });
+  cues.forEach((cue, index) => {
+    clips.push(
+      `<div id="cap-${index}" class="clip caption" data-start="${cue.start.toFixed(3)}" ` +
+        `data-duration="${(cue.end - cue.start).toFixed(3)}" data-track-index="1">` +
+        `<span>${esc(cue.text)}</span></div>`,
+    );
+  });
+  // Strip CSS comments: theme.css prose mentions "<style>", which
+  // HyperFrames' lint parser mistakes for an unbalanced style tag.
+  const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, "");
   return (
-    `<!doctype html><html><head><meta charset=utf-8><style>${themeCss}</style>${styles}</head>` +
-    `<body class=frame>${top}${scene.html}<div class=progress style='width:${pct}%'></div></body></html>`
+    `<!doctype html><html lang="${esc(config.lang ?? "zh-tw")}"><head><meta charset=utf-8>` +
+    `<meta name="viewport" content="width=1920, height=1080"><style>${css}` +
+    `html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#f7f6f2}` +
+    `#root{position:relative;width:1920px;height:1080px}` +
+    `.frame{position:absolute;inset:0;width:1920px;height:1080px;background:#f7f6f2;` +
+    `color:#0b0b0b;font-family:"Noto Sans CJK TC",sans-serif;overflow:hidden;padding:72px 96px}` +
+    `.frame::before{content:"";position:absolute;inset:28px;` +
+    `border:1px solid rgba(11,11,11,.14);pointer-events:none}` +
+    `.caption{position:absolute;left:0;right:0;bottom:48px;text-align:center;z-index:5;` +
+    `font-family:"Noto Sans CJK TC",sans-serif;font-size:40px;line-height:1.35}` +
+    `.caption span{display:inline-block;max-width:1728px;background:rgba(0,0,0,.78);` +
+    `color:#fff;padding:4px 16px}` +
+    `</style>${styles}</head><body>` +
+    `<div id="root" data-composition-id="main" data-start="0" ` +
+    `data-duration="${total.toFixed(3)}" data-width="1920" data-height="1080" ` +
+    `data-fps="12" data-no-timeline>${clips.join("\n")}</div></body></html>`
   );
 }
 
@@ -502,51 +564,6 @@ async function synthesizeScenes(scenes, slug, apiKey, config) {
   return wavs;
 }
 
-async function screenshotScenes(scenes, workDir, config, themeCss, styles) {
-  // @playwright/test re-exports the Playwright browser launchers.
-  const { chromium } = await import("@playwright/test");
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage({
-      viewport: { width: 1920, height: 1080 },
-      deviceScaleFactor: 1,
-    });
-    const frames = [];
-    for (const [index, scene] of scenes.entries()) {
-      await page.setContent(frameHtml(index, scene, scenes.length, config, themeCss, styles), {
-        waitUntil: "load",
-      });
-      // No schema means no fit guarantee: fail loudly on frame overflow
-      // instead of silently cropping the scene in the video.
-      const overflow = await page.evaluate(() => {
-        const bad = [];
-        for (const el of document.body.querySelectorAll("*")) {
-          if (el.classList.contains("progress")) continue;
-          const rect = el.getBoundingClientRect();
-          if (rect.bottom > 1081 || rect.right > 1921 || rect.top < -1 || rect.left < -1) {
-            bad.push(
-              `${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(" ").join(".")}` : ""}` +
-                ` (${Math.round(rect.left)},${Math.round(rect.top)})-(${Math.round(rect.right)},${Math.round(rect.bottom)})`,
-            );
-          }
-        }
-        return bad.slice(0, 5);
-      });
-      if (overflow.length) {
-        throw new Error(
-          `scene "${scene.id}" overflows the 1920x1080 frame: ${overflow.join("; ")}`,
-        );
-      }
-      const frame = path.join(workDir, `${index}.png`);
-      await page.screenshot({ path: frame });
-      frames.push(frame);
-    }
-    return frames;
-  } finally {
-    await browser.close();
-  }
-}
-
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
@@ -689,88 +706,40 @@ async function main() {
 
   const workDir = mkdtempSync(path.join(os.tmpdir(), `video-${slug}-`));
   try {
-    const frames = await screenshotScenes(
-      script.scenes,
-      workDir,
-      config,
-      script.themeCss,
-      script.styles,
-    );
-    console.log(`frames: ${frames.length} screenshots (1920x1080)`);
-
     const wavs = await synthesizeScenes(script.scenes, slug, apiKey, config);
     console.log("tts done");
 
-    const segments = [];
-    const captions = [];
-    let cursor = 0;
-    for (const [index, scene] of script.scenes.entries()) {
-      const duration = probeDuration(wavs[index]) + 0.45;
-      const segment = path.join(workDir, `seg${index}.mp4`);
-      segments.push(segment);
-      run("ffmpeg", [
-        "-y",
-        "-v",
-        "error",
-        "-loop",
-        "1",
-        "-framerate",
-        "12",
-        "-i",
-        frames[index],
-        "-i",
-        wavs[index],
-        "-vf",
-        `format=yuv420p,fade=t=in:st=0:d=0.25,fade=t=out:st=${(duration - 0.25).toFixed(2)}:d=0.25`,
-        "-af",
-        "apad",
-        "-t",
-        duration.toFixed(2),
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-tune",
-        "stillimage",
-        "-crf",
-        "23",
-        "-r",
-        "12",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "96k",
-        segment,
-      ]);
-      const sentences = splitSentences(scene.narration);
-      const totalChars = sentences.reduce((sum, s) => sum + [...s].length, 0);
-      let acc = cursor;
-      for (const sentence of sentences) {
-        const sentenceDuration = (duration * [...sentence].length) / totalChars;
-        captions.push({ start: acc, end: acc + sentenceDuration, text: sentence });
-        acc += sentenceDuration;
-      }
-      cursor += duration;
-      console.log(`${index} ${scene.id} ${duration.toFixed(1)}s`);
-    }
-
-    const concatList = path.join(workDir, "concat.txt");
-    writeFileSync(concatList, segments.map((segment) => `file '${segment}'\n`).join(""));
-
-    const ass =
-      "[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n" +
-      "[V4+ Styles]\n" +
-      "Format: Name, Fontname, Fontsize, PrimaryColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginV\n" +
-      "Style: Cap,Noto Sans CJK TC,46,&H00FFFFFF,&HAA000000,0,3,6,0,2,56\n\n" +
-      "[Events]\nFormat: Layer, Start, End, Style, Text\n" +
-      captions
-        .map(
-          (caption) =>
-            `Dialogue: 0,${assTimestamp(caption.start)},${assTimestamp(caption.end)},Cap,` +
-            `${caption.text.replaceAll(/[\r\n]+/g, " ")}\n`,
-        )
-        .join("");
-    writeFileSync(path.join(workDir, "caps.ass"), ass);
+    // HyperFrames project: generated composition + narration assets.
+    // Scene duration = audio + 0.45s tail pad (same pacing as before).
+    const projectDir = path.join(workDir, "composition");
+    const assetsDir = path.join(projectDir, "assets");
+    mkdirSync(assetsDir, { recursive: true });
+    const scenes = script.scenes.map((scene, index) => {
+      const audioDuration = probeDuration(wavs[index]);
+      const audioSrc = `assets/${scene.id}.wav`;
+      copyFileSync(wavs[index], path.join(projectDir, audioSrc));
+      console.log(`${index} ${scene.id} ${(audioDuration + 0.45).toFixed(1)}s`);
+      return { ...scene, audioDuration, duration: audioDuration + 0.45, audioSrc };
+    });
+    writeFileSync(
+      path.join(projectDir, "index.html"),
+      compositionHtml(scenes, config, script.themeCss, script.styles),
+    );
+    writeFileSync(
+      path.join(projectDir, "hyperframes.json"),
+      JSON.stringify(
+        {
+          paths: {
+            blocks: "compositions",
+            components: "compositions/components",
+            assets: "assets",
+          },
+          media: { autoProxy: true },
+        },
+        null,
+        2,
+      ),
+    );
 
     mkdirSync(outDir, { recursive: true });
     const files = {
@@ -779,42 +748,52 @@ async function main() {
       vtt: path.join(outDir, `${hash}.vtt`),
     };
 
-    // cwd=workDir so the ass filter takes a plain filename (no escaping).
-    run(
-      "ffmpeg",
-      [
-        "-y",
-        "-v",
-        "error",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        concatList,
-        "-vf",
-        "ass=caps.ass",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "23",
-        "-c:a",
-        "copy",
-        "-movflags",
-        "+faststart",
-        files.mp4,
-      ],
-      { cwd: workDir },
-    );
+    // Prefer the pinned devDependency; fall back to npx with the same pin.
+    const localCli = path.join(ROOT, "node_modules", ".bin", "hyperframes");
+    const [cli, cliPrefix] = existsSync(localCli)
+      ? [localCli, []]
+      : ["npx", ["--yes", `hyperframes@${HYPERFRAMES_VERSION}`]];
+    const hyperframes = (args) =>
+      run(cli, [...cliPrefix, ...args], { maxBuffer: 64 * 1024 * 1024 });
+    const hyperframesStream = (args) => {
+      const result = spawnSync(cli, [...cliPrefix, ...args], { stdio: "inherit" });
+      if (result.error) throw new Error(`hyperframes failed to start: ${result.error.message}`);
+      if (result.status !== 0) throw new Error(`hyperframes ${args[0]} exited ${result.status}`);
+    };
 
+    // Layout inspect replaces the old screenshot overflow check: fail
+    // loudly if scene content spills out of the 1920x1080 frame.
+    const inspect = hyperframes(["inspect", projectDir]);
+    const layout = /(\d+) layout issues/.exec(inspect);
+    if (!layout || Number(layout[1]) > 0) {
+      throw new Error(`hyperframes inspect reported layout issues:\n${inspect.slice(-2000)}`);
+    }
+    console.log("hyperframes inspect: 0 layout issues");
+
+    console.log(`hyperframes render (v${HYPERFRAMES_VERSION}, 12fps, crf 23)`);
+    hyperframesStream([
+      "render",
+      projectDir,
+      "-o",
+      files.mp4,
+      "--fps",
+      "12",
+      "--crf",
+      "23",
+      "--workers",
+      "4",
+    ]);
+
+    // Poster: first second of the rendered MP4 (ffmpeg still used for
+    // this and ffprobe durations; assembly/captions are HyperFrames').
     run("ffmpeg", [
       "-y",
       "-v",
       "error",
+      "-ss",
+      "1",
       "-i",
-      frames[0],
+      files.mp4,
       "-frames:v",
       "1",
       "-q:v",
@@ -822,6 +801,7 @@ async function main() {
       files.poster,
     ]);
 
+    const captions = captionCues(scenes);
     const vtt =
       "WEBVTT\n\n" +
       captions
