@@ -1,9 +1,20 @@
 {
-  "brand": { "mark": "網頁東東", "name": "WebDong", "suffix": "影片版" },
-  "fallbackModel": "gemini-2.5-flash-preview-tts",
-  "lang": "zh-tw",
+  "brand": {
+    "mark": "網頁東東",
+    "name": "WebDong",
+    "suffix": "影片版"
+  },
+  "defaultLang": "zh-tw",
+  "languages": {
+    "en": {
+      "style": "Speak naturally and conversationally, like explaining to a friend.",
+      "voice": "Orus"
+    },
+    "zh-tw": {
+      "style": "Speak in natural everyday Taiwanese Mandarin with a Taipei accent, conversational and warm, like a Taiwanese engineer explaining to a friend. No mainland accent, no announcer tone.",
+      "voice": "Orus"
+    }
+  },
   "model": "gemini-3.1-flash-tts-preview",
-  "publicBaseUrl": "https://bucket-webdong.webdong.dev",
-  "style": "Speak in natural everyday Taiwanese Mandarin with a Taipei accent, conversational and warm, like a Taiwanese engineer explaining to a friend. No mainland accent, no announcer tone.",
-  "voice": "Orus"
+  "publicBaseUrl": "https://bucket-webdong.webdong.dev"
 }
