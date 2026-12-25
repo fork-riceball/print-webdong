@@ -317,6 +317,17 @@ html[data-theme="dark"] {
     font-size: inherit;
   }
 
+  /*
+   * A table whose cells hold long unbreakable strings (identifiers, paths)
+   * is wider than the column on narrow screens; scroll it inside its own
+   * box, like a code block, instead of pushing the whole page sideways.
+   * At column width and above this renders exactly as a plain table.
+   */
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
+
   .prose img {
     border: 1px solid var(--color-line);
   }

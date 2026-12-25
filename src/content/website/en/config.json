@@ -24,7 +24,15 @@
         "name": "GitHub",
         "url": "https://github.com/riceball-tw/print"
       }
-    ]
+    ],
+    "supportMe": {
+      "links": [
+        {
+          "name": "feel free to give a star on GitHub",
+          "url": "https://github.com/riceball-tw/print"
+        }
+      ]
+    }
   },
   "navigation": [
     {

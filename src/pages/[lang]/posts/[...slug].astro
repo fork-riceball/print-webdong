@@ -1,6 +1,7 @@
 ---
 import CategoryNav from "@/components/CategoryNav.astro";
 import Sidenote from "@/components/Sidenote.astro";
+import SupportMe from "@/components/SupportMe.astro";
 import Mermaid from "@/components/Mermaid.astro";
 import PostHeader from "@/components/PostHeader.astro";
 import PostVideo from "@/components/PostVideo.astro";
@@ -73,6 +74,7 @@ const { brand } = await getSiteConfig(lang);
           {video && <PostVideo video={video} title={headline} lang={lang} />}
           <div class="prose mt-8">
             <Content components={{ Mermaid, Sidenote, Video }} />
+            <SupportMe supportMe={brand.supportMe} brandName={brand.name} lang={lang} />
           </div>
         </article>
       </div>

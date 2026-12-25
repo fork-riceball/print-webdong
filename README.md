@@ -97,6 +97,20 @@ Set the optional `brand.slogan` in `src/content/website/{lang}/config.json` to s
 
 Keep the slogan brief — it has to survive title truncation. `brand.description` may be a full paragraph, so it is used only for the meta description and structured data, never rendered as page copy. Leave the slogan unset and the homepage has no intro line and its title is the brand name alone.
 
+### Support Callout
+
+Set the optional `brand.supportMe` in `src/content/website/{lang}/config.json` to show a support callout after every post — for example, asking readers to star the project behind the site, or linking a sponsor page. Each language's config carries its own link labels, so they localize with the rest of the site config:
+
+```json
+"supportMe": {
+  "links": [
+    { "name": "feel free to give a star on GitHub", "url": "https://github.com/riceball-tw/print" }
+  ]
+}
+```
+
+The message defaults to a translated "{name} is maintained daily with love and is free and open source. If you find the articles helpful, {links}. …" with the brand name and links filled in. Set `message` (plain text, `{name}` and `{links}` are replaced; without `{links}` the links are appended) to say it your own way, and add more entries to `links` for more than one way to support. Leave `supportMe` unset and no callout is shown.
+
 ### Languages
 
 Print ships with English, 简体中文 and 繁體中文, but the language set is yours to change — routing, per-language RSS, hreflang and the sitemap all derive from one list. To add a language (say Japanese):

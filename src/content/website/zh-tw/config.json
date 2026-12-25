@@ -24,7 +24,16 @@
         "name": "GitHub",
         "url": "https://github.com/riceball-tw/print"
       }
-    ]
+    ],
+    "supportMe": {
+      "message": "WebDong 每日用愛經營且免費開源，如果文章對您有幫助，{links}。文章有任何問題都歡迎留言討論。",
+      "links": [
+        {
+          "name": "歡迎於 GitHub 上給顆星",
+          "url": "https://github.com/riceball-tw/print"
+        }
+      ]
+    }
   },
   "navigation": [
     {
