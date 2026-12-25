@@ -1,0 +1,187 @@
+---
+isDraft: false
+subHeadline: Building an Organizational Design Token Project with Style Dictionary and GitLab CI
+headline: 實作 Style Dictionary 設計令牌產製並同步到各 UI 專案
+excerpt: 上一篇談了 DTCG 和 Style Dictionary 的概念，這篇是實作紀錄：把設計令牌從產品的 CSS 抽成獨立專案，處理深色模式與多主題，再用 GitLab CI 自動產生 CSS、讓其他專案安裝與更新，以及目前還沒做好的部分。
+category: UI
+publishDate: 2026-12-25
+---
+
+## 前言
+
+上一篇[用 Style Dictionary 與 DTCG 格式同步多端產品的設計令牌](/zh-tw/posts/design-token-sync-between-ui/)談的是概念，也就是如何只寫一份樣式再由工具轉成各端的格式。後來在真實專案上根據這個概念實際建置了整個流程。
+
+起點是兩個專案：一個是網頁前端，一個是共用元件庫（還有用 [Storybook](https://storybook.js.org/) 記錄元件文件），兩邊都用 [Tailwind CSS](https://tailwindcss.com/) + [Shadcn](https://ui.shadcn.com/)。要產製的設計令牌有深淺兩種模式和六個主題。
+
+所以目標很明確：把色票抽成獨立的令牌專案，兩邊都要同步到最新的設計令牌。
+
+## 整體架構
+
+```mermaid
+flowchart LR
+    subgraph repo["令牌專案"]
+        tokens["tokens/*.json<br/>DTCG 格式"]
+        dist["dist/<br/>產出的 CSS"]
+        tokens -->|Style Dictionary| dist
+    end
+    lib["共用元件庫"]
+    app["產品前端"]
+    dist -->|安裝套件| lib
+    dist -->|安裝套件| app
+    lib -->|複製元件原始碼| app
+```
+
+令牌和元件的同步方式不同。令牌要每個地方都一樣，所以做成套件，使用端只能引用，不該改動；而元件常常要配合產品調整，所以用 [Shadcn Registry](https://ui.shadcn.com/docs/registry) 的方式，直接把原始碼複製進專案。
+
+## 職責分配
+
+抽成獨立專案，除了共用，也是為了把職責分清楚。我們規劃的分工是這樣：
+
+| 專案       | 放什麼                       | 設計         | 前端       |
+| ---------- | ---------------------------- | ------------ | ---------- |
+| 令牌專案   | 各主題深淺模式樣式的數值     | 調整令牌     | 審查程式碼 |
+| 共用元件庫 | 跨產品通用的元件             | 設計通用元件 | 審查程式碼 |
+| 產品前端   | 用令牌和元件組成的頁面與功能 | 設計頁面     | 審查程式碼 |
+
+有趣的是，近一年來 AI 進展飛速，經過討論我們決定實驗讓設計透過 Vibe Coding 的方式直接產製程式碼，而前端則是負責程式碼品質與 AI 上下文管理。
+
+## 第一步：把樣式變數寫成 DTCG
+
+每個主題的深淺模式各一個檔案，主題只寫跟預設（base）不同的部分：
+
+```
+tokens/
+  base/light.json
+  base/dark.json
+  themes/blue/light.json
+  themes/blue/dark.json
+  ...
+```
+
+內容大致是把原本的 CSS 變數一對一改寫成 DTCG 格式：
+
+```json
+{
+  "primary": { "$value": "oklch(0.55 0.2 260)", "$type": "color" },
+  "button": {
+    "background": { "$value": "{primary}", "$type": "color" }
+  }
+}
+```
+
+`{primary}` 是參照：按鈕背景直接沿用主色，主色改了就會跟著變。
+
+顏色這裡直接寫 CSS 字串，不是 DTCG 穩定版的物件寫法，因為目前只輸出到網頁，這樣最簡單。
+
+## 第二步：每個模式各建置一次
+
+上一篇的範例是一組令牌輸出到多個平台，這次剛好相反：平台只有網頁，但同一個令牌在不同主題、深淺模式下有不同的值。
+
+如果把所有檔案一起交給 Style Dictionary，同名的令牌會互相覆蓋。所以我讓**每個模式各跑一次**，一個 DTCG 檔案對應一個 CSS 選擇器：
+
+| 讀取的檔案               | 產出的選擇器                     |
+| ------------------------ | -------------------------------- |
+| `base/light.json`        | `:root`                          |
+| `base/dark.json`         | `.dark`                          |
+| `themes/blue/light.json` | `[data-theme-color="blue"]`      |
+| `themes/blue/dark.json`  | `.dark[data-theme-color="blue"]` |
+
+建置腳本就是把這張表寫成清單，再用迴圈一個一個交給 Style Dictionary：
+
+```js
+const MODES = [
+  { name: "base-light", source: "tokens/base/light.json", selector: ":root" },
+  { name: "base-dark", source: "tokens/base/dark.json", selector: ".dark" },
+  {
+    name: "blue-light",
+    source: "tokens/themes/blue/light.json",
+    selector: '[data-theme-color="blue"]',
+  },
+  // 其他主題 ...
+];
+
+for (const { name, source, selector } of MODES) {
+  const options = { selector, outputReferences: true };
+  const files = [{ destination: `${name}.css`, format: "css/variables", options }];
+  const css = { transforms: ["name/kebab"], buildPath: "dist/css/", files };
+
+  await new StyleDictionary({ source: [source], platforms: { css } }).buildAllPlatforms();
+}
+```
+
+每跑一次會產生一段 CSS，最後依序接成一個檔案。同樣是 `--primary`，在不同模式下就有不同的值：
+
+```css
+/* 來自 base/light.json */
+:root {
+  --primary: oklch(0.55 0.2 260);
+  --button-background: var(--primary);
+}
+
+/* 來自 base/dark.json */
+.dark {
+  --primary: oklch(0.8 0.12 260);
+  --button-background: var(--primary);
+}
+
+/* 來自 themes/blue/light.json，只有跟預設不同的部分 */
+[data-theme-color="blue"] {
+  --primary: oklch(0.5 0.22 250);
+}
+```
+
+注意藍色主題沒有寫按鈕背景。因為參照關係會保留成 `var(--primary)`，主題只要改主色，按鈕背景就會一起變。
+
+## 第三步：讓其他專案安裝
+
+我沒有另外架私有的 npm registry，而是把令牌專案的 git repo 直接當成套件安裝，使用端再引入產出的 CSS（套件名稱為範例）：
+
+```css
+@import "@acme/design-tokens/tokens.css";
+```
+
+要注意的是，lockfile 會鎖定安裝當時的版本，令牌專案更新後，使用端不會自己變。這其實是好事：每次更新都是一個看得到的改動，可以審查，也可以還原。
+
+## 第四步：用 CI 串起來
+
+我用的是 GitLab CI，換成 GitHub Actions 之類的工具，思路也一樣。
+
+### 令牌專案：由 CI 產生 CSS
+
+產品讀的是產出的 CSS，不是 DTCG 檔案，所以令牌改了，CSS 也要跟著重新產生。這一步如果靠人做，遲早會有人忘記，所以交給 CI：
+
+1. 作者改 DTCG 令牌，開 MR
+2. CI 建置，產生新的 CSS
+3. CSS 有變的話，CI 直接 commit 回同一個 MR
+
+這樣作者只要管 DTCG 令牌，審查的人也能在 MR 裡看到最後哪些變數變了。
+
+### 使用端：決定更新要多自動
+
+- **元件庫：部署時自動更新到最新版。** 文件網站是給人看元件目前長什麼樣子的，跟上最新的令牌比較重要
+- **產品：開 MR 更新。** 樣式改動會影響整個產品，要經過測試和人的確認。目前是手動更新套件再開 MR，之後可以改成由 CI 自動開
+
+```mermaid
+flowchart LR
+    edit["改 DTCG 令牌<br/>開 MR"]
+    mr["令牌專案 MR<br/>CI 產生 CSS + 審查"]
+    lib["元件庫<br/>部署時更新"]
+    sync["產品<br/>更新套件、開 MR"]
+    test["產品 CI 測試<br/>審查後合併"]
+
+    edit --> mr
+    mr --> lib
+    mr --> sync --> test
+```
+
+## 還沒做好的部分
+
+- **沒有認真發版**：上一篇說各端用版本號對齊，實際上兩邊都追 `main`，要知道差多少得比對 commit。目前只有兩個使用端，還管得住，再多就該讓使用端指定版本
+- **令牌更新後不會通知使用端**：還是要有人主動更新，或等下次部署
+- **深淺模式要成對寫**：主題的淺色檔改了某個令牌，深色檔也要寫，否則深色模式會吃到淺色的值。問題不大，目前靠人注意
+- **產品裡還有寫死的顏色**：令牌專案只管定義，元件有沒有真的用令牌是另一件事，得一個一個換
+
+## 延伸閱讀
+
+- [用 Style Dictionary 與 DTCG 格式同步多端產品的設計令牌](/zh-tw/posts/design-token-sync-between-ui/)
+- [Style Dictionary 官方文件](https://styledictionary.com/)
