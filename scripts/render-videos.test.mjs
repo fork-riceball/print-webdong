@@ -1,0 +1,104 @@
+// Run with: node --test scripts/render-videos.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  captionCues,
+  compositionHtml,
+  computeHash,
+  parseScenes,
+  validateVideo,
+} from "./render-videos.mjs";
+
+const html = `<!doctype html><html><head><style>.x{color:red}</style></head><body>
+<section data-scene="hook" data-chapter="Intro"><h1>Hello</h1><style>.y{}</style></section>
+<section data-scene="deep" data-chapter="Deep"><section><p>nested</p></section></section>
+</body></html>`;
+
+test("parseScenes extracts scenes, nested sections, and top-level styles", () => {
+  const { scenes, styles } = parseScenes(html);
+  assert.equal(scenes.length, 2);
+  assert.equal(scenes[0].id, "hook");
+  assert.equal(scenes[0].chapter, "Intro");
+  assert.match(scenes[0].html, /<h1>Hello<\/h1>/);
+  assert.match(scenes[1].html, /nested/);
+  assert.match(styles, /\.x\{color:red\}/);
+  assert.doesNotMatch(styles, /\.y/); // per-scene style stays in the scene
+});
+
+test("unclosed scene errors by id", () => {
+  assert.throws(
+    () => parseScenes('<section data-scene="a" data-chapter="A"><p>x'),
+    /scene "a": <section> is never closed/,
+  );
+});
+
+test("validateVideo requires narration per scene, unique ids, no orphans", () => {
+  const { scenes } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi.", deep: "Deep." });
+  assert.equal(scenes[0].narration, "Hi.");
+  assert.throws(
+    () => validateVideo(parseScenes(html).scenes, { hook: "Hi." }),
+    /"deep" has no narration/,
+  );
+  assert.throws(
+    () => validateVideo(parseScenes(html).scenes, { hook: "a", deep: "b", ghost: "c" }),
+    /"ghost" has no matching/,
+  );
+  const dup = parseScenes(
+    '<section data-scene="a" data-chapter="A"></section><section data-scene="a" data-chapter="B"></section>',
+  ).scenes;
+  assert.throws(() => validateVideo(dup, { a: "x" }), /duplicate scene id "a"/);
+  const noChapter = parseScenes('<section data-scene="a"></section>').scenes;
+  assert.throws(() => validateVideo(noChapter, { a: "x" }), /missing data-chapter/);
+});
+
+test("compositionHtml emits timed scene, caption, and audio clips", () => {
+  const { scenes, styles } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi there. More.", deep: "Deep." });
+  const timed = scenes.map((scene, i) => ({
+    ...scene,
+    duration: 10 + i * 5,
+    audioDuration: 9.55 + i * 5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const composition = compositionHtml(
+    timed,
+    { lang: "zh-tw", brand: { mark: "M", name: "N", suffix: "S" } },
+    "/* <style> in a comment */ .x{}",
+    styles,
+  );
+  assert.match(composition, /data-composition-id="main"/);
+  assert.match(composition, /data-duration="25\.000"/);
+  assert.match(composition, /data-no-timeline/);
+  assert.match(
+    composition,
+    /id="scene-hook" class="clip frame" data-start="0\.000" data-duration="10\.000"/,
+  );
+  assert.match(
+    composition,
+    /id="scene-deep" class="clip frame" data-start="10\.000" data-duration="15\.000"/,
+  );
+  assert.match(composition, /id="audio-hook"[^>]*src="assets\/hook\.wav"/);
+  assert.match(composition, /01 \/ Intro/);
+  assert.match(composition, /class="clip caption"/);
+  assert.doesNotMatch(composition, /<style> in a comment/);
+});
+
+test("captionCues times sentences proportionally within scenes", () => {
+  const cues = captionCues([
+    { id: "a", narration: "1234。56。", duration: 9 },
+    { id: "b", narration: "x。", duration: 3 },
+  ]);
+  assert.equal(cues.length, 3);
+  assert.equal(cues[0].start, 0);
+  assert.ok(Math.abs(cues[1].start - 9 * (5 / 8)) < 1e-9);
+  assert.equal(cues[2].start, 9);
+  assert.equal(cues[2].end, 12);
+});
+
+test("hash changes with scenes, narration, or theme", () => {
+  const base = { scenesHtml: html, narration: { hook: "a" }, themeCss: "css" };
+  assert.notEqual(computeHash(base), computeHash({ ...base, scenesHtml: `${html} ` }));
+  assert.notEqual(computeHash(base), computeHash({ ...base, narration: { hook: "b" } }));
+  assert.notEqual(computeHash(base), computeHash({ ...base, themeCss: "css2" }));
+});

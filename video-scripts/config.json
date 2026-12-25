@@ -1,0 +1,9 @@
+{
+  "brand": { "mark": "網頁東東", "name": "WebDong", "suffix": "影片版" },
+  "fallbackModel": "gemini-2.5-flash-preview-tts",
+  "lang": "zh-tw",
+  "model": "gemini-3.1-flash-tts-preview",
+  "publicBaseUrl": "https://bucket-webdong.webdong.dev",
+  "style": "Speak in natural everyday Taiwanese Mandarin with a Taipei accent, conversational and warm, like a Taiwanese engineer explaining to a friend. No mainland accent, no announcer tone.",
+  "voice": "Orus"
+}

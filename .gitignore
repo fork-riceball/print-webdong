@@ -29,3 +29,7 @@ pnpm-debug.log*
 # playwright output
 playwright-report/
 test-results/
+
+# article video renders (uploaded to R2; see docs/video-pipeline.md)
+dist-video/
+.video-cache/

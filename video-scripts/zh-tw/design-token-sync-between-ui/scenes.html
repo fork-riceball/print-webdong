@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>design-token-sync-between-ui — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>改了一個顏色<br>總有一端漏掉</h1>
+    <div class="btnrow">
+      <div class="device">
+        <div class="btn">送出</div>WEB</div>
+      <div class="device">
+        <div class="btn">送出</div>DESKTOP</div>
+      <div class="device">
+        <div class="btn" style="background:#7c3aed">送出</div>MOBILE</div>
+    </div>
+  </section>
+
+  <section data-scene="problem" data-chapter="了解問題">
+    <h2>問題不是改顏色，是三件事</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>同一份設計
+多份定義</h3>
+        <p>每一端一份變數檔，改設計靠人逐一通知。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>格式不同
+無法共用</h3>
+        <p>CSS 變數、Swift 常數、XML resources 各吃各的。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>改了不知道
+影響誰</h3>
+        <p>上線後才發現某一端沒跟上。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="solution" data-chapter="解方">
+    <h2>兩件事，分開處理</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">格式</div>
+        <h3>DTCG</h3>
+        <p>令牌怎麼寫<br>JSON 格式，不綁工具</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">匯出</div>
+        <h3>Style Dictionary</h3>
+        <p>讀同一份令牌<br>轉成各端檔案</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">Web · CSS 變數</div>
+        <div class="end">iOS · Swift 常數</div>
+        <div class="end">Android · XML</div>
+        <div class="end">Desktop · JS 常數</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="token" data-chapter="用 DTCG 格式寫令牌">
+    <h2>語意化令牌參照原始值</h2>
+    <pre>{
+  <span class="k">&quot;color&quot;</span>: { <span class="k">&quot;$type&quot;</span>: <span class="s">&quot;color&quot;</span>,
+    <span class="k">&quot;blue&quot;</span>: { <span class="k">&quot;600&quot;</span>: { <span class="k">&quot;$value&quot;</span>: <span class="s">&quot;#2563eb&quot;</span> } },
+<span class="hl">    <span class="k">&quot;action&quot;</span>: { <span class="k">&quot;primary&quot;</span>: { <span class="k">&quot;$value&quot;</span>: <span class="s">&quot;{color.blue.600}&quot;</span> } }</span>  },
+  <span class="k">&quot;space&quot;</span>: { <span class="k">&quot;4&quot;</span>: { <span class="k">&quot;$value&quot;</span>: { <span class="k">&quot;value&quot;</span>: 1, <span class="k">&quot;unit&quot;</span>: <span class="s">&quot;rem&quot;</span> } } }
+}</pre>
+  </section>
+
+  <section data-scene="transform" data-chapter="DTCG 怎麼變成各端的變數">
+    <h2>依平台轉三件事：名稱、數值、屬性</h2>
+    <table>
+      <tr><th>名稱</th><th>Web / CSS</th><th>iOS / Swift</th><th>Android</th></tr>
+      <tr><td>名稱</td><td class="mono">--color-action-primary</td><td class="mono">colorActionPrimary</td><td class="mono">color_action_primary</td></tr>
+      <tr><td>數值</td><td class="mono">#2563eb</td><td class="mono">UIColor(red: 0.145, …)</td><td class="mono">#ff2563eb</td></tr>
+      <tr><td>尺寸</td><td class="mono">1rem</td><td class="mono">CGFloat(16.00)</td><td class="mono">16dp</td></tr>
+    </table>
+  </section>
+
+  <section data-scene="outputs" data-chapter="格式化輸出">
+    <h2>一次建置，四份檔案</h2>
+    <div class="outs">
+      <div class="out">
+        <div class="fn">variables.css</div>
+        <pre>--color-action-primary:
+  var(--color-blue-600);</pre></div>
+      <div class="out">
+        <div class="fn">DesignTokens.swift</div>
+        <pre>static let colorActionPrimary
+  = UIColor(red: 0.145, …)</pre></div>
+      <div class="out">
+        <div class="fn">tokens.xml</div>
+        <pre>&lt;color name=&quot;color_action_primary&quot;&gt;
+  #ff2563eb&lt;/color&gt;</pre></div>
+      <div class="out">
+        <div class="fn">tokens.js</div>
+        <pre>export const ColorActionPrimary
+  = &quot;#2563eb&quot;;</pre></div>
+    </div>
+  </section>
+
+  <section data-scene="cicd" data-chapter="用 CI/CD 把同步變成流程">
+    <h2>同步定義，不同步上線</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>改令牌、開 PR</h3>
+        <p>
+        </p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>CI 建置全部平台</h3>
+        <p>參照斷掉就擋下</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>合併後發版</h3>
+        <p>打版本號</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">04</div>
+        <h3>各端更新依賴</h3>
+        <p>自己決定升級時機</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">05</div>
+        <h3>各端 CI 檢查</h3>
+        <p>產出是否為最新</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="還沒解決的問題">
+    <h2>工具解決不了的</h2>
+    <ul class="big"><li><b>01</b>命名治理——叫什麼、語意化到哪一層，是人的共識</li><li><b>02</b>複合令牌——陰影、字體，各平台支援程度不一</li><li><b>03</b>設計端來源——匯出格式乾不乾淨，影響整條管線</li></ul>
+    <p class="sub">完整設定與範例 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>
