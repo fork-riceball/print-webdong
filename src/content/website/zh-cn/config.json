@@ -24,7 +24,16 @@
         "name": "GitHub",
         "url": "https://github.com/riceball-tw/print"
       }
-    ]
+    ],
+    "supportMe": {
+      "message": "网页东东每日用爱经营且免费开源，如果文章对您有帮助，{links}。文章有任何问题都欢迎留言讨论。",
+      "links": [
+        {
+          "name": "欢迎于 GitHub 上给颗星",
+          "url": "https://github.com/riceball-tw/print"
+        }
+      ]
+    }
   },
   "navigation": [
     {

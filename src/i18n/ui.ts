@@ -57,6 +57,9 @@ const en = {
   "post.updated": "Updated {date}",
   "post.video": "Video version",
   "post.videoLabel": "Video version of {title}",
+  "post.supportLabel": "support",
+  "post.support":
+    "{name} is maintained daily with love and is free and open source. If you find the articles helpful, {links}. If you have any questions, please leave a message for discussion.",
   "language.select": "Please select language",
   "language.unavailable": "Not available in this language",
   "notfound.kicker": "Error 404 · Not in this print run",
@@ -96,6 +99,9 @@ const zhCn = {
   "post.updated": "更新于 {date}",
   "post.video": "视频版",
   "post.videoLabel": "{title} 的视频版",
+  "post.supportLabel": "支持",
+  "post.support":
+    "{name} 每日用爱经营且免费开源，如果文章对您有帮助，{links}。文章有任何问题都欢迎留言讨论。",
   "language.select": "请选择语言",
   "language.unavailable": "此页面暂无该语言版本",
   "notfound.kicker": "错误 404 · 不在本次印刷中",
@@ -132,6 +138,9 @@ const zhTw = {
   "post.updated": "更新於 {date}",
   "post.video": "影片版",
   "post.videoLabel": "{title} 的影片版",
+  "post.supportLabel": "支持",
+  "post.support":
+    "{name} 每日用愛經營且免費開源，如果文章對您有幫助，{links}。文章有任何問題都歡迎留言討論。",
   "language.select": "請選擇語言",
   "language.unavailable": "此頁面暫無該語言版本",
   "notfound.kicker": "錯誤 404 · 不在此次印刷中",

@@ -15,6 +15,16 @@ const authorSchema = z.object({
   sameAs: z.array(z.url()).optional(),
 });
 
+// Optional support callout shown after each post: a message plus one or more
+// links (a GitHub star, a sponsor page, ...). `message` is plain text with
+// `{name}` replaced by the brand name and `{links}` by the links (appended
+// after the message when `{links}` is absent); leave it unset for the
+// translated default. Leave the whole block unset to show nothing.
+const supportMeSchema = z.object({
+  message: z.string().min(1).optional(),
+  links: z.array(socialSchema).min(1),
+});
+
 // Optional pre-rendered video version of a post (e.g. a short explainer
 // rendered once by an external pipeline and hosted on a CDN/object storage).
 // The theme only presents it — a player plus VideoObject structured data —
@@ -88,6 +98,7 @@ const website = defineCollection({
       ]),
       socials: z.array(socialSchema),
       author: authorSchema.optional(),
+      supportMe: supportMeSchema.optional(),
     }),
     navigation: z.array(navigationItemSchema),
   }),

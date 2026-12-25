@@ -1,0 +1,59 @@
+---
+import Sidenote from "@/components/Sidenote.astro";
+import type { LanguageKey } from "@/i18n/ui";
+import { useTranslations } from "@/i18n/utils";
+
+export interface SupportLink {
+  name: string;
+  url: string;
+}
+
+export interface SupportMeConfig {
+  /**
+   * Plain-text message. `{name}` is replaced with the brand name and
+   * `{links}` with the links; without `{links}` they are appended after the
+   * message. Leave unset for the translated default message.
+   */
+  message?: string;
+  links: SupportLink[];
+}
+
+export interface Props {
+  /** From the optional `brand.supportMe` site config; unset renders nothing. */
+  supportMe?: SupportMeConfig;
+  /** Brand name, interpolated into the message as `{name}`. */
+  brandName: string;
+  lang?: LanguageKey;
+}
+
+const { supportMe, brandName, lang = "en" } = Astro.props;
+const t = useTranslations(lang);
+const message = (supportMe?.message ?? t("post.support")).replaceAll("{name}", brandName);
+const [beforeLinks, afterLinks] = message.includes("{links}")
+  ? message.split("{links}")
+  : [`${message} `, ""];
+---
+
+{
+  supportMe && supportMe.links.length > 0 && (
+    <div data-test="support-me">
+      <Sidenote type="info" label={t("post.supportLabel")}>
+        <p>
+          {beforeLinks}
+          {supportMe.links.map((link, index) => (
+            <>
+              {index > 0 && <span aria-hidden="true"> · </span>}
+              <a
+                class="underline decoration-accent decoration-2 underline-offset-[3px] transition-colors hover:bg-ink hover:text-paper hover:decoration-paper"
+                href={link.url}
+              >
+                {link.name}
+              </a>
+            </>
+          ))}
+          {afterLinks}
+        </p>
+      </Sidenote>
+    </div>
+  )
+}

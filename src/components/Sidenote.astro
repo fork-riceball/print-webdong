@@ -1,9 +1,11 @@
 ---
 interface Props {
   type?: "error" | "warning" | "info" | "success";
+  /** Overrides the variant's default bracket label, e.g. `[support]`. */
+  label?: string;
 }
 
-const { type = "info" } = Astro.props;
+const { type = "info", label } = Astro.props;
 const variants = {
   error: {
     label: "error",
@@ -38,10 +40,10 @@ const variant = variants[type];
     "my-7 border border-line border-l-[3px] px-4 pt-3 pb-4",
     variant.container,
   ]}
-  aria-label={variant.label}
+  aria-label={label ?? variant.label}
 >
   <p class:list={["mb-2 font-mono text-xs tracking-[0.1em] uppercase", variant.marker]} aria-hidden="true">
-    [{variant.label}]
+    [{label ?? variant.label}]
   </p>
   <div><slot /></div>
 </aside>
