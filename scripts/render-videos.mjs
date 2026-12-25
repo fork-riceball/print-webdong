@@ -13,9 +13,10 @@
  *   narration.json  { "<scene id>": "narration text", ... }
  *
  * Shared look lives in `video-scripts/theme.css` (helper classes authors
- * may use, never must); site settings (brand, voice, model, style, public
- * base URL) in `video-scripts/config.json`. Adding a video = adding one
- * folder. See docs/video-pipeline.md.
+ * may use, never must); site settings in `video-scripts/config.json`:
+ * brand + model + public base URL are global, voice/style are per
+ * language (`languages.<lang>`; an undefined language is a hard error).
+ * Adding a video = adding one folder. See docs/video-pipeline.md.
  *
  * Chrome contract: the generated composition owns the top bar (brand +
  * chapter), the bottom progress bar, and burned captions (timed clips
@@ -28,17 +29,21 @@
  *   node scripts/render-videos.mjs <slug> [--lang zh-tw] [--dry-run]
  *     [--force] [--out-dir dir]
  *
- * Render-once semantics: output keys embed a hash of scenes.html +
- * narration.json + config.json + theme.css + TEMPLATE_VERSION. If the MP4
- * already exists at the public base URL, rendering is skipped (unless
- * --force). Scene WAVs are cached under `.video-cache/<slug>/` keyed by
- * model+voice+style+narration, so re-runs do not re-burn TTS quota
- * (free tier: 3 requests/min, 10 requests/day/model).
+ * Render-once semantics: output keys are
+ * `videos/<slug>/<lang>/<hash>.{mp4,jpg,vtt}`, the hash covering
+ * scenes.html + narration.json + lang + resolved per-lang config +
+ * theme.css + TEMPLATE_VERSION. If the MP4 already exists at the public
+ * base URL, rendering is skipped (unless --force). Scene WAVs are cached
+ * under `.video-cache/<lang>/<slug>/` keyed by
+ * lang+model+voice+style+narration, so re-runs do not re-burn TTS quota
+ * (free tier: 3 requests/min, 10 requests/day/model). All scenes in one
+ * render come from the single configured model — quota exhaustion fails
+ * the run rather than mixing models (audibly different voices) mid-video,
+ * and each scene is loudness-normalized before assembly.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -53,21 +58,48 @@ import { pathToFileURL } from "node:url";
 
 // Bump to re-render every video (changes the content hash / object keys).
 // v4: HyperFrames composition replaces Playwright screenshots + ffmpeg assembly.
-export const TEMPLATE_VERSION = "4";
+// v5: per-lang keys/config, single-model TTS, per-scene loudness normalization.
+export const TEMPLATE_VERSION = "5";
 
 // Pinned HyperFrames CLI (also a devDependency; keep both in sync).
 export const HYPERFRAMES_VERSION = "0.10.56";
 
 // Neutral defaults; video-scripts/config.json overrides per site.
+const DEFAULT_STYLE = "Speak naturally and conversationally, like explaining to a friend.";
 export const DEFAULT_CONFIG = {
-  lang: "zh-tw",
+  defaultLang: "zh-tw",
   brand: null,
-  voice: "Orus",
   model: "gemini-3.1-flash-tts-preview",
-  fallbackModel: "gemini-2.5-flash-preview-tts",
-  style: "Speak naturally and conversationally, like explaining to a friend.",
+  languages: {
+    "zh-tw": { voice: "Orus", style: DEFAULT_STYLE },
+    en: { voice: "Orus", style: DEFAULT_STYLE },
+  },
   publicBaseUrl: "",
 };
+
+/**
+ * Resolve the effective config for one language: global brand/model plus
+ * that language's voice/style. An undefined language is a hard error —
+ * silently reusing another language's voice/style would produce a video
+ * in the wrong accent. Returns { lang, brand, model, voice, style }.
+ */
+export function resolveLangConfig(config, lang) {
+  const entry = config.languages?.[lang];
+  if (!entry?.voice || !entry?.style) {
+    const defined = Object.keys(config.languages ?? {}).join(", ") || "(none)";
+    throw new Error(
+      `language "${lang}" is not defined in video-scripts/config.json ` +
+        `(defined: ${defined}); add languages.${lang} with voice and style first`,
+    );
+  }
+  return {
+    lang,
+    brand: config.brand ?? null,
+    model: config.model,
+    voice: entry.voice,
+    style: entry.style,
+  };
+}
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -76,12 +108,13 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 // ---------------------------------------------------------------------------
 
 /** Content hash naming a render: first 16 hex chars of sha256. */
-export function computeHash({ scenesHtml, narration, config = DEFAULT_CONFIG, themeCss = "" }) {
+export function computeHash({ scenesHtml, narration, lang, config, themeCss = "" }) {
   return createHash("sha256")
     .update(
       [
         scenesHtml,
         JSON.stringify(narration),
+        lang,
         JSON.stringify(config),
         themeCss,
         TEMPLATE_VERSION,
@@ -98,12 +131,12 @@ export function loadConfig(root = ROOT) {
   return { ...DEFAULT_CONFIG, ...JSON.parse(readFileSync(configPath, "utf8")) };
 }
 
-/** R2 object keys for a render. */
-export function objectKeys(slug, hash) {
+/** R2 object keys for a render: videos/<slug>/<lang>/<hash>.{mp4,jpg,vtt}. */
+export function objectKeys(slug, lang, hash) {
   return {
-    mp4: `videos/${slug}/${hash}.mp4`,
-    poster: `videos/${slug}/${hash}.jpg`,
-    vtt: `videos/${slug}/${hash}.vtt`,
+    mp4: `videos/${slug}/${lang}/${hash}.mp4`,
+    poster: `videos/${slug}/${lang}/${hash}.jpg`,
+    vtt: `videos/${slug}/${lang}/${hash}.vtt`,
   };
 }
 
@@ -119,10 +152,10 @@ export function frontmatterSnippet({ src, poster, duration }) {
   return lines.join("\n");
 }
 
-/** Split narration into caption sentences on 。！？ (terminator kept). */
+/** Split narration into caption sentences on 。！？ or .!?+space (terminator kept). */
 export function splitSentences(text) {
   return text
-    .split(/(?<=[。！？])/)
+    .split(/(?<=[。！？])|(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
     .filter(Boolean);
 }
@@ -486,32 +519,30 @@ function isModelUnavailable(error) {
 /**
  * Synthesize every scene sequentially, using the on-disk WAV cache.
  * Free-tier quota is 3 req/min and 10 req/day/model: uncached requests are
- * paced >=21s apart, a per-minute 429 gets one 65s wait + retry per scene,
- * and a daily-quota / model-unavailable error switches the remaining scenes
- * to config.fallbackModel once. No other retry loops.
+ * paced >=21s apart and a per-minute 429 gets one 65s wait + retry per
+ * scene. There is deliberately NO fallback model: every scene in one
+ * video must come from config.model, because mixing models mid-video is
+ * audibly a different voice. Daily-quota / model-unavailable fails the
+ * run (cached scenes are kept, so a re-run tomorrow only requests the
+ * missing scenes). config is the resolved per-lang config.
  */
 async function synthesizeScenes(scenes, slug, apiKey, config) {
-  const cacheDir = path.join(ROOT, ".video-cache", slug);
+  const cacheDir = path.join(ROOT, ".video-cache", config.lang, slug);
   mkdirSync(cacheDir, { recursive: true });
-  const cacheFile = (scene, model) => {
+  const cacheFile = (scene) => {
     const key = createHash("sha256")
-      .update([model, config.voice, config.style, scene.narration].join("\0"))
+      .update([config.lang, config.model, config.voice, config.style, scene.narration].join("\0"))
       .digest("hex")
       .slice(0, 16);
     return path.join(cacheDir, `${scene.id}-${key}.wav`);
   };
 
-  let currentModel = config.model;
   let lastRequestStart = 0;
   const wavs = [];
 
   for (const scene of scenes) {
-    // A previous run may have cached this scene under either model.
-    const candidates = [...new Set([currentModel, config.model, config.fallbackModel])];
-    const cached = candidates
-      .map((model) => cacheFile(scene, model))
-      .find((file) => existsSync(file) && statSync(file).size > 10_000);
-    if (cached) {
+    const cached = cacheFile(scene);
+    if (existsSync(cached) && statSync(cached).size > 10_000) {
       console.log(`tts cache ${scene.id}`);
       wavs.push(cached);
       continue;
@@ -526,28 +557,19 @@ async function synthesizeScenes(scenes, slug, apiKey, config) {
       }
       lastRequestStart = Date.now();
       try {
-        const wav = await synthesize(scene.narration, currentModel, apiKey, config);
-        const file = cacheFile(scene, currentModel);
-        writeFileSync(file, wav);
-        console.log(`tts ${scene.id} (${currentModel}, ${(wav.length / 1e6).toFixed(2)} MB)`);
-        wavs.push(file);
+        const wav = await synthesize(scene.narration, config.model, apiKey, config);
+        writeFileSync(cached, wav);
+        console.log(`tts ${scene.id} (${config.model}, ${(wav.length / 1e6).toFixed(2)} MB)`);
+        wavs.push(cached);
         break;
       } catch (error) {
         if (isDailyQuota(error) || isModelUnavailable(error)) {
-          if (currentModel !== config.fallbackModel) {
-            console.log(
-              `tts ${scene.id}: ${currentModel} unavailable/daily quota hit, ` +
-                `switching remaining scenes to ${config.fallbackModel}`,
-            );
-            currentModel = config.fallbackModel;
-            lastRequestStart = 0; // quota is per model
-            continue;
-          }
           throw new Error(
-            `TTS failed for scene ${scene.id}: daily quota exhausted on both ` +
-              `${config.model} and ${config.fallbackModel} (10 req/day/model free tier). ` +
-              `Cached scenes are kept in .video-cache/${slug}/; re-run tomorrow. ` +
-              `Last error: ${error.message}`,
+            `TTS failed for scene ${scene.id}: ${config.model} daily quota exhausted ` +
+              `or model unavailable (10 req/day/model free tier). Not switching models ` +
+              `mid-video — that changes the voice. Cached scenes are kept in ` +
+              `.video-cache/${config.lang}/${slug}/; re-run tomorrow or change ` +
+              `config.model for the whole video. Last error: ${error.message}`,
           );
         }
         if (error instanceof TtsError && error.status === 429 && !retriedPerMinute) {
@@ -562,6 +584,27 @@ async function synthesizeScenes(scenes, slug, apiKey, config) {
     }
   }
   return wavs;
+}
+
+/**
+ * ffmpeg args to loudness-normalize one scene WAV (EBU R128 loudnorm,
+ * single-pass): per-scene TTS generations differ in level, and matching
+ * loudness removes most of the audible scene-to-scene jump. Output is
+ * resampled back to 24 kHz (loudnorm internally upsamples to 192 kHz).
+ */
+export function loudnormArgs(input, output) {
+  return [
+    "-y",
+    "-v",
+    "error",
+    "-i",
+    input,
+    "-af",
+    "loudnorm=I=-16:TP=-1.5:LRA=11",
+    "-ar",
+    "24000",
+    output,
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -626,15 +669,16 @@ async function main() {
     force,
     outDir: outDirArg,
   } = parseArgs(process.argv.slice(2));
-  const config = loadConfig();
-  const lang = langArg ?? config.lang;
+  const siteConfig = loadConfig();
+  const lang = langArg ?? siteConfig.defaultLang;
+  const config = resolveLangConfig(siteConfig, lang); // hard error on undefined lang
   const outDir = outDirArg ? path.resolve(process.cwd(), outDirArg) : path.join(ROOT, "dist-video");
 
   const script = loadVideo(ROOT, lang, slug);
 
-  const hash = computeHash({ ...script, config });
-  const keys = objectKeys(slug, hash);
-  const publicBase = (process.env.VIDEO_PUBLIC_BASE_URL || config.publicBaseUrl).replace(
+  const hash = computeHash({ ...script, lang, config });
+  const keys = objectKeys(slug, lang, hash);
+  const publicBase = (process.env.VIDEO_PUBLIC_BASE_URL || siteConfig.publicBaseUrl).replace(
     /\/+$/,
     "",
   );
@@ -644,7 +688,7 @@ async function main() {
     vtt: `${publicBase}/${keys.vtt}`,
   };
 
-  console.log(`slug: ${slug}`);
+  console.log(`slug: ${slug} (lang: ${lang})`);
   console.log(
     `hash: ${hash} (template v${TEMPLATE_VERSION}, voice ${config.voice}, model ${config.model})`,
   );
@@ -664,6 +708,7 @@ async function main() {
   };
   const baseManifest = {
     slug,
+    lang,
     hash,
     templateVersion: TEMPLATE_VERSION,
     voice: config.voice,
@@ -715,9 +760,11 @@ async function main() {
     const assetsDir = path.join(projectDir, "assets");
     mkdirSync(assetsDir, { recursive: true });
     const scenes = script.scenes.map((scene, index) => {
-      const audioDuration = probeDuration(wavs[index]);
       const audioSrc = `assets/${scene.id}.wav`;
-      copyFileSync(wavs[index], path.join(projectDir, audioSrc));
+      // Loudness-normalize each scene so levels match across the video;
+      // the cache keeps the raw TTS WAV, normalization is render-time.
+      run("ffmpeg", loudnormArgs(wavs[index], path.join(projectDir, audioSrc)));
+      const audioDuration = probeDuration(path.join(projectDir, audioSrc));
       console.log(`${index} ${scene.id} ${(audioDuration + 0.45).toFixed(1)}s`);
       return { ...scene, audioDuration, duration: audioDuration + 0.45, audioSrc };
     });

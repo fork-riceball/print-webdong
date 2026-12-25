@@ -14,20 +14,24 @@ HyperFrames 是 heygen-com/hyperframes（Apache-2.0），版本 pin 在
 
 ## 新增一支影片
 
-1. 建資料夾 `video-scripts/zh-tw/<slug>/`，裡面兩個檔案（格式見下；
-   可參考 `design-token-sync-between-ui/`）：`scenes.html` + `narration.json`。
-2. 到 GitHub Actions 手動執行 **Render Video** workflow，輸入 `slug`。
+1. 建資料夾 `video-scripts/<lang>/<slug>/`（語言必須先在
+   `video-scripts/config.json` 的 `languages` 定義 voice/style，未定義直接
+   報錯、不會借用其他語言的聲音），裡面兩個檔案（格式見下；
+   可參考 `zh-tw/design-token-sync-between-ui/`）：`scenes.html` +
+   `narration.json`。每個語言版本是獨立資料夾、獨立旁白稿，不自動翻譯。
+2. 到 GitHub Actions 手動執行 **Render Video** workflow，輸入 `slug`
+   與 `lang`（預設 `zh-tw`）。
 3. workflow 渲染並上傳 MP4 / poster JPG / WebVTT 到 R2，run summary 會給
    URL 與 frontmatter 片段：
 
    ```yaml
    video:
-     src: https://bucket-webdong.webdong.dev/videos/<slug>/<hash>.mp4
-     poster: https://bucket-webdong.webdong.dev/videos/<slug>/<hash>.jpg
+     src: https://bucket-webdong.webdong.dev/videos/<slug>/<lang>/<hash>.mp4
+     poster: https://bucket-webdong.webdong.dev/videos/<slug>/<lang>/<hash>.jpg
      duration: 187
    ```
 
-4. 把片段貼進 `src/content/post/zh-tw/<slug>/index.mdx`
+4. 把片段貼進 `src/content/post/<lang>/<slug>/index.mdx`
    的 frontmatter。
 
 ## 講稿格式：HTML 場景資料夾
@@ -37,9 +41,9 @@ HyperFrames 是 heygen-com/hyperframes（Apache-2.0），版本 pin 在
 
 ```text
 video-scripts/
-  config.json            站台設定（品牌字樣、voice、model、style、base URL）
+  config.json            站台設定（品牌/model/base URL 全域；voice/style 分語言）
   theme.css              共用主題與 helper classes（選用，非強制）
-  zh-tw/<slug>/
+  <lang>/<slug>/         每個語言版本一個資料夾（目前 zh-tw、en 有定義）
     scenes.html          每個 scene 一個 <section>，自由 HTML/CSS/SVG
     narration.json       { "<scene id>": "旁白全文" }
 ```
@@ -127,10 +131,12 @@ video-scripts/
 
 ## Render-once / hash 語意
 
-- 物件 key：`videos/<slug>/<hash>.{mp4,jpg,vtt}`，
-  `hash = sha256(scenes.html + narration.json + config.json + theme.css
-  + TEMPLATE_VERSION)` 前 16 碼。改任何畫面或旁白，hash 一定跟著變。
-- 渲染前先 `HEAD <VIDEO_PUBLIC_BASE_URL>/videos/<slug>/<hash>.mp4`：
+- 物件 key：`videos/<slug>/<lang>/<hash>.{mp4,jpg,vtt}`（一篇文章的
+  所有語言版本在同一個 slug 資料夾下；未來要加 variant 可在 lang 後再加一層），
+  `hash = sha256(scenes.html + narration.json + lang + 該語言的
+  voice/style/model/品牌設定 + theme.css + TEMPLATE_VERSION)` 前 16 碼。
+  改任何畫面、旁白或該語言設定，hash 一定跟著變；改其他語言的設定不影響。
+- 渲染前先 `HEAD <VIDEO_PUBLIC_BASE_URL>/videos/<slug>/<lang>/<hash>.mp4`：
   存在就跳過渲染與上傳（workflow 直接結束並在 summary 給片段）。
 - 改講稿 → hash 變 → 新物件、重新渲染；舊物件留在 R2 不刪（可手動清）。
 - 改渲染器本身的 chrome/組裝方式要讓全部影片重渲染：bump
@@ -155,9 +161,13 @@ Gemini TTS 免費層：**3 requests/分鐘、10 requests/天/model**。
 一支影片約 8 個 scene = 8 次請求，差不多吃掉一整天的主 model 配額。
 
 - 渲染器逐 scene 循序請求並節流（間隔 ≥21 秒）；per-minute 429 等 65 秒重試一次。
-- 每日配額用完或 model 不可用時，剩餘 scene 自動改用 fallback model
-  `gemini-2.5-flash-preview-tts`（另一份每日配額）一次；兩個都用完就明確失敗。
-- scene WAV 快取在 `.video-cache/<slug>/`（以 model+voice+style+旁白 hash 為 key），
+- **全片鎖定單一 model**：每日配額用完或 model 不可用時直接明確失敗，
+  不中途切換 fallback model——不同 model 聽起來是不同聲音，混在一支影片裡
+  每幕都不一樣。已快取的 scene 保留，隔天重跑只補缺的；真要換 model，
+  改 `config.json` 的 `model` 整支重產。
+- 每幕旁白組裝前做 loudness normalization（ffmpeg loudnorm，-16 LUFS），
+  逐幕生成造成的音量落差先拉平。
+- scene WAV 快取在 `.video-cache/<lang>/<slug>/`（以 lang+model+voice+style+旁白 hash 為 key），
   本機重跑不會重燒配額。CI 是乾淨環境、沒有快取，所以 workflow 失敗重跑會
   重新請求未上傳的 scene——渲染產物有存成 workflow artifact，可先下載備用。
 
@@ -166,6 +176,7 @@ Gemini TTS 免費層：**3 requests/分鐘、10 requests/天/model**。
 ```sh
 # 只看 hash / key / URL / 是否跳過，不呼叫 TTS、不需要 GEMINI_API_KEY
 node scripts/render-videos.mjs design-token-sync-between-ui --dry-run
+node scripts/render-videos.mjs design-token-sync-between-ui --lang en --dry-run  # 指定語言
 
 # 真渲染（需 ffmpeg/ffprobe、Noto Sans CJK TC 字型；HyperFrames 會自己
 # 下載 chrome-headless-shell 到 ~/.cache/hyperframes，首次約 286MB）
@@ -188,5 +199,6 @@ manifest（keys / URLs / duration / skipped / frontmatter 片段），workflow �
 
 Workflow 定義在 `.github/workflows/render-video.yml`，是唯一來源——
 本文件只描述行為與環境設定，不複製 YAML 內容，避免兩邊不一致。
-它是手動觸發（`workflow_dispatch`），輸入 `slug` 後渲染該文章影片、
+它是手動觸發（`workflow_dispatch`），輸入 `slug` 與 `lang`（預設
+`zh-tw`）後渲染該文章該語言的影片、
 上傳 R2，並把 frontmatter 片段寫進 run summary；不會自動改文章或開 PR。

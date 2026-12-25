@@ -1,15 +1,20 @@
 name: Render Video
 
 # Manual only: renders one article explainer video from
-# video-scripts/zh-tw/<slug>/ and uploads it to R2. Render-once — if the
+# video-scripts/<lang>/<slug>/ and uploads it to R2. Render-once — if the
 # content-hashed MP4 already exists at VIDEO_PUBLIC_BASE_URL, the renderer
 # skips and nothing is uploaded. See docs/video-pipeline.md.
 on:
   workflow_dispatch:
     inputs:
       slug:
-        description: "Post slug (video-scripts/zh-tw/<slug>/)"
+        description: "Post slug (video-scripts/<lang>/<slug>/)"
         required: true
+        type: string
+      lang:
+        description: "Language (must be defined in video-scripts/config.json)"
+        required: false
+        default: "zh-tw"
         type: string
 
 # Not used yet (the workflow only writes a step summary); reserved for
@@ -19,7 +24,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: render-video-${{ inputs.slug }}
+  group: render-video-${{ inputs.lang }}-${{ inputs.slug }}
   cancel-in-progress: false
 
 jobs:
@@ -63,10 +68,11 @@ jobs:
       - name: Render video
         env:
           SLUG: ${{ inputs.slug }}
+          LANG: ${{ inputs.lang }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Optional; empty falls back to https://bucket-webdong.webdong.dev
           VIDEO_PUBLIC_BASE_URL: ${{ vars.VIDEO_PUBLIC_BASE_URL }}
-        run: node scripts/render-videos.mjs "$SLUG" --out-dir dist-video
+        run: node scripts/render-videos.mjs "$SLUG" --lang "$LANG" --out-dir dist-video
 
       # Keep the rendered files downloadable in case the R2 upload fails,
       # so a retry does not have to re-burn TTS quota.
@@ -74,7 +80,7 @@ jobs:
         if: hashFiles('dist-video/render-result.json') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ inputs.slug }}
+          name: video-${{ inputs.lang }}-${{ inputs.slug }}
           path: dist-video
 
       - name: Upload to R2
@@ -104,10 +110,11 @@ jobs:
         if: hashFiles('dist-video/render-result.json') != ''
         env:
           SLUG: ${{ inputs.slug }}
+          LANG: ${{ inputs.lang }}
         run: |
           manifest=dist-video/render-result.json
           {
-            echo "## Video: $SLUG"
+            echo "## Video: $SLUG ($LANG)"
             echo
             if [ "$(jq -r .skipped "$manifest")" = "true" ]; then
               echo "Already rendered (hash \`$(jq -r .hash "$manifest")\`); render and upload skipped."
@@ -119,7 +126,7 @@ jobs:
             echo "- Poster: $(jq -r .urls.poster "$manifest")"
             echo "- WebVTT: $(jq -r .urls.vtt "$manifest")"
             echo
-            echo "Paste into the zh-tw post frontmatter (this workflow does not edit the post or open a PR):"
+            echo "Paste into the $LANG post frontmatter (this workflow does not edit the post or open a PR):"
             echo
             echo '```yaml'
             jq -r .frontmatter "$manifest"

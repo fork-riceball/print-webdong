@@ -5,7 +5,12 @@ import {
   captionCues,
   compositionHtml,
   computeHash,
+  DEFAULT_CONFIG,
+  loudnormArgs,
+  objectKeys,
   parseScenes,
+  resolveLangConfig,
+  splitSentences,
   validateVideo,
 } from "./render-videos.mjs";
 
@@ -96,9 +101,74 @@ test("captionCues times sentences proportionally within scenes", () => {
   assert.equal(cues[2].end, 12);
 });
 
-test("hash changes with scenes, narration, or theme", () => {
-  const base = { scenesHtml: html, narration: { hook: "a" }, themeCss: "css" };
+test("hash changes with scenes, narration, theme, lang, or per-lang config", () => {
+  const config = resolveLangConfig(DEFAULT_CONFIG, "zh-tw");
+  const base = {
+    scenesHtml: html,
+    narration: { hook: "a" },
+    lang: "zh-tw",
+    config,
+    themeCss: "css",
+  };
   assert.notEqual(computeHash(base), computeHash({ ...base, scenesHtml: `${html} ` }));
   assert.notEqual(computeHash(base), computeHash({ ...base, narration: { hook: "b" } }));
   assert.notEqual(computeHash(base), computeHash({ ...base, themeCss: "css2" }));
+  assert.notEqual(computeHash(base), computeHash({ ...base, lang: "en" }));
+  assert.notEqual(
+    computeHash(base),
+    computeHash({ ...base, config: { ...config, voice: "Kore" } }),
+  );
+});
+
+test("objectKeys puts lang between slug and hash", () => {
+  assert.deepEqual(objectKeys("my-post", "en", "abc123"), {
+    mp4: "videos/my-post/en/abc123.mp4",
+    poster: "videos/my-post/en/abc123.jpg",
+    vtt: "videos/my-post/en/abc123.vtt",
+  });
+});
+
+test("resolveLangConfig merges global model/brand with per-lang voice/style", () => {
+  const site = {
+    defaultLang: "zh-tw",
+    brand: { name: "B" },
+    model: "m1",
+    languages: {
+      "zh-tw": { voice: "Orus", style: "tw style" },
+      en: { voice: "Kore", style: "en style" },
+    },
+  };
+  assert.deepEqual(resolveLangConfig(site, "en"), {
+    lang: "en",
+    brand: { name: "B" },
+    model: "m1",
+    voice: "Kore",
+    style: "en style",
+  });
+  assert.equal(resolveLangConfig(site, "zh-tw").style, "tw style");
+});
+
+test("resolveLangConfig hard-errors on undefined language (no silent fallback)", () => {
+  assert.throws(() => resolveLangConfig(DEFAULT_CONFIG, "zh-cn"), /"zh-cn" is not defined/);
+  assert.throws(
+    () => resolveLangConfig({ languages: { en: { voice: "Orus" } } }, "en"),
+    /not defined/,
+  );
+});
+
+test("loudnormArgs normalizes to -16 LUFS and resamples to 24 kHz", () => {
+  const args = loudnormArgs("in.wav", "out.wav");
+  assert.ok(args.includes("loudnorm=I=-16:TP=-1.5:LRA=11"));
+  assert.equal(args[args.indexOf("-ar") + 1], "24000");
+  assert.equal(args.at(-1), "out.wav");
+});
+
+test("splitSentences handles English terminators", () => {
+  assert.deepEqual(splitSentences("Hello world. Next one! Really? Yes."), [
+    "Hello world.",
+    "Next one!",
+    "Really?",
+    "Yes.",
+  ]);
+  assert.deepEqual(splitSentences("第一句。第二句！"), ["第一句。", "第二句！"]);
 });
