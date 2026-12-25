@@ -155,7 +155,20 @@ GitHub repo Settings → Secrets and variables → Actions：
 | `R2_BUCKET`             | variable（新增，必填） | `bucket-webdong.webdong.dev` 背後的 R2 bucket 名稱；未設定 workflow 會在渲染前直接失敗 |
 | `VIDEO_PUBLIC_BASE_URL` | variable（選填）       | 影片公開 base URL，預設 `https://bucket-webdong.webdong.dev`                           |
 
-## TTS 配額注意
+## TTS model 與配額注意
+
+Model：`gemini-3.8-flash-tts`（`config.json` 的 `model`，全語言共用）。
+舊的 `gemini-3.1-flash-tts-preview` 已排定 2027-01-30 關閉。
+3.8 的請求格式不同：旁白是逐字稿，style 指示放 `speechMetadata.style`
+（寫進文字可能會被唸出來）；unary 回應是完整 WAV（舊 model 是 raw PCM），
+渲染器兩種都處理。換 model 會改變 hash，下一支渲染是新 key，需更新
+post frontmatter。
+
+計費（付費層）：audio output $9 / 1M tokens（至 2026-12-31，之後 $18），
+audio token 以 25 tokens/秒計，一支 2.5 分鐘影片約 US$0.04–0.08。
+注意 billing/prepay：專案若已連結 billing 但預付餘額為 0，API 回
+HTTP 402（prepayment credits depleted），渲染器會明確失敗、不重試；
+渲染前先在 AI Studio Billing 確認餘額。
 
 Gemini TTS 免費層：**3 requests/分鐘、10 requests/天/model**。
 一支影片約 8 個 scene = 8 次請求，差不多吃掉一整天的主 model 配額。
