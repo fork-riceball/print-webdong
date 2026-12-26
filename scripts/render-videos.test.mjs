@@ -234,3 +234,22 @@ test("compositionHtml uses the SC font face for zh-cn only", () => {
   const tw = compositionHtml(timed, resolveLangConfig(loadConfig(), "zh-tw"), "", styles);
   assert.doesNotMatch(tw, /Noto Sans CJK SC/);
 });
+
+test("compositionHtml drops Noto Sans Mono (HyperFrames StaticGuard)", () => {
+  const { scenes, styles } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi.", deep: "Deep." });
+  const timed = scenes.map((scene) => ({
+    ...scene,
+    duration: 5,
+    audioDuration: 4.5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const composition = compositionHtml(
+    timed,
+    { lang: "en", brand: null },
+    'pre { font-family: ui-monospace, "Noto Sans Mono", monospace; }',
+    styles,
+  );
+  assert.doesNotMatch(composition, /Noto Sans Mono/);
+  assert.match(composition, /ui-monospace, monospace/);
+});

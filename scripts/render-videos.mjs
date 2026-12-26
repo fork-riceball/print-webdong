@@ -384,7 +384,13 @@ export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", 
   });
   // Strip CSS comments: theme.css prose mentions "<style>", which
   // HyperFrames' lint parser mistakes for an unbalanced style tag.
-  const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Drop "Noto Sans Mono" from font stacks: HyperFrames' StaticGuard
+  // rejects font families it cannot auto-resolve without @font-face,
+  // and CI has no such font installed, so it fell back to monospace
+  // anyway. Removing it keeps the rendered typography identical.
+  const css = themeCss
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/"Noto Sans Mono",\s*/g, "");
   // Simplified-Chinese glyphs need the SC face first; other languages
   // keep the TC stack (Latin text renders fine in it).
   const fontFamily =
