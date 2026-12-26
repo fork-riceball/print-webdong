@@ -8,6 +8,20 @@
   "languages": {
     "en": {
       "style": "Speak naturally and conversationally, like explaining to a friend. Keep a steady, unhurried pace throughout, like a calm explainer video; do not rush the opening lines.",
+      "voice": "Orus",
+      "brand": {
+        "mark": "網頁東東",
+        "name": "WebDong",
+        "suffix": "Video"
+      }
+    },
+    "zh-cn": {
+      "brand": {
+        "mark": "网页东东",
+        "name": "WebDong",
+        "suffix": "视频版"
+      },
+      "style": "Speak in natural everyday Mandarin Chinese with a mainland accent, conversational and warm, like a Chinese engineer explaining to a friend. No announcer tone. Keep a steady, unhurried pace throughout, like a calm explainer video; do not rush the opening lines.",
       "voice": "Orus"
     },
     "zh-tw": {
