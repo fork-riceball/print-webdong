@@ -41,9 +41,9 @@ HyperFrames 是 heygen-com/hyperframes（Apache-2.0），版本 pin 在
 
 ```text
 video-scripts/
-  config.json            站台設定（品牌/model/base URL 全域；voice/style 分語言）
+  config.json            站台設定（model/base URL 全域；voice/style 分語言，品牌可分語言覆寫）
   theme.css              共用主題與 helper classes（選用，非強制）
-  <lang>/<slug>/         每個語言版本一個資料夾（目前 zh-tw、en 有定義）
+  <lang>/<slug>/         每個語言版本一個資料夾（目前 zh-tw、zh-cn、en 有定義）
     scenes.html          每個 scene 一個 <section>，自由 HTML/CSS/SVG
     narration.json       { "<scene id>": "旁白全文" }
 ```
@@ -182,7 +182,8 @@ Gemini TTS 免費層：**3 requests/分鐘、10 requests/天/model**。
   逐幕生成造成的音量落差先拉平。
 - scene WAV 快取在 `.video-cache/<lang>/<slug>/`（以 lang+model+voice+style+旁白 hash 為 key），
   本機重跑不會重燒配額。CI 是乾淨環境、沒有快取，所以 workflow 失敗重跑會
-  重新請求未上傳的 scene——渲染產物有存成 workflow artifact，可先下載備用。
+  重新請求未上傳的 scene。渲染產物不存 workflow artifact、直接上傳 R2；
+  上傳失敗就重跑 workflow（hash 相同、已上傳的會跳過）。
 
 ## 本機執行
 
@@ -213,5 +214,6 @@ manifest（keys / URLs / duration / skipped / frontmatter 片段），workflow �
 Workflow 定義在 `.github/workflows/render-video.yml`，是唯一來源——
 本文件只描述行為與環境設定，不複製 YAML 內容，避免兩邊不一致。
 它是手動觸發（`workflow_dispatch`），輸入 `slug` 與 `lang`（預設
-`zh-tw`）後渲染該文章該語言的影片、
-上傳 R2，並把 frontmatter 片段寫進 run summary；不會自動改文章或開 PR。
+`zh-tw`，`zh-cn` / `en` 亦可）後渲染該文章該語言的影片、
+直接上傳 R2（不經 workflow artifact），並把 frontmatter 片段寫進
+run summary；不會自動改文章或開 PR。

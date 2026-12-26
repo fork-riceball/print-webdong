@@ -31,7 +31,7 @@
     "build": "astro build",
     "content:sync": "node scripts/sync-content.mjs .content-source",
     "preview": "astro preview",
-    "test": "vitest run",
+    "test": "vitest run && node --test scripts/render-videos.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "pnpm test:e2e:seed && pnpm build && playwright test && pnpm test:e2e:deploy; EXIT=$?; pnpm test:e2e:clean; exit $EXIT",
     "test:e2e:seed": "node scripts/seed-e2e.mjs",

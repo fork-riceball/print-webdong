@@ -14,8 +14,9 @@
  *
  * Shared look lives in `video-scripts/theme.css` (helper classes authors
  * may use, never must); site settings in `video-scripts/config.json`:
- * brand + model + public base URL are global, voice/style are per
- * language (`languages.<lang>`; an undefined language is a hard error).
+ * brand + model + public base URL are global (brand may be overridden
+ * per language), voice/style are per language (`languages.<lang>`;
+ * an undefined language is a hard error).
  * Adding a video = adding one folder. See docs/video-pipeline.md.
  *
  * Chrome contract: the generated composition owns the top bar (brand +
@@ -73,14 +74,21 @@ export const DEFAULT_CONFIG = {
   model: "gemini-3.8-flash-tts",
   languages: {
     "zh-tw": { voice: "Orus", style: DEFAULT_STYLE },
+    "zh-cn": {
+      voice: "Orus",
+      style:
+        "Speak in natural everyday Mandarin Chinese, conversational and warm, " +
+        "like explaining to a friend.",
+    },
     en: { voice: "Orus", style: DEFAULT_STYLE },
   },
   publicBaseUrl: "",
 };
 
 /**
- * Resolve the effective config for one language: global brand/model plus
- * that language's voice/style. An undefined language is a hard error —
+ * Resolve the effective config for one language: global model, brand
+ * (per-language `brand` overrides the global one), and that language's
+ * voice/style. An undefined language is a hard error —
  * silently reusing another language's voice/style would produce a video
  * in the wrong accent. Returns { lang, brand, model, voice, style }.
  */
@@ -95,7 +103,7 @@ export function resolveLangConfig(config, lang) {
   }
   return {
     lang,
-    brand: config.brand ?? null,
+    brand: entry.brand ?? config.brand ?? null,
     model: config.model,
     voice: entry.voice,
     style: entry.style,
@@ -377,17 +385,23 @@ export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", 
   // Strip CSS comments: theme.css prose mentions "<style>", which
   // HyperFrames' lint parser mistakes for an unbalanced style tag.
   const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Simplified-Chinese glyphs need the SC face first; other languages
+  // keep the TC stack (Latin text renders fine in it).
+  const fontFamily =
+    config.lang === "zh-cn"
+      ? '"Noto Sans CJK SC","Noto Sans CJK TC",sans-serif'
+      : '"Noto Sans CJK TC",sans-serif';
   return (
     `<!doctype html><html lang="${esc(config.lang ?? "zh-tw")}"><head><meta charset=utf-8>` +
     `<meta name="viewport" content="width=1920, height=1080"><style>${css}` +
     `html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#f7f6f2}` +
     `#root{position:relative;width:1920px;height:1080px}` +
     `.frame{position:absolute;inset:0;width:1920px;height:1080px;background:#f7f6f2;` +
-    `color:#0b0b0b;font-family:"Noto Sans CJK TC",sans-serif;overflow:hidden;padding:72px 96px}` +
+    `color:#0b0b0b;font-family:${fontFamily};overflow:hidden;padding:72px 96px}` +
     `.frame::before{content:"";position:absolute;inset:28px;` +
     `border:1px solid rgba(11,11,11,.14);pointer-events:none}` +
     `.caption{position:absolute;left:0;right:0;bottom:48px;text-align:center;z-index:5;` +
-    `font-family:"Noto Sans CJK TC",sans-serif;font-size:40px;line-height:1.35}` +
+    `font-family:${fontFamily};font-size:40px;line-height:1.35}` +
     `.caption span{display:inline-block;max-width:1728px;background:rgba(0,0,0,.78);` +
     `color:#fff;padding:4px 16px}` +
     `</style>${styles}</head><body>` +

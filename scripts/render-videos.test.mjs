@@ -7,6 +7,7 @@ import {
   compositionHtml,
   computeHash,
   DEFAULT_CONFIG,
+  loadConfig,
   loudnormArgs,
   objectKeys,
   parseScenes,
@@ -151,7 +152,7 @@ test("resolveLangConfig merges global model/brand with per-lang voice/style", ()
 });
 
 test("resolveLangConfig hard-errors on undefined language (no silent fallback)", () => {
-  assert.throws(() => resolveLangConfig(DEFAULT_CONFIG, "zh-cn"), /"zh-cn" is not defined/);
+  assert.throws(() => resolveLangConfig(DEFAULT_CONFIG, "ja"), /"ja" is not defined/);
   assert.throws(
     () => resolveLangConfig({ languages: { en: { voice: "Orus" } } }, "en"),
     /not defined/,
@@ -200,4 +201,36 @@ test("audioToWav passes WAV through and wraps raw PCM", () => {
 
 test("default model is Gemini 3.8 Flash TTS", () => {
   assert.equal(DEFAULT_CONFIG.model, "gemini-3.8-flash-tts");
+});
+
+test("site config resolves zh-tw, zh-cn, and en with per-lang brand", () => {
+  const site = loadConfig();
+  const tw = resolveLangConfig(site, "zh-tw");
+  const cn = resolveLangConfig(site, "zh-cn");
+  const en = resolveLangConfig(site, "en");
+  for (const resolved of [tw, cn, en]) {
+    assert.equal(resolved.voice, "Orus");
+    assert.match(resolved.style, /steady, unhurried pace/);
+  }
+  assert.match(tw.style, /Taipei accent/);
+  assert.match(cn.style, /mainland accent/);
+  assert.equal(tw.brand.suffix, "影片版");
+  assert.equal(cn.brand.suffix, "视频版");
+  assert.equal(en.brand.suffix, "Video");
+});
+
+test("compositionHtml uses the SC font face for zh-cn only", () => {
+  const { scenes, styles } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi.", deep: "Deep." });
+  const timed = scenes.map((scene) => ({
+    ...scene,
+    duration: 5,
+    audioDuration: 4.5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const cn = compositionHtml(timed, resolveLangConfig(loadConfig(), "zh-cn"), "", styles);
+  assert.match(cn, /<html lang="zh-cn">/);
+  assert.match(cn, /Noto Sans CJK SC/);
+  const tw = compositionHtml(timed, resolveLangConfig(loadConfig(), "zh-tw"), "", styles);
+  assert.doesNotMatch(tw, /Noto Sans CJK SC/);
 });
