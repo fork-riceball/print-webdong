@@ -358,7 +358,8 @@ export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", 
   scenes.forEach((scene, index) => {
     const pct = Math.trunc(((index + 1) / scenes.length) * 100);
     const brand = config.brand
-      ? `<span><b>${esc(config.brand.mark ?? "")}</b> ${esc(config.brand.name ?? "")}` +
+      ? `<span>${config.brand.mark ? `<b>${esc(config.brand.mark)}</b> ` : ""}` +
+        `${esc(config.brand.name ?? "")}` +
         `${config.brand.suffix ? ` \u00b7 ${esc(config.brand.suffix)}` : ""}</span>`
       : "<span></span>";
     const top =
