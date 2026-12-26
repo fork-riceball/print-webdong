@@ -1,0 +1,175 @@
+---
+isDraft: true
+subHeadline: Generating Frontend Types and SDK from OpenAPI with Hey API
+headline: 用 Hey API 從 OpenAPI 產生前端型別與 SDK
+excerpt: 後端已經能自動產生 OpenAPI 文件，前端卻還在自己手寫 API 型別，同一份資料定義了兩次，改欄位時前端還不一定知道。這篇記錄用 Hey API 讀 OpenAPI 規格，自動產生 TypeScript 型別和 SDK 的做法。
+category: Infrastructure
+publishDate: 2026-12-18
+---
+
+## 前言
+
+先前寫過[打造前後端 API 資料合約](/zh-tw/posts/frontend-and-backend-api-sync/)，也寫過[透過 gRPC 統一服務之間溝通](/zh-tw/posts/grpc/)，講的都是同一件事：資料定義應該只有一份，不要每個地方各寫一份。
+
+工作上後端已經有自動產生的 OpenAPI 文件了，照理說定義已經在那裡。但前端還是自己在寫 API 型別。文件是文件，型別是型別，兩邊沒有連起來，中間靠人看文件、抄欄位。抄錯了、後端改了沒通知到，都是上線後才發現。
+
+這篇記錄用 [Hey API](https://heyapi.dev/) 把這段接起來的最小做法。
+
+## 現階段問題
+
+前端現在大概是這樣寫的，我在先前文章也用過這個例子：
+
+```ts
+// 1. 自己定義型別
+type User = {
+  id: number;
+  name: string;
+  email: string;
+};
+
+// 2. fetch 呼叫 API
+async function fetchUser(userId: number): Promise<User> {
+  const response = await fetch(`/api/users/${userId}`);
+  const data = (await response.json()) as User;
+  return data;
+}
+```
+
+問題有幾個：
+
+- **定義重複**：後端已經在 OpenAPI 裡描述過 `User` 了，前端再寫一次，兩份定義要靠人保持一致
+- **改了不知道**：後端把 `email` 改名或拿掉，前端型別不會有任何反應，`as User` 照樣通過，錯誤要到執行時才出現
+- **細節要用猜的**：欄位是不是必填、能不能是 null、參數放 path 還是 query，看文件抄的時候很容易抄錯，型別寫錯了也沒人發現
+
+說到底，`as User` 只是告訴 TypeScript「相信我」，但這份信任沒有任何東西在背書。
+
+## Hey API 做什麼
+
+[Hey API](https://heyapi.dev/) 的 `@hey-api/openapi-ts` 會讀 OpenAPI 規格，產生 TypeScript 型別和一層 SDK 函式，預設用 fetch 發請求。規格可以是檔案，也可以直接給後端文件的 URL。
+
+它跟 GraphQL、tRPC 的差別在於不用換溝通方式。後端維持 REST + OpenAPI，前端把產生的型別和 SDK 拿來用就好。
+
+## 最小案例
+
+假設後端有一個 `GET /users/{id}`，OpenAPI 規格長這樣（節錄）：
+
+```json
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Demo API", "version": "1.0.0" },
+  "paths": {
+    "/users/{id}": {
+      "get": {
+        "operationId": "getUserById",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "User": {
+        "type": "object",
+        "required": ["id", "name", "email"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "email": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+```
+
+安裝並加一個設定檔：
+
+```bash
+npm install -D -E @hey-api/openapi-ts
+```
+
+```ts
+// openapi-ts.config.ts
+import { defineConfig } from "@hey-api/openapi-ts";
+
+export default defineConfig({
+  input: "./openapi.json",
+  output: "src/client",
+});
+```
+
+跑 `npx openapi-ts` 之後，`src/client` 裡會產生型別和 SDK。型別的部分長這樣：
+
+```ts
+// types.gen.ts（自動產生，不要手改）
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+};
+
+export type GetUserByIdData = {
+  body?: never;
+  path: {
+    id: number;
+  };
+  query?: never;
+  url: "/users/{id}";
+};
+```
+
+前端使用時不用再自己寫型別，也不用 `as` 斷言：
+
+```ts
+import { getUserById } from "./client/sdk.gen";
+
+async function main() {
+  const { data, error } = await getUserById({ path: { id: 1 } });
+
+  if (error || !data) {
+    console.error(error);
+    return;
+  }
+
+  console.log(data.name, data.email);
+}
+```
+
+參數放錯位置、型別寫錯，編輯器當下就會標出來。`data` 的型別就是後端規格裡的 `User`，不是前端自己抄的那份。
+
+真正有感的是後端改欄位的時候。假設後端把 `email` 改名成 `contactEmail`，重新產生一次 client，前端原本的程式碼直接編譯失敗：
+
+```text
+src/app.ts(11,31): error TS2339: Property 'email' does not exist on type 'User'.
+```
+
+以前這種改動要等畫面壞掉才知道，現在重新產生型別的當下就知道了，改哪裡也寫得很清楚。
+
+## 用在專案上要注意的事
+
+- **產生的檔案不要手改**：`src/client` 是產物，要改就改規格或設定，再重新產生。手改過的產物，下次重新產生就會被蓋掉。
+- **規格品質決定產出品質**：`operationId` 沒寫好，產生的函式名稱就很難看；`required` 沒標，型別就會全部變成可選。後端文件寫得隨便，前端拿到的型別也會很隨便。
+- **這是型別，不是執行期驗證**：產生的型別只保證編譯期正確，後端實際回傳的資料如果跟規格不符，執行時還是會出事。需要執行期驗證的話，Hey API 有 Zod 等 plugin 可以另外產生 schema。
+- **版本要鎖**：官方文件有提醒這個套件還在 initial development，建議鎖定精確版本，升級前看 migration notes。安裝時加 `-E` 就是這個原因。
+- **重新產生要變成流程**：規格更新後誰負責重新產生、產生的 diff 要不要進 PR 審查，最好先講好，不然 client 又會慢慢跟後端脫節，回到原本的問題。
+
+## 總結
+
+後端已經有 OpenAPI 文件的話，前端手寫型別就是在重複一份已經存在的定義。Hey API 把規格轉成型別和 SDK 之後，前端不用再抄欄位，後端改欄位也會在編譯期就被發現。剩下的就是把重新產生這件事放進日常流程，不要讓它靠人記得。
+
+## 延伸閱讀
+
+- [打造前後端 API 資料合約（GraphQL、tRPC、oRPC）與相關變通方案](/zh-tw/posts/frontend-and-backend-api-sync/)
+- [透過 gRPC 統一服務之間溝通](/zh-tw/posts/grpc/)
+- [Hey API 官方文件](https://heyapi.dev/docs/openapi/typescript/get-started)
