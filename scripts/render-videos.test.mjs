@@ -214,6 +214,9 @@ test("site config resolves zh-tw, zh-cn, and en with per-lang brand", () => {
   }
   assert.match(tw.style, /Taipei accent/);
   assert.match(cn.style, /mainland accent/);
+  assert.equal(tw.brand.mark, undefined);
+  assert.equal(cn.brand.mark, undefined);
+  assert.equal(en.brand.mark, undefined);
   assert.equal(tw.brand.suffix, "影片版");
   assert.equal(cn.brand.suffix, "视频版");
   assert.equal(en.brand.suffix, "Video");
@@ -233,4 +236,42 @@ test("compositionHtml uses the SC font face for zh-cn only", () => {
   assert.match(cn, /Noto Sans CJK SC/);
   const tw = compositionHtml(timed, resolveLangConfig(loadConfig(), "zh-tw"), "", styles);
   assert.doesNotMatch(tw, /Noto Sans CJK SC/);
+});
+
+test("compositionHtml drops Noto Sans Mono (HyperFrames StaticGuard)", () => {
+  const { scenes, styles } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi.", deep: "Deep." });
+  const timed = scenes.map((scene) => ({
+    ...scene,
+    duration: 5,
+    audioDuration: 4.5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const composition = compositionHtml(
+    timed,
+    { lang: "en", brand: null },
+    'pre { font-family: ui-monospace, "Noto Sans Mono", monospace; }',
+    styles,
+  );
+  assert.doesNotMatch(composition, /Noto Sans Mono/);
+  assert.match(composition, /ui-monospace, monospace/);
+});
+
+test("compositionHtml renders brand without mark cleanly", () => {
+  const { scenes, styles } = parseScenes(html);
+  validateVideo(scenes, { hook: "Hi.", deep: "Deep." });
+  const timed = scenes.map((scene) => ({
+    ...scene,
+    duration: 5,
+    audioDuration: 4.5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const composition = compositionHtml(
+    timed,
+    { lang: "en", brand: { name: "WebDong", suffix: "Video" } },
+    "",
+    styles,
+  );
+  assert.match(composition, /<span>WebDong · Video<\/span>/);
+  assert.doesNotMatch(composition, /<b><\/b>/);
 });

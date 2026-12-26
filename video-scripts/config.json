@@ -1,6 +1,5 @@
 {
   "brand": {
-    "mark": "網頁東東",
     "name": "WebDong",
     "suffix": "影片版"
   },
@@ -10,14 +9,12 @@
       "style": "Speak naturally and conversationally, like explaining to a friend. Keep a steady, unhurried pace throughout, like a calm explainer video; do not rush the opening lines.",
       "voice": "Orus",
       "brand": {
-        "mark": "網頁東東",
-        "name": "WebDong",
+            "name": "WebDong",
         "suffix": "Video"
       }
     },
     "zh-cn": {
       "brand": {
-        "mark": "网页东东",
         "name": "WebDong",
         "suffix": "视频版"
       },

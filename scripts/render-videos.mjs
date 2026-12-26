@@ -358,7 +358,8 @@ export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", 
   scenes.forEach((scene, index) => {
     const pct = Math.trunc(((index + 1) / scenes.length) * 100);
     const brand = config.brand
-      ? `<span><b>${esc(config.brand.mark ?? "")}</b> ${esc(config.brand.name ?? "")}` +
+      ? `<span>${config.brand.mark ? `<b>${esc(config.brand.mark)}</b> ` : ""}` +
+        `${esc(config.brand.name ?? "")}` +
         `${config.brand.suffix ? ` \u00b7 ${esc(config.brand.suffix)}` : ""}</span>`
       : "<span></span>";
     const top =
@@ -384,7 +385,13 @@ export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", 
   });
   // Strip CSS comments: theme.css prose mentions "<style>", which
   // HyperFrames' lint parser mistakes for an unbalanced style tag.
-  const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Drop "Noto Sans Mono" from font stacks: HyperFrames' StaticGuard
+  // rejects font families it cannot auto-resolve without @font-face,
+  // and CI has no such font installed, so it fell back to monospace
+  // anyway. Removing it keeps the rendered typography identical.
+  const css = themeCss
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/"Noto Sans Mono",\s*/g, "");
   // Simplified-Chinese glyphs need the SC face first; other languages
   // keep the TC stack (Latin text renders fine in it).
   const fontFamily =
@@ -422,7 +429,10 @@ function run(command, args, options = {}) {
   }
   if (result.status !== 0) {
     const stderr = (result.stderr ?? "").trim().slice(-1000);
-    throw new Error(`${command} ${args[0] ?? ""} exited ${result.status}: ${stderr}`);
+    const stdout = (result.stdout ?? "").trim().slice(-2000);
+    throw new Error(
+      `${command} ${args[0] ?? ""} exited ${result.status}: ${stderr}\n${stdout}`,
+    );
   }
   return result.stdout ?? "";
 }
@@ -793,27 +803,11 @@ async function main() {
 
   const workDir = mkdtempSync(path.join(os.tmpdir(), `video-${slug}-`));
   try {
-    const wavs = await synthesizeScenes(script.scenes, slug, apiKey, config);
-    console.log("tts done");
-
     // HyperFrames project: generated composition + narration assets.
     // Scene duration = audio + 0.45s tail pad (same pacing as before).
     const projectDir = path.join(workDir, "composition");
     const assetsDir = path.join(projectDir, "assets");
     mkdirSync(assetsDir, { recursive: true });
-    const scenes = script.scenes.map((scene, index) => {
-      const audioSrc = `assets/${scene.id}.wav`;
-      // Loudness-normalize each scene so levels match across the video;
-      // the cache keeps the raw TTS WAV, normalization is render-time.
-      run("ffmpeg", loudnormArgs(wavs[index], path.join(projectDir, audioSrc)));
-      const audioDuration = probeDuration(path.join(projectDir, audioSrc));
-      console.log(`${index} ${scene.id} ${(audioDuration + 0.45).toFixed(1)}s`);
-      return { ...scene, audioDuration, duration: audioDuration + 0.45, audioSrc };
-    });
-    writeFileSync(
-      path.join(projectDir, "index.html"),
-      compositionHtml(scenes, config, script.themeCss, script.styles),
-    );
     writeFileSync(
       path.join(projectDir, "hyperframes.json"),
       JSON.stringify(
@@ -830,13 +824,6 @@ async function main() {
       ),
     );
 
-    mkdirSync(outDir, { recursive: true });
-    const files = {
-      mp4: path.join(outDir, `${hash}.mp4`),
-      poster: path.join(outDir, `${hash}.jpg`),
-      vtt: path.join(outDir, `${hash}.vtt`),
-    };
-
     // Prefer the pinned devDependency; fall back to npx with the same pin.
     const localCli = path.join(ROOT, "node_modules", ".bin", "hyperframes");
     const [cli, cliPrefix] = existsSync(localCli)
@@ -850,14 +837,56 @@ async function main() {
       if (result.status !== 0) throw new Error(`hyperframes ${args[0]} exited ${result.status}`);
     };
 
-    // Layout inspect replaces the old screenshot overflow check: fail
-    // loudly if scene content spills out of the 1920x1080 frame.
+    // Layout inspect BEFORE TTS, on placeholder silent audio with
+    // estimated durations: a scene that spills out of the 1920x1080
+    // frame must fail without burning TTS quota. The composition is
+    // rewritten with real durations after synthesis; layout is static
+    // per scene, so the placeholder pass checks the same boxes.
+    const placeholderScenes = script.scenes.map((scene) => {
+      const audioSrc = `assets/${scene.id}.wav`;
+      const estimated = Math.max(8, scene.narration.length / 12);
+      run("ffmpeg", [
+        "-y", "-v", "error", "-f", "lavfi",
+        "-i", "anullsrc=r=24000:cl=mono",
+        "-t", String(estimated),
+        path.join(projectDir, audioSrc),
+      ]);
+      return { ...scene, audioDuration: estimated, duration: estimated + 0.45, audioSrc };
+    });
+    writeFileSync(
+      path.join(projectDir, "index.html"),
+      compositionHtml(placeholderScenes, config, script.themeCss, script.styles),
+    );
     const inspect = hyperframes(["inspect", projectDir]);
     const layout = /(\d+) layout issues/.exec(inspect);
     if (!layout || Number(layout[1]) > 0) {
       throw new Error(`hyperframes inspect reported layout issues:\n${inspect.slice(-2000)}`);
     }
     console.log("hyperframes inspect: 0 layout issues");
+
+    const wavs = await synthesizeScenes(script.scenes, slug, apiKey, config);
+    console.log("tts done");
+
+    const scenes = script.scenes.map((scene, index) => {
+      const audioSrc = `assets/${scene.id}.wav`;
+      // Loudness-normalize each scene so levels match across the video;
+      // the cache keeps the raw TTS WAV, normalization is render-time.
+      run("ffmpeg", loudnormArgs(wavs[index], path.join(projectDir, audioSrc)));
+      const audioDuration = probeDuration(path.join(projectDir, audioSrc));
+      console.log(`${index} ${scene.id} ${(audioDuration + 0.45).toFixed(1)}s`);
+      return { ...scene, audioDuration, duration: audioDuration + 0.45, audioSrc };
+    });
+    writeFileSync(
+      path.join(projectDir, "index.html"),
+      compositionHtml(scenes, config, script.themeCss, script.styles),
+    );
+
+    mkdirSync(outDir, { recursive: true });
+    const files = {
+      mp4: path.join(outDir, `${hash}.mp4`),
+      poster: path.join(outDir, `${hash}.jpg`),
+      vtt: path.join(outDir, `${hash}.vtt`),
+    };
 
     console.log(`hyperframes render (v${HYPERFRAMES_VERSION}, 12fps, crf 23)`);
     hyperframesStream([

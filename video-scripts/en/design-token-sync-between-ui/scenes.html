@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>design-token-sync-between-ui — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="Introduction">
+    <h1>One color changes<br>one end gets missed</h1>
+    <div class="btnrow">
+      <div class="device">
+        <div class="btn">Submit</div>WEB</div>
+      <div class="device">
+        <div class="btn">Submit</div>DESKTOP</div>
+      <div class="device">
+        <div class="btn" style="background:#7c3aed">Submit</div>MOBILE</div>
+    </div>
+  </section>
+
+  <section data-scene="problem" data-chapter="Understanding the Problem">
+    <h2>It is not the color. It is three things.</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>One design
+many definitions</h3>
+        <p>Every end keeps its own variables file. Updates rely on people notifying each other.</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>Formats differ
+nothing is shared</h3>
+        <p>CSS variables, Swift constants, XML resources — each end eats its own.</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>No idea who
+is affected</h3>
+        <p>You find out after release that one end never caught up.</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="solution" data-chapter="The Solution">
+    <h2>Two jobs, handled separately</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">FORMAT</div>
+        <h3>DTCG</h3>
+        <p>How tokens are written<br>JSON, tool-agnostic</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">EXPORT</div>
+        <h3>Style Dictionary</h3>
+        <p>Reads one token set<br>writes every end's files</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">Web · CSS variables</div>
+        <div class="end">iOS · Swift constants</div>
+        <div class="end">Android · XML</div>
+        <div class="end">Desktop · JS constants</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="token" data-chapter="Writing Tokens in DTCG">
+    <h2>Semantic tokens reference raw values</h2>
+    <pre>{
+  <span class="k">&quot;color&quot;</span>: { <span class="k">&quot;$type&quot;</span>: <span class="s">&quot;color&quot;</span>,
+    <span class="k">&quot;blue&quot;</span>: { <span class="k">&quot;600&quot;</span>: { <span class="k">&quot;$value&quot;</span>: <span class="s">&quot;#2563eb&quot;</span> } },
+<span class="hl">    <span class="k">&quot;action&quot;</span>: { <span class="k">&quot;primary&quot;</span>: { <span class="k">&quot;$value&quot;</span>: <span class="s">&quot;{color.blue.600}&quot;</span> } }</span>  },
+  <span class="k">&quot;space&quot;</span>: { <span class="k">&quot;4&quot;</span>: { <span class="k">&quot;$value&quot;</span>: { <span class="k">&quot;value&quot;</span>: 1, <span class="k">&quot;unit&quot;</span>: <span class="s">&quot;rem&quot;</span> } } }
+}</pre>
+  </section>
+
+  <section data-scene="transform" data-chapter="Transform per Platform">
+    <h2>Per platform: name, value, attributes</h2>
+    <table>
+      <tr><th></th><th>Web / CSS</th><th>iOS / Swift</th><th>Android</th></tr>
+      <tr><td>Name</td><td class="mono">--color-action-primary</td><td class="mono">colorActionPrimary</td><td class="mono">color_action_primary</td></tr>
+      <tr><td>Value</td><td class="mono">#2563eb</td><td class="mono">UIColor(red: 0.145, …)</td><td class="mono">#ff2563eb</td></tr>
+      <tr><td>Size</td><td class="mono">1rem</td><td class="mono">CGFloat(16.00)</td><td class="mono">16dp</td></tr>
+    </table>
+  </section>
+
+  <section data-scene="outputs" data-chapter="Format the Output">
+    <h2>One build, four files</h2>
+    <div class="outs">
+      <div class="out">
+        <div class="fn">variables.css</div>
+        <pre>--color-action-primary:
+  var(--color-blue-600);</pre></div>
+      <div class="out">
+        <div class="fn">DesignTokens.swift</div>
+        <pre>static let colorActionPrimary
+  = UIColor(red: 0.145, …)</pre></div>
+      <div class="out">
+        <div class="fn">tokens.xml</div>
+        <pre>&lt;color name=&quot;color_action_primary&quot;&gt;
+  #ff2563eb&lt;/color&gt;</pre></div>
+      <div class="out">
+        <div class="fn">tokens.js</div>
+        <pre>export const ColorActionPrimary
+  = &quot;#2563eb&quot;;</pre></div>
+    </div>
+  </section>
+
+  <section data-scene="cicd" data-chapter="Sync as a Process with CI/CD">
+    <h2>Sync the definition, not the release</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>Edit tokens, open a PR</h3>
+        <p>
+        </p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>CI builds every platform</h3>
+        <p>Broken references block the merge</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Merge, then release</h3>
+        <p>With a version number</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">04</div>
+        <h3>Each end updates</h3>
+        <p>On its own schedule</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">05</div>
+        <h3>Each end's CI checks</h3>
+        <p>Outputs are up to date</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="Unsolved Problems">
+    <h2>What tools cannot solve</h2>
+    <ul class="big"><li><b>01</b>Naming governance — a human agreement, not a tool feature</li><li><b>02</b>Composite tokens — uneven support across platforms</li><li><b>03</b>The design source — messy exports poison the pipeline</li></ul>
+    <p class="sub">Full setup and examples → webdong.dev</p>
+  </section>
+</body>
+</html>
