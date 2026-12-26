@@ -74,15 +74,6 @@ jobs:
           VIDEO_PUBLIC_BASE_URL: ${{ vars.VIDEO_PUBLIC_BASE_URL }}
         run: node scripts/render-videos.mjs "$SLUG" --lang "$LANG" --out-dir dist-video
 
-      # Keep the rendered files downloadable in case the R2 upload fails,
-      # so a retry does not have to re-burn TTS quota.
-      - name: Upload rendered files as artifact
-        if: hashFiles('dist-video/render-result.json') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: video-${{ inputs.lang }}-${{ inputs.slug }}
-          path: dist-video
-
       - name: Upload to R2
         env:
           R2_BUCKET: ${{ vars.R2_BUCKET }}
