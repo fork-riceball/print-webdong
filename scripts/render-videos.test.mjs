@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  audioToWav,
   captionCues,
   compositionHtml,
   computeHash,
@@ -11,6 +12,7 @@ import {
   parseScenes,
   resolveLangConfig,
   splitSentences,
+  ttsRequestBody,
   validateVideo,
 } from "./render-videos.mjs";
 
@@ -171,4 +173,31 @@ test("splitSentences handles English terminators", () => {
     "Yes.",
   ]);
   assert.deepEqual(splitSentences("第一句。第二句！"), ["第一句。", "第二句！"]);
+});
+
+test("ttsRequestBody puts style in speechMetadata, text verbatim (3.8 schema)", () => {
+  const body = ttsRequestBody("旁白文字", { voice: "Orus", style: "Taipei accent" });
+  const part = body.contents[0].parts[0];
+  assert.equal(part.text, "旁白文字");
+  assert.deepEqual(part.speechMetadata, { style: "Taipei accent" });
+  assert.equal(body.generationConfig.speechConfig.voiceConfig.voice, "Orus");
+  assert.deepEqual(body.generationConfig.responseModalities, ["AUDIO"]);
+});
+
+test("audioToWav passes WAV through and wraps raw PCM", () => {
+  const wav = Buffer.concat([
+    Buffer.from("RIFF"),
+    Buffer.alloc(4),
+    Buffer.from("WAVE"),
+    Buffer.alloc(32),
+  ]);
+  assert.equal(audioToWav(wav, "audio/wav"), wav);
+  const wrapped = audioToWav(Buffer.alloc(4800), "audio/L16;rate=24000");
+  assert.equal(wrapped.toString("ascii", 0, 4), "RIFF");
+  assert.equal(wrapped.length, 44 + 4800);
+  assert.equal(wrapped.readUInt32LE(24), 24000);
+});
+
+test("default model is Gemini 3.8 Flash TTS", () => {
+  assert.equal(DEFAULT_CONFIG.model, "gemini-3.8-flash-tts");
 });

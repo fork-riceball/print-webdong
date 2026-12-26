@@ -59,7 +59,8 @@ import { pathToFileURL } from "node:url";
 // Bump to re-render every video (changes the content hash / object keys).
 // v4: HyperFrames composition replaces Playwright screenshots + ffmpeg assembly.
 // v5: per-lang keys/config, single-model TTS, per-scene loudness normalization.
-export const TEMPLATE_VERSION = "5";
+// v6: Gemini 3.8 Flash TTS (speechMetadata.style, WAV unary output).
+export const TEMPLATE_VERSION = "6";
 
 // Pinned HyperFrames CLI (also a devDependency; keep both in sync).
 export const HYPERFRAMES_VERSION = "0.10.56";
@@ -69,7 +70,7 @@ const DEFAULT_STYLE = "Speak naturally and conversationally, like explaining to 
 export const DEFAULT_CONFIG = {
   defaultLang: "zh-tw",
   brand: null,
-  model: "gemini-3.1-flash-tts-preview",
+  model: "gemini-3.8-flash-tts",
   languages: {
     "zh-tw": { voice: "Orus", style: DEFAULT_STYLE },
     en: { voice: "Orus", style: DEFAULT_STYLE },
@@ -457,12 +458,41 @@ class TtsError extends Error {
 }
 
 /**
- * One Gemini TTS request. Request shape mirrors the custom.gemini helper:
- * style instruction + "read exactly as written" directive, AUDIO modality,
- * prebuilt voice. Returns a WAV Buffer (PCM 16-bit mono, rate from mimeType).
+ * Gemini 3.8 TTS request body: `text` is a verbatim transcript (style
+ * directions written into it may be spoken aloud), so the per-lang style
+ * goes in `speechMetadata.style` and the voice in `voiceConfig.voice`
+ * (prebuilt names like Orus still work). See Google's 3.8 migration guide.
  */
+export function ttsRequestBody(narration, config) {
+  return {
+    contents: [{ parts: [{ text: narration, speechMetadata: { style: config.style } }] }],
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      speechConfig: { voiceConfig: { voice: config.voice } },
+    },
+  };
+}
+
+/**
+ * Normalize TTS audio bytes to a WAV Buffer. Gemini 3.8 unary requests
+ * return a complete WAV file (RIFF header); earlier models returned raw
+ * PCM. Pass WAV through untouched, wrap raw PCM (rate from mimeType).
+ */
+export function audioToWav(bytes, mime = "") {
+  if (
+    bytes.length >= 12 &&
+    bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 12) === "WAVE"
+  ) {
+    return bytes;
+  }
+  const rateMatch = /rate=(\d+)/.exec(mime.replaceAll(";", " "));
+  const sampleRate = rateMatch ? Number.parseInt(rateMatch[1], 10) : 24_000;
+  return wavBuffer(bytes, sampleRate);
+}
+
+/** One Gemini TTS request. Returns a WAV Buffer. */
 async function synthesize(narration, model, apiKey, config) {
-  const prompt = `${config.style}\n\nRead the following text aloud exactly as written:\n${narration}`;
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -471,15 +501,7 @@ async function synthesize(narration, model, apiKey, config) {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
       },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } },
-          },
-        },
-      }),
+      body: JSON.stringify(ttsRequestBody(narration, config)),
       signal: AbortSignal.timeout(180_000),
     },
   );
@@ -493,9 +515,7 @@ async function synthesize(narration, model, apiKey, config) {
     throw new Error(`no audio in TTS response: ${JSON.stringify(data).slice(0, 500)}`);
   }
   const mime = inline.mimeType ?? inline.mime_type ?? "";
-  const rateMatch = /rate=(\d+)/.exec(mime.replaceAll(";", " "));
-  const sampleRate = rateMatch ? Number.parseInt(rateMatch[1], 10) : 24_000;
-  return wavBuffer(Buffer.from(inline.data, "base64"), sampleRate);
+  return audioToWav(Buffer.from(inline.data, "base64"), mime);
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -563,6 +583,14 @@ async function synthesizeScenes(scenes, slug, apiKey, config) {
         wavs.push(cached);
         break;
       } catch (error) {
+        if (error instanceof TtsError && error.status === 402) {
+          throw new Error(
+            `TTS failed for scene ${scene.id}: HTTP 402 — Gemini prepayment ` +
+              `credits depleted on the API key's project. Top up in AI Studio ` +
+              `(Billing) before rendering; cached scenes are kept. ` +
+              `Last error: ${error.message}`,
+          );
+        }
         if (isDailyQuota(error) || isModelUnavailable(error)) {
           throw new Error(
             `TTS failed for scene ${scene.id}: ${config.model} daily quota exhausted ` +

@@ -15,6 +15,6 @@
       "voice": "Orus"
     }
   },
-  "model": "gemini-3.1-flash-tts-preview",
+  "model": "gemini-3.8-flash-tts",
   "publicBaseUrl": "https://bucket-webdong.webdong.dev"
 }
