@@ -7,11 +7,11 @@
   "defaultLang": "zh-tw",
   "languages": {
     "en": {
-      "style": "Speak naturally and conversationally, like explaining to a friend.",
+      "style": "Speak naturally and conversationally, like explaining to a friend. Keep a steady, unhurried pace throughout, like a calm explainer video; do not rush the opening lines.",
       "voice": "Orus"
     },
     "zh-tw": {
-      "style": "Speak in natural everyday Taiwanese Mandarin with a Taipei accent, conversational and warm, like a Taiwanese engineer explaining to a friend. No mainland accent, no announcer tone.",
+      "style": "Speak in natural everyday Taiwanese Mandarin with a Taipei accent, conversational and warm, like a Taiwanese engineer explaining to a friend. No mainland accent, no announcer tone. Keep a steady, unhurried pace throughout, like a calm explainer video; do not rush the opening lines.",
       "voice": "Orus"
     }
   },
