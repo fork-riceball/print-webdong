@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>tanstack-table — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>改一個分頁筆數<br>花了三個工作天</h1>
+    <p class="sub">沒有事先規劃，上百個資料表單要一起改，改完還不可靠。</p>
+  </section>
+
+  <section data-scene="complexity" data-chapter="表格背後的複雜">
+    <h2>顯示資料不難，難的是狀態</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>載入與
+分頁</h3>
+        <p>資料從哪來、一頁顯示幾筆。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>搜尋與
+排序</h3>
+        <p>客戶端和伺服器端邏輯要一起維護。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>越做越大
+越耦合</h3>
+        <p>不知不覺重刻了一套小型的表格框架。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="headless" data-chapter="Headless 是什麼">
+    <h2>TanStack Table 只給狀態與邏輯</h2>
+    <div class="diagram">
+      <div class="box dark">
+        <div class="num">Headless UI</div>
+        <h3>TanStack Table</h3>
+        <p>不綁定任何樣式<br>React、Vue、Angular 都有適配器</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box">
+        <div class="num">介面</div>
+        <h3>自己的 UI</h3>
+        <p>和現有介面整合<br>支援 TypeScript</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="core" data-chapter="核心概念">
+    <h2>先搞懂四個核心概念</h2>
+    <table>
+      <tr><th>概念</th><th>負責什麼</th></tr>
+      <tr><td class="mono">Data</td><td>提供給表格的核心數據</td></tr>
+      <tr><td class="mono">Column Defs</td><td>配置每一列的資料模型與顯示範本</td></tr>
+      <tr><td class="mono">Table Instance</td><td>包含狀態和 API 的核心物件</td></tr>
+      <tr><td class="mono">Row Models</td><td>data 陣列依功能轉換成的行</td></tr>
+    </table>
+  </section>
+
+  <section data-scene="features" data-chapter="功能">
+    <h2>功能是組裝出來的</h2>
+    <ul class="big">
+      <li><b>01</b>排序、篩選、分頁</li>
+      <li><b>02</b>行選擇、展開子行</li>
+      <li><b>03</b>列固定、列可見性、調整寬度</li>
+      <li><b>04</b>虛擬滾動，只渲染可見範圍的行</li>
+    </ul>
+  </section>
+
+  <section data-scene="client" data-chapter="客戶端範例">
+    <h2>客戶端：傳 columns 和 data</h2>
+    <pre>&lt;ClientSideDataTable
+  :columns="thingsColumns"
+  :data="thingsData"
+  :is-loading="isThingsFetching"&gt;
+  &lt;!-- header slot：選取狀態 --&gt;
+  &lt;!-- filter slot：表單狀態 --&gt;
+&lt;/ClientSideDataTable&gt;</pre>
+    <p class="sub">內部把排序、篩選、分頁、選取、展開的狀態定義好。</p>
+  </section>
+
+  <section data-scene="server" data-chapter="伺服器端範例">
+    <h2>伺服器端：狀態在表格外部</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>表格狀態</h3>
+        <p>分頁、排序、搜尋</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>TanStack Query</h3>
+        <p>把狀態組成請求參數</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Composable</h3>
+        <p>useServerSideDataTable 包好邏輯</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>第一眼複雜，實際上省時間</h2>
+    <ul class="big">
+      <li><b>01</b>它是工具箱，接自己的 UI 需要額外時間和經驗</li>
+      <li><b>02</b>幾天內重現現有表單大多複雜功能</li>
+      <li><b>03</b>之後做可複用、好擴充的資料表單</li>
+    </ul>
+    <p class="sub">完整範例程式碼 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>
