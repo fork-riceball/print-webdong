@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>trunk-based-development — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>小團隊用 Gitflow<br>總覺得不夠靈活</h1>
+    <p class="sub">5 人以下的專案，流程的重量開始比功能本身還明顯。</p>
+  </section>
+
+  <section data-scene="pain" data-chapter="現有策略的痛點">
+    <h2>痛點有三個</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>簡單專案
+流程太複雜</h3>
+        <p>剛起步的專案，背不起一整套分支規則。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>長分支太多
+版本不確定</h3>
+        <p>難有一個確定的開發中版本。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>怕巨無霸
+合併出事</h3>
+        <p>分支合併後，會不會冒出新問題。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="gitflow" data-chapter="Gitflow">
+    <h2>Gitflow：每種分支各有職責</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">FEATURE</div>
+        <h3>功能分支</h3>
+        <p>完成後合併入 develop</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">DEVELOP</div>
+        <h3>開發整合</h3>
+        <p>功能在這裡匯合</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">RELEASE</div>
+        <h3>發布分支</h3>
+        <p>測試與調整</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">MAIN</div>
+        <h3>正式發布</h3>
+        <p>可加標籤標版本</p>
+      </div>
+    </div>
+    <p class="sub">緊急修復從 main 開 hotfix，修完合併回 main 與 develop。</p>
+  </section>
+
+  <section data-scene="github-flow" data-chapter="GitHub Flow">
+    <h2>GitHub Flow：圍繞 main 運作</h2>
+    <div class="diagram">
+      <div class="ends">
+        <div class="end">feature 分支</div>
+        <div class="end">bug 修復分支</div>
+        <div class="end">Pull Request 審核</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">唯一活躍分支</div>
+        <h3>main</h3>
+        <p>直接部署到生產環境，流程簡單、反饋快</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="gitlab-flow" data-chapter="GitLab Flow">
+    <h2>GitLab Flow：多加環境分支</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">持續推送</div>
+        <h3>main</h3>
+        <p>基本流程與 GitHub Flow 相同</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">staging · 測試環境</div>
+        <div class="end">production · 正式環境</div>
+      </div>
+    </div>
+    <p class="sub">挑選進度到不同用途的分支，處理多版本與多環境。</p>
+  </section>
+
+  <section data-scene="trunk" data-chapter="Trunk Based Development">
+    <h2>主幹開發：消除長期分支</h2>
+    <div class="diagram">
+      <div class="ends">
+        <div class="end">小團隊 · 直接提交主幹</div>
+        <div class="end">大團隊 · 短期功能分支</div>
+        <div class="end">頻繁整合小片段</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">單一共享</div>
+        <h3>主幹</h3>
+        <p>發布時從主幹建 release 分支部署</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="compare" data-chapter="三方比較">
+    <h2>三種策略，差在這裡</h2>
+    <table>
+      <tr><th></th><th>Gitflow</th><th>GitHub Flow</th><th>Trunk Based</th></tr>
+      <tr><td>分支</td><td>多種、長期</td><td>功能分支 + main</td><td>單一主幹</td></tr>
+      <tr><td>發布</td><td>週期明確、較慢</td><td>頻繁部署</td><td>極致快速迭代</td></tr>
+      <tr><td>適合</td><td>大型團隊、多版本</td><td>中小型團隊、單一版本</td><td>自動化測試強的團隊</td></tr>
+    </table>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>怎麼選，看三件事</h2>
+    <ul class="big"><li><b>01</b>團隊素質——自動化測試與 CI/CD 夠不夠強</li><li><b>02</b>團隊種類——大型跨團隊，還是中小型團隊</li><li><b>03</b>專案類型——要不要同時維護多個版本</li></ul>
+    <p class="sub">各策略完整優缺點 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>

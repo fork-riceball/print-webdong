@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>future-of-the-web-native-web-components — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>不用框架<br>瀏覽器也能做元件</h1>
+    <p class="sub">Web Components 是瀏覽器原生 API，Swiper、Vue 都在往它靠攏。</p>
+  </section>
+
+  <section data-scene="what" data-chapter="什麼是 Web Components">
+    <h2>一系列原生 API 標準</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>自定義
+HTML 元件</h3>
+        <p>可客製化、獨立，在任何現代瀏覽器使用。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>不用建置
+環境</h3>
+        <p>原生 API，不需要額外框架或工具。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>社群支援
+還不如框架</h3>
+        <p>框架已有一整套解法，立刻替換不容易。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="create" data-chapter="建立 Web Components">
+    <h2>建立一個元素，就三步</h2>
+    <pre><span class="k">class</span> HelloWorld <span class="k">extends</span> HTMLElement {
+  <span class="k">constructor</span>() {
+    <span class="k">super</span>();
+    <span class="k">this</span>.innerHTML = <span class="s">'&lt;h1&gt;Hello World&lt;/h1&gt;'</span>;
+  }
+}
+<span class="hl">customElements.define(<span class="s">'hello-world'</span>, HelloWorld);</span></pre>
+    <p class="sub" style="margin-top:24px">註冊之後，就能在 HTML 裡用 &lt;hello-world&gt;。</p>
+  </section>
+
+  <section data-scene="lifecycle" data-chapter="生命週期">
+    <h2>元素有自己的生命週期</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>constructor</h3>
+        <p>初始化元素實例</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>connected</h3>
+        <p>插入 DOM 時綁事件</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>disconnected</h3>
+        <p>移除時解除綁定</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">04</div>
+        <h3>attributeChanged</h3>
+        <p>屬性增刪改時觸發</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="shadow-dom" data-chapter="Shadow DOM">
+    <h2>Shadow DOM：樣式與行為獨立</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>attachShadow</h3>
+        <p>建立 Shadow DOM Root</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>template</h3>
+        <p>準備內容與樣式</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>cloneNode</h3>
+        <p>把 template 插入</p>
+      </div>
+    </div>
+    <p class="sub">就像原生 &lt;select&gt; 一樣，內部 DOM 與外界隔開。</p>
+  </section>
+
+  <section data-scene="slot" data-chapter="Slot">
+    <h2>slot 決定外部內容放哪</h2>
+    <pre><span class="c">&lt;!-- 元件內部 --&gt;</span>
+&lt;h3&gt;&lt;slot name=<span class="s">"title"</span>&gt;&lt;/slot&gt;&lt;/h3&gt;
+&lt;p&gt;&lt;slot name=<span class="s">"content"</span>&gt;&lt;/slot&gt;&lt;/p&gt;
+
+<span class="c">&lt;!-- 使用時 --&gt;</span>
+<span class="hl">&lt;span slot=<span class="s">"title"</span>&gt;Title&lt;/span&gt;</span></pre>
+  </section>
+
+  <section data-scene="counter" data-chapter="實作計數器">
+    <h2>拼起來，就是一個計數器</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">app-counter</div>
+        <h3>Count: 0</h3>
+        <p>狀態存在元素自己身上</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">Increment · count++</div>
+        <div class="end">Decrement · count--</div>
+        <div class="end">connectedCallback 綁事件</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結與更新">
+    <h2>文章之後，兩件事變了</h2>
+    <ul class="big"><li><b>01</b>Declarative Shadow DOM 補上了以前缺的 SSR</li><li><b>02</b>React 19 起完整支援 custom elements</li><li><b>03</b>它仍是底層 API，Lit 這類輕量套件值得留意</li></ul>
+    <p class="sub">完整範例與延伸閱讀 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>

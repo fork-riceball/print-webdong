@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>gitlab-repo-mirror — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>遷移 Repo 這件事<br>一直被往後延</h1>
+    <div class="chips">
+      <div class="chiprow"><div class="chip bad">CI 自動化測試</div><span class="vs">被耽擱</span></div>
+      <div class="chiprow"><div class="chip bad">AI 代碼審核</div><span class="vs">被耽擱</span></div>
+    </div>
+  </section>
+
+  <section data-scene="modes" data-chapter="Mirroring 三種方式">
+    <h2>GitLab Mirroring 有三種</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">PUSH · 免費</div>
+        <h3>同步
+到其他地方</h3>
+        <p>把 GitLab Repo 推到別的平台，這篇用這個。</p>
+      </div>
+      <div class="card">
+        <div class="num">PULL · 付費</div>
+        <h3>從其他地方
+同步進來</h3>
+        <p>把外部 Repo 拉進 GitLab。</p>
+      </div>
+      <div class="card">
+        <div class="num">BIDIRECTIONAL · 付費</div>
+        <h3>雙向
+同步</h3>
+        <p>兩邊互相更新。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="prepare" data-chapter="GitLab Push">
+    <h2>先準備好兩邊的 Repo</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">來源</div>
+        <h3>GitLab Repo</h3>
+        <p>要被遷移的那個專案</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">目標</div>
+        <h3>全新的 GitHub Repo</h3>
+        <p>先建好空的，同步會把內容推過去</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="settings" data-chapter="GitLab Push">
+    <h2>在 GitLab 介面建立 Mirror</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>目標 Repo</h3>
+        <p>打開要遷移的專案</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>Settings</h3>
+        <p>側欄 Settings &gt; Repository</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Mirroring</h3>
+        <p>Mirroring repositories</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">04</div>
+        <h3>Add New</h3>
+        <p>新增一組同步設定</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="token" data-chapter="建立存取 Token">
+    <h2>先到 GitHub 建存取 Token</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">FINE-GRAINED</div>
+        <h3>授權細到
+Repo 層級</h3>
+        <p>需要 contents 讀寫權限。</p>
+      </div>
+      <div class="card">
+        <div class="num">CLASSIC</div>
+        <h3>傳統
+Token</h3>
+        <p>需要 Repo 權限。</p>
+      </div>
+      <div class="card">
+        <div class="num">位置</div>
+        <h3>目標帳號
+的設定裡</h3>
+        <p>Settings &gt; Developer Settings &gt; Personal access tokens。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="fill-form" data-chapter="填寫同步設定">
+    <h2>URL、使用者名稱、Token</h2>
+    <pre>Git repository URL
+  <span class="s">https://github.com/foobar/sync-demo.git</span>
+Username
+  <span class="s">foobar</span>
+Password
+<span class="hl">  <span class="s">剛才建立的存取 Token</span></span></pre>
+  </section>
+
+  <section data-scene="sync" data-chapter="開始同步">
+    <h2>建好之後，它自己同步</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">自動</div>
+        <h3>兩邊內容
+保持一致</h3>
+        <p>建立 Mirror 後就開始同步</p>
+      </div>
+      <div class="arrow">+</div>
+      <div class="box dark">
+        <div class="num">手動</div>
+        <h3>也能自己
+觸發</h3>
+        <p>像現成的 CI，方便又快</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="注意事項">
+    <h2>欄位說明，值得先看完</h2>
+    <ul class="big"><li><b>01</b>URL 要給精確位址，HTTP 轉址不會被跟隨</li><li><b>02</b>使用者名稱不要寫進 URL，用欄位填</li><li><b>03</b>LFS 物件要專案有啟用 LFS 才會同步</li></ul>
+    <p class="sub">完整遷移步驟 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>
