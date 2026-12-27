@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>uptime-kuma — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>服務掛了<br>沒人知道</h1>
+    <div class="chips">
+      <div class="chiprow"><div class="chip">自己的服務</div><span class="vs">有沒有在運作？</span></div>
+      <div class="chiprow"><div class="chip">第三方的服務</div><span class="vs">時好時壞誰先發現？</span></div>
+    </div>
+  </section>
+
+  <section data-scene="what" data-chapter="什麼是 Uptime Kuma">
+    <h2>另外開一台，專門盯其他服務</h2>
+    <div class="diagram">
+      <div class="box dark">
+        <div class="num">監控端</div>
+        <h3>Uptime Kuma</h3>
+        <p>開源免費的監控工具</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">對外服務 A</div>
+        <div class="end">對外服務 B</div>
+        <div class="end">第三方服務</div>
+      </div>
+    </div>
+    <p class="sub">官方有試用伺服器，即時建立、10 分鐘後銷毀，可以先玩玩看。</p>
+  </section>
+
+  <section data-scene="docker" data-chapter="用 Docker 安裝">
+    <h2>用 Docker 一行跑起來</h2>
+    <pre>docker run -d --restart=always \
+  -p 3001:3001 \
+  -v uptime-kuma:/app/data \
+  --name uptime-kuma \
+  louislam/uptime-kuma:1</pre>
+    <p class="sub">我自己是把 Docker 部署到 Zeabur 這類平台上，各平台操作大同小異。</p>
+  </section>
+
+  <section data-scene="deploy" data-chapter="部署設定">
+    <h2>部署只要記三件事</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>拿官方
+Docker Image</h3>
+        <p class="mono">louislam/uptime-kuma</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>資料與
+Port</h3>
+        <p>/app/data 存永久資料，3001 port 對外開放。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>進網頁
+註冊</h3>
+        <p>部署完成後，進網頁註冊帳號。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="monitor" data-chapter="設置第一個監控">
+    <h2>以 HTTP(s) 監控為例</h2>
+    <ul class="big">
+      <li><b>01</b>檢查的頻率</li>
+      <li><b>02</b>超時與可接受的狀態範圍</li>
+      <li><b>03</b>酬載等參數</li>
+    </ul>
+    <p class="sub">支援各種類型的監控，HTTP(s) 只是其中一種。</p>
+  </section>
+
+  <section data-scene="notify" data-chapter="通知設定">
+    <h2>出問題，要有人收到通知</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">事件</div>
+        <h3>結果超出預期</h3>
+        <p>服務沒有照預期回應</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">回報</div>
+        <h3>90 種以上</h3>
+        <p>可選的回報服務</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="email" data-chapter="信件通知">
+    <h2>我選信件通知</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>取得密碼</h3>
+        <p>到 Google App Password 取得密碼</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>填寫設定</h3>
+        <p>把相關設定填進通知設定</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>之後沿用</h3>
+        <p>不同事件可沿用同一份通知</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>簡單檢測，先求第一時間知道</h2>
+    <ul class="big">
+      <li><b>01</b>輕巧，功能齊全</li>
+      <li><b>02</b>監控所有對外的服務</li>
+      <li><b>03</b>出問題或時好時壞，馬上著手修理</li>
+    </ul>
+    <p class="sub">完整設定與畫面 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>

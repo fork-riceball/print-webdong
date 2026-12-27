@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>slidev-build-presentation-with-markdown — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>簡報用寫的<br>不用拖的</h1>
+    <p class="sub">Slidev：基於 Vite + Vue 的簡報工具，主要用 Markdown 撰寫內容。</p>
+  </section>
+
+  <section data-scene="contrast" data-chapter="左邊 Markdown，右邊成品">
+    <h2>左邊寫 Markdown，右邊就是成品</h2>
+    <div class="diagram">
+      <div class="box" style="font-family:ui-monospace,monospace;font-size:32px;line-height:1.7">
+        <div class="num">slides.md</div>
+        # Hello World<br>
+        <br>
+        - 重點一<br>
+        - 重點二<br>
+        <br>
+        ---<br>
+        # 下一頁
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark" style="text-align:center">
+        <div class="num">成品</div>
+        <h3 style="font-size:64px;margin-top:56px">Hello World</h3>
+        <p>重點一 · 重點二</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="setup" data-chapter="環境建置">
+    <h2>一行指令建立專案</h2>
+    <pre>pnpm create slidev
+# 或 npm init slidev@latest</pre>
+    <div class="chips">
+      <div class="chiprow"><div class="chip">簡報頁面</div><div class="chip">簡報者模式</div><div class="chip">總覽 / 輸出</div></div>
+    </div>
+  </section>
+
+  <section data-scene="pages" data-chapter="分頁與 FrontMatter">
+    <h2>--- 就是新的一頁</h2>
+    <pre>---
+transition: fade-out
+---
+# Hello World
+---
+# Slide 2</pre>
+    <p class="sub">被 --- 包覆的 YAML 是 FrontMatter，第一頁的叫 HeadMatter，管全域設定。</p>
+  </section>
+
+  <section data-scene="notes-layout" data-chapter="筆記與布局">
+    <h2>筆記和布局都寫在同一份檔案</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">提示筆記</div>
+        <h3>最後一個
+註解區塊</h3>
+        <p>顯示在簡報者模式，支援 Markdown 與 HTML。</p>
+      </div>
+      <div class="card">
+        <div class="num">布局</div>
+        <h3>layout:
+image-right</h3>
+        <p>內建 layout 快速調整版面和圖片，也可以自製 Vue 元件。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="customize" data-chapter="客製化與程式碼">
+    <h2>需要時，HTML 和 CSS 直接寫</h2>
+    <div class="outs">
+      <div class="out">
+        <div class="fn">樣式</div>
+        <pre>&lt;style scoped&gt;
+h1 { outline: 1px solid red; }
+&lt;/style&gt;</pre></div>
+      <div class="out">
+        <div class="fn">UnoCSS</div>
+        <pre>&lt;div class="text-red-300
+  text-2xl"&gt;Hello&lt;/div&gt;</pre></div>
+      <div class="out">
+        <div class="fn">程式碼</div>
+        <pre>```javascript
+console.log('Hello');
+```</pre></div>
+      <div class="out">
+        <div class="fn">圖示</div>
+        <pre>pnpm add @iconify-json/mdi
+&lt;mdi-account-circle /&gt;</pre></div>
+    </div>
+  </section>
+
+  <section data-scene="present" data-chapter="動畫與展示">
+    <h2>點擊才出現，也做得到</h2>
+    <pre>&lt;v-click&gt;Click Once&lt;/v-click&gt;
+&lt;div v-click&gt;Click Twice&lt;/div&gt;
+&lt;div v-after&gt;延續上一個狀態&lt;/div&gt;</pre>
+    <p class="sub">展示時有導覽列：全螢幕、總覽、暗色模式、繪圖批註、簡報者模式。</p>
+  </section>
+
+  <section data-scene="closing" data-chapter="部署、輸出與總結">
+    <h2>寫完就能部署，也能輸出檔案</h2>
+    <ul class="big">
+      <li><b>01</b>GitHub Actions 自動部署到 GitHub Pages</li>
+      <li><b>02</b>main 分支有更動，線上簡報就更新</li>
+      <li><b>03</b>不想用網頁，也可以輸出成檔案帶走</li>
+    </ul>
+    <p class="sub">完整設定與心得 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>

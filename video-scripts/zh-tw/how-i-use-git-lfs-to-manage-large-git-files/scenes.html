@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>how-i-use-git-lfs-to-manage-large-git-files — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>Git 不是拿來<br>存大檔案的</h1>
+    <div class="chips">
+      <div class="chiprow"><div class="chip">1 MB 的圖片改 10 次</div><span class="vs">→</span><div class="chip bad">儲存庫跟著變大</div></div>
+      <div class="chiprow"><div class="chip">圖片、影片、音樂</div><span class="vs">二進位差異難壓縮</span></div>
+    </div>
+  </section>
+
+  <section data-scene="pointer" data-chapter="指標取代大檔">
+    <h2>Git LFS：倉庫裡只放指標</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">Git 儲存庫</div>
+        <h3>指向大檔的指標</h3>
+        <p>檔案再大、改再多次，倉庫大小都不跟著漲</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">額外的伺服器</div>
+        <h3>大型檔案本體</h3>
+        <p>只下載當前必要的大型檔案</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="track" data-chapter="設定追蹤規則">
+    <h2>先安裝，再設定要追蹤的類型</h2>
+    <pre>git lfs install
+git lfs track "*.png"</pre>
+    <p class="sub">規則寫進 .gitattributes，記得把它的更動一起提交。</p>
+  </section>
+
+  <section data-scene="migrate" data-chapter="已經 commit 的大檔">
+    <h2>track 不會處理舊檔案</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">不會自動轉換</div>
+        <h3>先前提交的
+大檔</h3>
+        <p>其他分支、歷史紀錄裡的檔案也一樣。</p>
+      </div>
+      <div class="card">
+        <div class="num">要另外處理</div>
+        <h3>git lfs
+migrate</h3>
+        <p>用 migrate 指令處理既有檔案，有不同選項對應不同情境。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="commit" data-chapter="提交與查看">
+    <h2>提交方式和平常一樣</h2>
+    <pre>git add foobar.png
+git commit -m "Add foobar.png"
+git push origin main
+git lfs ls-files</pre>
+    <p class="sub">在 GitHub 上預覽 LFS 檔案會有標註，使用體驗和沒用 LFS 一致。</p>
+  </section>
+
+  <section data-scene="experience" data-chapter="使用體驗">
+    <h2>圖片放進倉庫就能用</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">以前</div>
+        <h3>另外架
+CMS 伺服器</h3>
+        <p>或用 Cloudinary 這類第三方資產託管服務。</p>
+      </div>
+      <div class="card">
+        <div class="num">現在</div>
+        <h3>GitHub 就像
+Git-Based CMS</h3>
+        <p>大型檔案都透過 GitHub LFS 託管，流程簡化很多。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="cautions" data-chapter="注意事項">
+    <h2>兩個要注意的地方</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01 額度</div>
+        <h3>不是無限
+免費</h3>
+        <p>文章當時我的部落格 251 個 LFS 檔案用了 43.2 MB，每月 1 GB 免費額度。</p>
+      </div>
+      <div class="card">
+        <div class="num">02 CI/CD</div>
+        <h3>要額外
+設定下載</h3>
+        <p>CI 需要下載 LFS 檔案，還可以加快取避免重複取得。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>在倉庫變大之前先導入</h2>
+    <ul class="big">
+      <li><b>01</b>適合前端、遊戲開發這類常碰二進位檔案的領域</li>
+      <li><b>02</b>預防 Git 儲存庫越長越大</li>
+      <li><b>03</b>資源集中在同一個地方管理</li>
+    </ul>
+    <p class="sub">完整指令與設定 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>

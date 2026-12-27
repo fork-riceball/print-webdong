@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>p-vs-np-problem — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>P = NP<br>到底在問什麼？</h1>
+    <p class="sub">電腦科學最著名的未解問題之一，先用白話講清楚。</p>
+  </section>
+
+  <section data-scene="intuition" data-chapter="驗證容易，找答案難">
+    <h2>驗證答案容易，找出答案卻很難</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">驗證</div>
+        <h3>給你答案
+馬上能檢查</h3>
+        <p>1 + 5 + 8 = 14，對不對一眼就知道。</p>
+      </div>
+      <div class="card">
+        <div class="num">尋找</div>
+        <h3>自己找
+要試很多組合</h3>
+        <p>從 [3, 7, 1, 8, 5] 裡挑出總和 14 的子集合。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="polynomial" data-chapter="什麼叫快速">
+    <h2>「快速」指的是多項式時間</h2>
+    <table>
+      <tr><th>成長方式</th><th>寫法</th><th>輸入變大時</th></tr>
+      <tr><td>常數、對數、線性</td><td class="mono">O(1)、O(log n)、O(n)</td><td>還算平穩</td></tr>
+      <tr><td>平方、立方</td><td class="mono">O(n²)、O(n³)</td><td>變快，但還能處理</td></tr>
+      <tr><td>指數</td><td class="mono">2ⁿ</td><td>爆炸性膨脹</td></tr>
+    </table>
+    <p class="sub">重點是執行時間不要隨著輸入規模爆炸。</p>
+  </section>
+
+  <section data-scene="p" data-chapter="P 問題：排序">
+    <h2>P：找得到，也驗證得了</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">輸入</div>
+        <h3>[3, 1, 4, 1, 5, 9]</h3>
+        <p>由小到大排序</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">解決與驗證</div>
+        <h3>O(n log n) 排好</h3>
+        <p>再掃一遍 O(n)，確認每個數 ≤ 下一個數</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="np" data-chapter="NP 問題：子集合加總">
+    <h2>NP：驗證得了，不確定找不找得快</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">尋找</div>
+        <h3>2ⁿ 種
+子集合</h3>
+        <p>逐一試遍，輸入一大就爆炸；目前沒有已知的多項式時間解法。</p>
+      </div>
+      <div class="card">
+        <div class="num">驗證</div>
+        <h3>加起來
+就知道</h3>
+        <p>[1, 5, 8] 總和是 14，O(n) 就能確認。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="reduction" data-chapter="歸約">
+    <h2>歸約：把問題翻譯成另一個問題</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">問題 A</div>
+        <h3>法文問題</h3>
+        <p>原本要解的問題</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">問題 B</div>
+        <h3>英文問題</h3>
+        <p>A ≤p B：A 能在多項式時間內歸約為 B</p>
+      </div>
+    </div>
+    <p class="sub">能解 B，就等於能解 A，所以 B 至少跟 A 一樣難。</p>
+  </section>
+
+  <section data-scene="npc" data-chapter="NP-Complete 與 SAT">
+    <h2>NP-Complete：NP 裡最難的那一群</h2>
+    <pre>(A ∨ ¬B) ∧ (¬A ∨ C) ∧ (B ∨ ¬C)</pre>
+    <ul class="big">
+      <li><b>01</b>它本身是 NP 問題</li>
+      <li><b>02</b>所有 NP 問題都能歸約成它，例如 SAT</li>
+    </ul>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>能快速驗證，等於能快速找到嗎？</h2>
+    <ul class="big">
+      <li><b>P</b>快速解決，也快速驗證</li>
+      <li><b>NP</b>快速驗證，不確定能否快速解決</li>
+      <li><b>NPC</b>NP 裡最難的問題</li>
+    </ul>
+    <p class="sub">完整說明與延伸閱讀 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>
