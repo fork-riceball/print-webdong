@@ -1,0 +1,10 @@
+{
+  "hook": "工作上計劃把 GitLab 遷移到 GitHub，但光是騰出時間遷移就很麻煩，連帶 CI 自動化測試、導入 AI 代碼審核這些計劃都被耽擱。幸好 GitLab 早就有 Mirroring 功能，可以同步 Repo。",
+  "modes": "Mirroring 有三種方式：Push 把 GitLab Repo 同步到其他地方，Pull 把外部 Repo 同步進 GitLab，Bidirectional 雙向同步。除了 Push 免費，其餘都要付費，這篇用 Push 遷移到 GitHub。",
+  "prepare": "準備工作只有兩件：要被遷移的 GitLab Repo，和一個全新的 GitHub Repo。先把目標建好，後面的同步設定會把 GitLab 這邊的內容推過去，不用自己手動搬來搬去。",
+  "settings": "到目標 GitLab Repo，側欄 Settings 進 Repository，打開 Mirroring repositories，點 Add New。整個設定都在網頁介面完成，不需要另外寫腳本或架同步服務。",
+  "token": "接著到目標 GitHub 帳號建立存取 Token。Fine-grained 可以授權到 Repo 層級，需要 contents 讀寫權限；classic 傳統 Token 則需要 Repo 權限。",
+  "fill-form": "回到 GitLab 填三個欄位：Git repository URL 填 GitHub Repo 的位址，Username 填 GitHub 用戶名，Password 填剛才建立的存取 Token。文章用 foobar 和 sync-demo 當範例。",
+  "sync": "建立 Mirror 之後，它就會自動同步兩邊 Repo 的內容，也可以手動觸發。有點像現成的 CI，不用等遷移窗口，GitHub 那邊先有了一份跟得上的副本。遷移不用一次切換完成，副本先跟上，後續計劃就能往前推。",
+  "closing": "提醒一下，URL 欄位底下有很多說明，我沒耐心看完，也付出代價浪費許多時間。精確 URL、使用者名稱不要寫進 URL、LFS 的條件都寫在那裡。完整步驟在文章裡。先看完再填，省下除錯的時間。"
+}

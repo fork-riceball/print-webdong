@@ -1,0 +1,10 @@
+{
+  "hook": "瀏覽器推出 Web Components 相關 API 和標準已經很久，應用範疇越來越廣：Swiper 建議轉向 Web Components 版本，Vue 和 React 也都有文件說明怎麼配合。這支影片來看它到底是什麼。",
+  "what": "Web Components 是一系列瀏覽器 API 標準，讓開發者建立自定義、可客製化、獨立的 HTML 元件，任何現代瀏覽器都能用，不需要額外框架或工具，也不用建置環境。但社群支援度仍不如成熟框架。",
+  "create": "建立過程很簡單：寫一個繼承 HTMLElement 的 class，在 constructor 設定內容，再用 customElements.define 註冊名稱，之後就能在 HTML 裡直接使用。屬性、方法、事件都能自己加，命名要遵守規範。",
+  "lifecycle": "它有對應的生命週期：constructor 初始化實例，connectedCallback 在插入 DOM 時調用，disconnectedCallback 在移除時調用，attributeChangedCallback 在屬性增刪改時調用，綁事件就放在這裡。",
+  "shadow-dom": "Shadow DOM 讓元素的樣式和行為與外界隔開，就像原生 select 元素背後也有一份獨立 DOM。做法是 attachShadow 建立 root，準備 template，再用 cloneNode 把內容插入。",
+  "slot": "外部傳進來的內容放哪裡，由 slot 決定。slot 是佔位符，可以用 name 區分成多個具名 slot，使用時再用 slot 屬性指定內容要進哪一個位置，像 title 和 content 分開安排。",
+  "counter": "拼起來就是一個計數器元件：狀態存在元素自己身上，connectedCallback 裡綁定按鈕事件，點擊時 count 加一或減一，再更新畫面。文章裡有完整的 CodePen 範例可以對照著看。",
+  "closing": "文章之後有兩個更新：以前缺的 SSR，Declarative Shadow DOM 已經補上；React 19 起也完整支援 custom elements。它仍是底層 API，不會取代框架，Lit 這類輕量套件值得留意。細節在文章裡。"
+}

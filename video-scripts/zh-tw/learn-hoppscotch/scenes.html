@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>learn-hoppscotch — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>先測 API<br>再開始寫程式</h1>
+    <div class="chips">
+      <div class="chiprow"><div class="chip bad">請求方式錯誤</div><div class="chip bad">少夾帶參數</div></div>
+      <div class="chiprow"><div class="chip bad">網址錯誤</div><div class="chip bad">資料不存在</div></div>
+    </div>
+  </section>
+
+  <section data-scene="no-login" data-chapter="首次使用">
+    <h2>打開就能用，登入不是必要</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>免登入
+即開即用</h3>
+        <p>不用先註冊，也沒有一堆繁瑣設定。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>登入是
+為了同步</h3>
+        <p>GitHub、Google、Microsoft 或 Email，設定存在帳號裡。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>偏好可以
+自己調整</h3>
+        <p>語言、強調色、字體大小與主題。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="first-request" data-chapter="創建一個新的請求">
+    <h2>第一支請求：方法加網址</h2>
+    <pre><span class="k">GET</span>  <span class="s">https://echo.hoppscotch.io</span>
+
+<span class="c">→ 傳送請求 → 看回應</span></pre>
+    <p class="sub">先確認這一支 API 通不通，再往下查。</p>
+  </section>
+
+  <section data-scene="params" data-chapter="添加參數">
+    <h2>請求的細節，都能逐項設定</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">BODY</div>
+        <h3>夾帶的
+內容</h3>
+        <p>要送給後端的資料，在頁籤裡設定。</p>
+      </div>
+      <div class="card">
+        <div class="num">HEADER</div>
+        <h3>請求的
+標頭資訊</h3>
+        <p>認證與格式這類資訊，同樣逐項調整。</p>
+      </div>
+      <div class="card">
+        <div class="num">DEBUG</div>
+        <h3>範圍縮小
+到一支 API</h3>
+        <p>先排除請求本身的問題，不用猜整個網站。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="codegen" data-chapter="生成程式碼">
+    <h2>測通之後，直接產生程式碼</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">在 Hoppscotch 裡</div>
+        <h3>確認好的請求</h3>
+        <p>方法、網址、參數都驗證過了</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box dark">
+        <div class="num">複製到專案</div>
+        <h3>Axios 寫法</h3>
+        <p>產生的程式碼直接貼進實際專案使用</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="collections" data-chapter="收藏請求">
+    <h2>API 一多，就用 Collections 分類</h2>
+    <div class="diagram">
+      <div class="box">
+        <div class="num">不要每次重設</div>
+        <h3>收藏請求</h3>
+        <p>設定好的請求存起來，之後直接取用</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="ends">
+        <div class="end">使用者 API</div>
+        <div class="end">訂單 API</div>
+        <div class="end">後台 API</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="env" data-chapter="使用環境變數">
+    <h2>常用值抽成環境變數</h2>
+    <pre>baseUrl = <span class="s">https://api.example.com</span>
+token   = <span class="s">••••••••</span>
+
+<span class="hl"><span class="k">GET</span>  &lt;&lt;baseUrl&gt;&gt;/users</span></pre>
+    <p class="sub">伺服器網址、API 金鑰、token 集中管理，請求裡用 &lt;&lt;變數名稱&gt;&gt; 引用。</p>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>現在還多了桌面版與 CLI</h2>
+    <ul class="big"><li><b>01</b>桌面版打 localhost / 內網 API，不受瀏覽器 CORS 限制</li><li><b>02</b>網頁版免登入即開即用，適合快速驗證一支 API</li><li><b>03</b>Collections 加環境變數，把一整組 API 管好</li></ul>
+    <p class="sub">完整圖解步驟 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>

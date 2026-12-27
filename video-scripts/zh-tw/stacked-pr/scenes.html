@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<title>stacked-pr — video scenes</title>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+  <section data-scene="hook" data-chapter="前言">
+    <h1>10 行細看<br>10000 行 LGTM</h1>
+    <div class="chips">
+      <div class="chiprow"><div class="chip">10 行改動</div><span class="vs">→</span><span>細心檢查、留言</span></div>
+      <div class="chiprow"><div class="chip bad">10000 行改動</div><span class="vs">→</span><span>一切都 LGTM</span></div>
+    </div>
+  </section>
+
+  <section data-scene="problem" data-chapter="切分出更能被審核的 PR">
+    <h2>一個功能，牽扯四個地方</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>資料庫
+調整</h3>
+        <p>schema 先變，後面才有得用。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>商業邏輯
+與 API</h3>
+        <p>依賴資料庫，順序不能亂。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>使用者介面
+與測試</h3>
+        <p>再加上文件改寫，全部塞進一個 PR。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="stack" data-chapter="Stacked PR">
+    <h2>拆成一串，每層基於上一層</h2>
+    <div class="diagram">
+      <div class="ends" style="gap:14px">
+        <div class="end" style="padding:16px 36px">main</div>
+        <div class="end" style="padding:16px 36px">PR1 · 建立 schema</div>
+        <div class="end" style="padding:16px 36px">PR2 · 收藏 API</div>
+        <div class="end" style="padding:16px 36px">PR3 · 前端 UI</div>
+        <div class="end" style="padding:16px 36px">PR4 · 整合測試</div>
+      </div>
+      <div class="arrow">↑</div>
+      <div class="box dark">
+        <div class="num">每一層</div>
+        <h3>目的明確<br>範圍小</h3>
+        <p>相依關係還在，但審核一次只看一層</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="why" data-chapter="為什麼這樣切">
+    <h2>相依不等於要擠在一起審</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">01</div>
+        <h3>太長的審核
+效率會掉</h3>
+        <p>研究與經驗都指向同一件事：量大就看不仔細。</p>
+      </div>
+      <div class="card">
+        <div class="num">02</div>
+        <h3>切小但
+保留順序</h3>
+        <p>每個 PR 基於上一層，依賴關係沒有消失。</p>
+      </div>
+      <div class="card">
+        <div class="num">03</div>
+        <h3>不用等全部
+做完才送審</h3>
+        <p>複雜分支變成多條能管理的分支。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="review-order" data-chapter="實踐細節">
+    <h2>審核從最先開的那個開始</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">PR1</div>
+        <h3>先審 schema</h3>
+        <p>最底層先確認</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">PR2</div>
+        <h3>再審 API</h3>
+        <p>基於上一層看</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">PR3</div>
+        <h3>再審 UI</h3>
+        <p>一層一層往上</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="num">PR4</div>
+        <h3>最後審測試</h3>
+        <p>整串都看完</p>
+      </div>
+    </div>
+    <p class="sub">過程中全部視為 WIP，審完也還不能合併。</p>
+  </section>
+
+  <section data-scene="merge-order" data-chapter="實踐細節">
+    <h2>合併從最後創建的開始</h2>
+    <div class="diagram">
+      <div class="ends">
+        <div class="end">merge PR4 → PR3</div>
+        <div class="end">merge PR3 → PR2</div>
+        <div class="end">merge PR2 → PR1</div>
+        <div class="end">merge PR1 → main</div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="box">
+        <div class="num">前提</div>
+        <h3>最後一個 PR<br>也審完了</h3>
+        <p>整串確認過，才開始依序往下合併</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="cost" data-chapter="Stacked PR 只是一項手段">
+    <h2>代價：分支同步的負擔</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="num">成本</div>
+        <h3>merge 或
+rebase 同步</h3>
+        <p>下層一改，上層都要跟著處理。</p>
+      </div>
+      <div class="card">
+        <div class="num">工具</div>
+        <h3>有人在
+解這件事</h3>
+        <p>Graphite、ghstack、git town、Sapling、spr。</p>
+      </div>
+      <div class="card">
+        <div class="num">定位</div>
+        <h3>手段
+不是目的</h3>
+        <p>它解決的是審核品質，不是流程本身。</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="closing" data-chapter="總結">
+    <h2>先想想，有沒有更簡單的路</h2>
+    <ul class="big"><li><b>01</b>大 PR 拆小、疊起來審，審核品質先顧好</li><li><b>02</b>同步負擔是真的，工具只能減輕不能消除</li><li><b>03</b>我偏好避免長期分支、頻繁推送到主幹</li></ul>
+    <p class="sub">完整圖解與延伸閱讀 → webdong.dev 文章原文</p>
+  </section>
+</body>
+</html>
