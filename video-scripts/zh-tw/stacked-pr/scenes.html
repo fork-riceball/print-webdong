@@ -4,159 +4,133 @@
 <meta charset="utf-8">
 <title>stacked-pr — video scenes</title>
 <link rel="stylesheet" href="../../theme.css">
+<style>
+  /* v2 prototype: big visual, minimal on-screen text, reveal-sync via
+     data-at (fraction of scene narration). Narration carries detail. */
+  .row { display: flex; gap: 84px; align-items: center; margin-top: 54px; }
+  .row h2 { margin-top: 0; flex: 1; }
+  .stack { display: flex; flex-direction: column; gap: 16px; width: 780px; }
+  .layer {
+    border: 3px solid #0b0b0b; background: #fff; padding: 24px 38px;
+    font-size: 44px; font-family: monospace;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .layer b { color: #ff3b00; }
+  .layer.dim { opacity: 0.3; }
+  .layer.base { background: #0b0b0b; color: #f7f6f2; }
+  .badge {
+    display: inline-block; border: 3px solid #ff3b00; color: #ff3b00;
+    font-family: monospace; font-size: 40px; padding: 10px 28px; margin-top: 36px;
+  }
+  .bars { margin-top: 64px; display: flex; flex-direction: column; gap: 20px; }
+  .bar {
+    border: 3px solid #0b0b0b; background: #fff; padding: 26px 38px;
+    font-size: 48px; font-family: monospace;
+  }
+  .lines { margin-top: 70px; display: flex; flex-direction: column; gap: 34px; }
+  .lines div { font-size: 58px; border-bottom: 2px solid rgba(11,11,11,.16); padding-bottom: 26px; }
+  .lines b { color: #ff3b00; font-family: monospace; font-size: 36px; margin-right: 30px; }
+  .sync { text-align: center; color: #ff3b00; font-size: 40px; line-height: 1; }
+</style>
 </head>
 <body>
   <section data-scene="hook" data-chapter="前言">
-    <h1>10 行細看<br>10000 行 LGTM</h1>
-    <div class="chips">
-      <div class="chiprow"><div class="chip">10 行改動</div><span class="vs">→</span><span>細心檢查、留言</span></div>
-      <div class="chiprow"><div class="chip bad">10000 行改動</div><span class="vs">→</span><span>一切都 LGTM</span></div>
+    <div class="row">
+      <h2 style="font-size:104px">10 行細看<br>10000 行<br>LGTM</h2>
+      <div class="stack" style="width:640px">
+        <div class="layer" data-at="0.02"><span>10 行</span><b>仔細留言</b></div>
+        <div class="layer" data-at="0.2"><span>10000 行</span><b>只剩 LGTM</b></div>
+        <div class="layer base" data-at="0.82"><span>Stacked PR</span><b>?</b></div>
+      </div>
     </div>
   </section>
 
-  <section data-scene="problem" data-chapter="切分出更能被審核的 PR">
-    <h2>一個功能，牽扯四個地方</h2>
-    <div class="cards">
-      <div class="card">
-        <div class="num">01</div>
-        <h3>資料庫
-調整</h3>
-        <p>schema 先變，後面才有得用。</p>
-      </div>
-      <div class="card">
-        <div class="num">02</div>
-        <h3>商業邏輯
-與 API</h3>
-        <p>依賴資料庫，順序不能亂。</p>
-      </div>
-      <div class="card">
-        <div class="num">03</div>
-        <h3>使用者介面
-與測試</h3>
-        <p>再加上文件改寫，全部塞進一個 PR。</p>
-      </div>
+  <section data-scene="problem" data-chapter="改動互相依賴">
+    <h2>一個功能，四層變化</h2>
+    <div class="bars">
+      <div class="bar" style="width:52%" data-at="0.18">資料庫</div>
+      <div class="bar" style="width:68%" data-at="0.34">商業邏輯</div>
+      <div class="bar" style="width:84%" data-at="0.5">介面</div>
+      <div class="bar" style="width:100%" data-at="0.62">文件・測試</div>
     </div>
   </section>
 
   <section data-scene="stack" data-chapter="Stacked PR">
-    <h2>拆成一串，每層基於上一層</h2>
-    <div class="diagram">
-      <div class="ends" style="gap:14px">
-        <div class="end" style="padding:16px 36px">main</div>
-        <div class="end" style="padding:16px 36px">PR1 · 建立 schema</div>
-        <div class="end" style="padding:16px 36px">PR2 · 收藏 API</div>
-        <div class="end" style="padding:16px 36px">PR3 · 前端 UI</div>
-        <div class="end" style="padding:16px 36px">PR4 · 整合測試</div>
-      </div>
-      <div class="arrow">↑</div>
-      <div class="box dark">
-        <div class="num">每一層</div>
-        <h3>目的明確<br>範圍小</h3>
-        <p>相依關係還在，但審核一次只看一層</p>
+    <div class="row">
+      <h2>拆小，<br>疊成一串</h2>
+      <div class="stack">
+        <div class="layer" data-at="0.76"><b>PR4</b><span>整合測試</span></div>
+        <div class="layer" data-at="0.6"><b>PR3</b><span>前端介面</span></div>
+        <div class="layer" data-at="0.45"><b>PR2</b><span>收藏 API</span></div>
+        <div class="layer" data-at="0.3"><b>PR1</b><span>schema</span></div>
+        <div class="layer base"><span>main</span></div>
       </div>
     </div>
   </section>
 
-  <section data-scene="why" data-chapter="為什麼這樣切">
-    <h2>相依不等於要擠在一起審</h2>
-    <div class="cards">
-      <div class="card">
-        <div class="num">01</div>
-        <h3>太長的審核
-效率會掉</h3>
-        <p>研究與經驗都指向同一件事：量大就看不仔細。</p>
-      </div>
-      <div class="card">
-        <div class="num">02</div>
-        <h3>切小但
-保留順序</h3>
-        <p>每個 PR 基於上一層，依賴關係沒有消失。</p>
-      </div>
-      <div class="card">
-        <div class="num">03</div>
-        <h3>不用等全部
-做完才送審</h3>
-        <p>複雜分支變成多條能管理的分支。</p>
+  <section data-scene="why" data-chapter="為什麼切小">
+    <div class="row">
+      <h2>一次<br>只看一層</h2>
+      <div class="stack">
+        <div class="layer dim"><b>PR4</b><span>整合測試</span></div>
+        <div class="layer dim"><b>PR3</b><span>前端介面</span></div>
+        <div class="layer" data-at="0.42" data-reveal="highlight"><b>PR2</b><span>收藏 API</span></div>
+        <div class="layer dim"><b>PR1</b><span>schema</span></div>
       </div>
     </div>
   </section>
 
   <section data-scene="review-order" data-chapter="實踐細節">
-    <h2>審核從最先開的那個開始</h2>
-    <div class="flow">
-      <div class="step">
-        <div class="num">PR1</div>
-        <h3>先審 schema</h3>
-        <p>最底層先確認</p>
+    <div class="row">
+      <div style="flex:1">
+        <h2 style="margin-top:0">由下<br>往上審</h2>
+        <span class="badge" data-at="0.78">WIP</span>
       </div>
-      <div class="arrow">→</div>
-      <div class="step">
-        <div class="num">PR2</div>
-        <h3>再審 API</h3>
-        <p>基於上一層看</p>
-      </div>
-      <div class="arrow">→</div>
-      <div class="step">
-        <div class="num">PR3</div>
-        <h3>再審 UI</h3>
-        <p>一層一層往上</p>
-      </div>
-      <div class="arrow">→</div>
-      <div class="step">
-        <div class="num">PR4</div>
-        <h3>最後審測試</h3>
-        <p>整串都看完</p>
+      <div class="stack">
+        <div class="layer" data-at="0.58" data-reveal="highlight"><b>PR4</b><span>整合測試</span></div>
+        <div class="layer" data-at="0.4" data-reveal="highlight"><b>PR3</b><span>前端介面</span></div>
+        <div class="layer" data-at="0.22" data-reveal="highlight"><b>PR2</b><span>收藏 API</span></div>
+        <div class="layer" data-at="0.04" data-reveal="highlight"><b>PR1</b><span>schema</span></div>
+        <div class="layer base"><span>main</span></div>
       </div>
     </div>
-    <p class="sub">過程中全部視為 WIP，審完也還不能合併。</p>
   </section>
 
   <section data-scene="merge-order" data-chapter="實踐細節">
-    <h2>合併從最後創建的開始</h2>
-    <div class="diagram">
-      <div class="ends">
-        <div class="end">merge PR4 → PR3</div>
-        <div class="end">merge PR3 → PR2</div>
-        <div class="end">merge PR2 → PR1</div>
-        <div class="end">merge PR1 → main</div>
-      </div>
-      <div class="arrow">↓</div>
-      <div class="box">
-        <div class="num">前提</div>
-        <h3>最後一個 PR<br>也審完了</h3>
-        <p>整串確認過，才開始依序往下合併</p>
+    <div class="row">
+      <h2>由上<br>往下併</h2>
+      <div class="stack">
+        <div class="layer" data-at="0.38"><span>PR4 → PR3</span><b>↓</b></div>
+        <div class="layer" data-at="0.55"><span>PR3 → PR2</span><b>↓</b></div>
+        <div class="layer" data-at="0.7"><span>PR2 → PR1</span><b>↓</b></div>
+        <div class="layer base" data-at="0.85"><span>PR1 → main</span><b>✓</b></div>
       </div>
     </div>
   </section>
 
-  <section data-scene="cost" data-chapter="Stacked PR 只是一項手段">
-    <h2>代價：分支同步的負擔</h2>
-    <div class="cards">
-      <div class="card">
-        <div class="num">成本</div>
-        <h3>merge 或
-rebase 同步</h3>
-        <p>下層一改，上層都要跟著處理。</p>
+  <section data-scene="cost" data-chapter="代價">
+    <div class="row">
+      <div style="flex:1">
+        <h2 style="margin-top:0">代價：<br>同步</h2>
+        <span class="badge" data-at="0.72">Graphite・ghstack</span>
       </div>
-      <div class="card">
-        <div class="num">工具</div>
-        <h3>有人在
-解這件事</h3>
-        <p>Graphite、ghstack、git town、Sapling、spr。</p>
-      </div>
-      <div class="card">
-        <div class="num">定位</div>
-        <h3>手段
-不是目的</h3>
-        <p>它解決的是審核品質，不是流程本身。</p>
+      <div class="stack" style="width:640px">
+        <div class="layer"><b>PR3</b><span>UI</span></div>
+        <div class="sync" data-at="0.2">↕</div>
+        <div class="layer"><b>PR2</b><span>API</span></div>
+        <div class="sync" data-at="0.42">↕</div>
+        <div class="layer" data-at="0.14" data-reveal="highlight"><b>PR1</b><span>schema 改了</span></div>
       </div>
     </div>
   </section>
 
   <section data-scene="closing" data-chapter="總結">
-    <h2>先想想，有沒有更簡單的路</h2>
-    <ul class="big"><li><b>01</b>大 PR 拆小、疊起來審，審核品質先顧好</li><li><b>02</b>同步負擔是真的，工具只能減輕不能消除</li><li><b>03</b>我偏好避免長期分支、頻繁推送到主幹</li></ul>
-    <p class="sub">完整圖解與延伸閱讀 → webdong.dev 文章原文</p>
+    <h2>先切小，再談工具</h2>
+    <div class="lines">
+      <div data-at="0.05"><b>01</b>審核單位切小</div>
+      <div data-at="0.38"><b>02</b>同步成本算進去</div>
+      <div data-at="0.72"><b>03</b>能避開長分支就避開</div>
+    </div>
   </section>
 </body>
 </html>

@@ -91,6 +91,25 @@ video-scripts/
   做 layout 檢查，有溢出直接失敗，不會默默裁掉。
 - scene 內可以放 seekable 動畫（CSS animation / WAAPI / GSAP paused
   timeline）；靜態場景不需要，composition 預設 `data-no-timeline`。
+- **Reveal-sync**：元素加 `data-at="0.4"`，旁白唸到該 scene 的 40% 時
+  才淡入（`vd-reveal` keyframes 在 theme.css）；加
+  `data-reveal="highlight"` 則元素全程可見、到時亮起 accent 外框並
+  停留在反白狀態。渲染器把 `data-at` 換算成 composition 絕對時間的
+  CSS animation-delay（跟字幕同一套字數比例估計，不是語音對齊）。
+  值超出 0..1 或 `data-reveal` 不是 reveal/highlight 會在 layout
+  inspect 階段（TTS 之前）直接報錯。
+
+講稿撰寫規則（v2，2026-12-28 batch 1 自我檢討後）：
+
+- scene 數跟文章走（約 6–10），不要為了湊滿固定幕數/字數寫填充句。
+- 旁白句子 ≤ 約 30 字，寫完唸一遍；不要唸程式碼語法，畫面顯示就好。
+- 開頭是痛點或問題；結尾給結論/判斷，不要叫讀者「回去讀原文」
+  （影片就嵌在文章裡）。
+- 畫面文字每幕 ≤ 約 48 字（程式碼幕例外）：標題＋標籤就好，細節交給
+  旁白。影片多半在文章欄寬/手機上看，1920px 下好看不算數。渲染時
+  超標會印 warn（舊講稿不擋渲染）。
+- 第一人稱要一致：合成語音唸「我」像冒充作者，個人經驗改用「作者」
+  或中性敘述，個人/觀點文章先決定敘事方式再寫。
 
 ### Chrome 契約
 

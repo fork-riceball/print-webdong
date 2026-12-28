@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  applyReveals,
   audioToWav,
   captionCues,
   compositionHtml,
@@ -10,6 +11,7 @@ import {
   loadConfig,
   loudnormArgs,
   objectKeys,
+  onscreenTextLength,
   parseScenes,
   resolveLangConfig,
   splitSentences,
@@ -274,4 +276,49 @@ test("compositionHtml renders brand without mark cleanly", () => {
   );
   assert.match(composition, /<span>WebDong · Video<\/span>/);
   assert.doesNotMatch(composition, /<b><\/b>/);
+});
+
+test("applyReveals turns data-at into absolute-delay CSS animation", () => {
+  const out = applyReveals(
+    '<div class="layer" data-at="0.5">PR2</div>' +
+      '<div style="width:50%" data-at="0.25" data-reveal="highlight">PR1</div>' +
+      "<p>static</p>",
+    20,
+    10,
+  );
+  // scene starts at 20s, duration 10s: 0.5 -> 25s, 0.25 -> 22.5s
+  assert.match(out, /animation:vd-reveal \.45s ease-out both;animation-delay:25\.000s/);
+  assert.match(out, /style="width:50%;animation:vd-highlight \.6s ease-out both;animation-delay:22\.500s"/);
+  assert.match(out, /<p>static<\/p>/);
+});
+
+test("applyReveals rejects out-of-range data-at and unknown data-reveal", () => {
+  assert.throws(() => applyReveals('<div data-at="1.5">x</div>', 0, 10), /data-at must be/);
+  assert.throws(() => applyReveals('<div data-at="soon">x</div>', 0, 10), /data-at must be/);
+  assert.throws(
+    () => applyReveals('<div data-at="0.5" data-reveal="spin">x</div>', 0, 10),
+    /data-reveal must be/,
+  );
+});
+
+test("compositionHtml applies reveals with scene-relative timing", () => {
+  const { scenes, styles } = parseScenes(
+    '<section data-scene="a" data-chapter="A"><div data-at="0.5">x</div></section>' +
+      '<section data-scene="b" data-chapter="B"><div data-at="0">y</div></section>',
+  );
+  validateVideo(scenes, { a: "A.", b: "B." });
+  const timed = scenes.map((scene) => ({
+    ...scene,
+    duration: 10,
+    audioDuration: 9.5,
+    audioSrc: `assets/${scene.id}.wav`,
+  }));
+  const composition = compositionHtml(timed, { lang: "zh-tw", brand: null }, "", styles);
+  assert.match(composition, /animation-delay:5\.000s/); // scene a: 0 + 0.5*10
+  assert.match(composition, /animation-delay:10\.000s/); // scene b: 10 + 0*10
+});
+
+test("onscreenTextLength counts visible chars, ignoring style/tags/space", () => {
+  assert.equal(onscreenTextLength("<style>.x{}</style><h2>拆 小</h2><div>PR1</div>"), 5);
+  assert.equal(onscreenTextLength("<p>a &amp; b</p>"), 3);
 });
