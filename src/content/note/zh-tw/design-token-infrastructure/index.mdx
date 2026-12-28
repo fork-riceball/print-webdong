@@ -10,6 +10,22 @@ social:
 
 但不同環境當中變數又不太一樣，所以最主流有 DTCG - Design Tokens Community Group 這樣的開放格式，可以透過 Style Dictionary 來轉化為各種平台吃的變數。
 
+```mermaid
+flowchart LR
+    tokens["DTCG 令牌<br/>單一真相來源"]
+    sd["Style Dictionary<br/>解析參照 + 轉換 + 格式化"]
+    web["Web<br/>CSS / SCSS 變數"]
+    ios["iOS<br/>Swift 常數"]
+    android["Android<br/>XML / Compose"]
+    desktop["Desktop<br/>JS/TS / JSON / 自訂格式"]
+
+    tokens --> sd
+    sd --> web
+    sd --> ios
+    sd --> android
+    sd --> desktop
+```
+
 最近就在建這樣的基礎設施，理想是維護一套格式，產給各個前端使用就好！寫了兩篇文章紀錄過程，如果你正在維護一個以上的前端可以參考看看。
 
 - [用 Style Dictionary 與 DTCG 格式同步多端產品的設計令牌](/zh-tw/posts/design-token-sync-between-ui/)

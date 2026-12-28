@@ -10,6 +10,22 @@ I mentioned before building an environment where design can vibe code interfaces
 
 But variables differ between environments, so the mainstream approach is an open format like DTCG (Design Tokens Community Group), converted through Style Dictionary into the variables each platform consumes.
 
+```mermaid
+flowchart LR
+    tokens["DTCG tokens<br/>single source of truth"]
+    sd["Style Dictionary<br/>resolve references + transform + format"]
+    web["Web<br/>CSS / SCSS variables"]
+    ios["iOS<br/>Swift constants"]
+    android["Android<br/>XML / Compose"]
+    desktop["Desktop<br/>JS/TS / JSON / custom format"]
+
+    tokens --> sd
+    sd --> web
+    sd --> ios
+    sd --> android
+    sd --> desktop
+```
+
 I've been building this kind of infrastructure lately. Ideally you maintain one format and generate it for every frontend. I wrote two posts recording the process; if you maintain more than one frontend, they might be worth a look.
 
 - [Syncing Design Tokens Across Web, Desktop, and Mobile with Style Dictionary and DTCG](/en/posts/design-token-sync-between-ui/)
