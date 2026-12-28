@@ -1,0 +1,32 @@
+---
+headline: 維護一套 Design Token，產給各個前端使用
+publishDate: 2026-12-28
+category: UI
+social:
+  threads: https://www.threads.com/@webdong.dev/post/Dhfq4jNGG9b
+---
+
+之前提到打造讓設計直接 vibe coding 產介面的環境，那不同介面間要怎麼協調一致？網頁設計有個概念叫 Design Token，其實就是對應 UI 當中的變數。
+
+但不同環境當中變數又不太一樣，所以最主流有 DTCG - Design Tokens Community Group 這樣的開放格式，可以透過 Style Dictionary 來轉化為各種平台吃的變數。
+
+```mermaid
+flowchart LR
+    tokens["DTCG 令牌<br/>單一真相來源"]
+    sd["Style Dictionary<br/>解析參照 + 轉換 + 格式化"]
+    web["Web<br/>CSS / SCSS 變數"]
+    ios["iOS<br/>Swift 常數"]
+    android["Android<br/>XML / Compose"]
+    desktop["Desktop<br/>JS/TS / JSON / 自訂格式"]
+
+    tokens --> sd
+    sd --> web
+    sd --> ios
+    sd --> android
+    sd --> desktop
+```
+
+最近就在建這樣的基礎設施，理想是維護一套格式，產給各個前端使用就好！寫了兩篇文章紀錄過程，如果你正在維護一個以上的前端可以參考看看。
+
+- [用 Style Dictionary 與 DTCG 格式同步多端產品的設計令牌](/zh-tw/posts/design-token-sync-between-ui/)
+- [實作 Style Dictionary 設計令牌產製並同步到各 UI 專案](/zh-tw/posts/build-design-token-project-with-style-dictionary/)
