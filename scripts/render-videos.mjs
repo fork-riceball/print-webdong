@@ -342,6 +342,64 @@ export function captionCues(scenes) {
 }
 
 /**
+ * Reveal-sync: an element with data-at="0.4" appears when narration
+ * reaches 40% of its scene; data-reveal="highlight" instead flashes an
+ * accent outline/background and settles highlighted (element visible
+ * throughout). The renderer rewrites these into a CSS animation whose
+ * delay is absolute composition time (sceneStart + at * duration), so
+ * HyperFrames' seekable CSS animation clock drives it — the same
+ * character-proportional timing estimate captions use, not speech
+ * alignment. Keyframes (vd-reveal / vd-highlight) live in theme.css so
+ * the content hash covers them. Invalid data-at/data-reveal throws
+ * here, which the placeholder layout-inspect pass runs before any TTS.
+ */
+export function applyReveals(html, sceneStart, sceneDuration) {
+  return html.replace(
+    /<([a-zA-Z][\w-]*)\b([^>]*\bdata-at\s*=\s*(?:"[^"]*"|'[^']*')[^>]*)>/g,
+    (tag, name, attrText) => {
+      const attrs = parseAttrs(attrText);
+      const at = Number(attrs["data-at"]);
+      if (!Number.isFinite(at) || at < 0 || at > 1) {
+        throw new Error(`data-at must be a fraction 0..1, got "${attrs["data-at"]}"`);
+      }
+      const kind = attrs["data-reveal"] ?? "reveal";
+      if (kind !== "reveal" && kind !== "highlight") {
+        throw new Error(`data-reveal must be "reveal" or "highlight", got "${kind}"`);
+      }
+      const delay = (sceneStart + at * sceneDuration).toFixed(3);
+      const anim =
+        `animation:vd-${kind} ${kind === "highlight" ? ".6" : ".45"}s ease-out both;` +
+        `animation-delay:${delay}s`;
+      if (/\bstyle\s*=/.test(attrText)) {
+        return tag.replace(
+          /(\bstyle\s*=\s*")([^"]*)(")|(\bstyle\s*=\s*')([^']*)(')/,
+          (m, dq, dv, dq2, sq, sv, sq2) =>
+            dq ? `${dq}${dv};${anim}${dq2}` : `${sq}${sv};${anim}${sq2}`,
+        );
+      }
+      return `<${name}${attrText} style="${anim}">`;
+    },
+  );
+}
+
+/**
+ * On-screen text budget check: visible characters in a scene body
+ * (style blocks and tags stripped, whitespace ignored). Scenes are
+ * watched embedded at article-column / phone width, where the old
+ * headline+cards+caption duplication was unreadable; authoring rule
+ * is <= ~48 chars per scene (code scenes exempt by judgment). The
+ * renderer only warns — existing scripts predate the rule.
+ */
+export function onscreenTextLength(html) {
+  const text = html
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&[a-z]+;|&#\d+;/gi, "x")
+    .replace(/\s+/g, "");
+  return [...text].length;
+}
+
+/**
  * Generate the HyperFrames composition (index.html) for a video.
  * scenes: [{id, chapter, html, narration, duration, audioDuration, audioSrc}]
  * where duration = audioDuration + tail pad, audioSrc is the asset path
@@ -367,7 +425,8 @@ export function compositionHtml(scenes, config = DEFAULT_CONFIG, themeCss = "", 
     clips.push(
       `<div id="scene-${esc(scene.id)}" class="clip frame" data-start="${cursor.toFixed(3)}" ` +
         `data-duration="${scene.duration.toFixed(3)}" data-track-index="0">` +
-        `${top}${scene.html}<div class=progress style="width:${pct}%"></div></div>`,
+        `${top}${applyReveals(scene.html, cursor, scene.duration)}` +
+        `<div class=progress style="width:${pct}%"></div></div>`,
     );
     clips.push(
       `<audio id="audio-${esc(scene.id)}" class="clip" data-start="${cursor.toFixed(3)}" ` +
@@ -727,6 +786,15 @@ async function main() {
   const outDir = outDirArg ? path.resolve(process.cwd(), outDirArg) : path.join(ROOT, "dist-video");
 
   const script = loadVideo(ROOT, lang, slug);
+  for (const scene of script.scenes) {
+    const chars = onscreenTextLength(scene.html);
+    if (chars > 48) {
+      console.log(
+        `warn: scene "${scene.id}" has ${chars} on-screen chars (budget ~48; ` +
+          `unreadable at article-column width — move detail into narration)`,
+      );
+    }
+  }
 
   const hash = computeHash({ ...script, lang, config });
   const keys = objectKeys(slug, lang, hash);
